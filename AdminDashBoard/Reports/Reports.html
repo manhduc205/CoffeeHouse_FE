@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo Thu chi - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Reports.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_check">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">KIỂM KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item active" data-target="report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📊</span>
+                            <span class="menu-text">BÁO CÁO THU CHI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="product_report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📈</span>
+                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">BÁO CÁO THU CHI</h1>
+                </div>
+                <div class="header-right">
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span>A</span></div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <section id="report" class="content-section">
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>📊 Báo cáo Thu chi</h2>
+                            <p class="subtitle">Thống kê doanh thu và chi phí theo kỳ</p>
+                        </div>
+                        <div class="header-actions">
+                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="filters-section">
+                        <div class="filter-group">
+                            <label>Từ ngày:</label>
+                            <input type="date" id="fromDate">
+                        </div>
+                        <div class="filter-group">
+                            <label>Đến ngày:</label>
+                            <input type="date" id="toDate">
+                        </div>
+                        <button id="btnFilter" class="btn-primary">🔍 Lọc</button>
+                    </div>
+
+                    <div class="summary-cards">
+                        <div class="summary-card">
+                            <div class="card-icon">💰</div>
+                            <div class="card-content">
+                                <p class="card-label">Tổng doanh thu</p>
+                                <p class="card-value" id="totalRevenue">0 ₫</p>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="card-icon">📦</div>
+                            <div class="card-content">
+                                <p class="card-label">Tổng đơn hàng</p>
+                                <p class="card-value" id="totalOrders">0</p>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="card-icon">👤</div>
+                            <div class="card-content">
+                                <p class="card-label">Tổng khách hàng</p>
+                                <p class="card-value" id="totalCustomers">0</p>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="card-icon">📈</div>
+                            <div class="card-content">
+                                <p class="card-label">Giá trị đơn bình quân</p>
+                                <p class="card-value" id="avgOrderValue">0 ₫</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Kỳ (Tháng-Năm)</th>
+                                    <th>Tổng doanh thu</th>
+                                    <th>Tổng đơn hàng</th>
+                                    <th>Tổng khách hàng</th>
+                                    <th>Giá trị đơn bình quân</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportsTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có dữ liệu báo cáo!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="./Reports.js"></script>
+</body>
+</html>

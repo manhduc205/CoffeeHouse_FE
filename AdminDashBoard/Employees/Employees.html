@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Nhân viên - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Employees.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- ========== SIDEBAR ========== -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Brand -->
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item active" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_check">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">KIỂM KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📊</span>
+                            <span class="menu-text">BÁO CÁO THU CHI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="product_report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📈</span>
+                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Logout -->
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="main-content" id="mainContent">
+            <!-- ========== HEADER ========== -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">NHÂN VIÊN</h1>
+                </div>
+
+                <div class="header-right">
+                    <!-- Notifications -->
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+
+                    <!-- User Profile -->
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span>A</span>
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ========== DYNAMIC CONTENT ========== -->
+            <div class="content-wrapper">
+                <section id="employees" class="content-section">
+                    <!-- Header Section -->
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>👥 Quản lý Nhân viên</h2>
+                            <p class="subtitle">Tổng số: <strong id="totalEmployees">0</strong> nhân viên</p>
+                        </div>
+                        <div class="header-actions">
+                            <!-- Button Xuất Excel -->
+                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">
+                                📊 Xuất Excel
+                            </button>
+
+                            <!-- Button Thêm mới -->
+                            <button id="btnAddEmployee" class="btn-primary">
+                                ➕ Thêm nhân viên mới
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="margin-bottom: 24px;">
+                        <div class="search-form">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên, email hoặc số điện thoại...">
+                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+                        </div>
+                    </div>
+
+                    <!-- Employees Table -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Username</th>
+                                    <th>Họ tên</th>
+                                    <th>Vai trò</th>
+                                    <th>Email</th>
+                                    <th>Số điện thoại</th>
+                                    <th>Lương</th>
+                                    <th>Ngày vào làm</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có nhân viên nào!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== MODAL FORM THÊM/SỬA NHÂN VIÊN ========== -->
+    <div id="employeeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">👥</div>
+                    <h3 id="modalTitle">Thêm nhân viên mới</h3>
+                </div>
+                <button class="btn-close-modal" id="btnCloseModal">×</button>
+            </div>
+
+            <form id="employeeForm">
+                <input type="hidden" id="employeeId" name="employeeId">
+
+                <!-- Form Grid 2 Columns -->
+                <div class="form-grid">
+                    <!-- Row 1: Username + Password -->
+                    <div class="form-group">
+                        <label><span class="label-icon">👤</span> Username *</label>
+                        <input type="text" id="username" name="username" required placeholder="Nhập tên đăng nhập">
+                    </div>
+
+                    <div class="form-group">
+                        <label><span class="label-icon">🔐</span> Mật khẩu *</label>
+                        <input type="password" id="password" name="password" required placeholder="Nhập mật khẩu">
+                    </div>
+
+                    <!-- Row 2: Fullname + Email -->
+                    <div class="form-group">
+                        <label><span class="label-icon">📝</span> Họ tên *</label>
+                        <input type="text" id="fullname" name="fullname" required placeholder="Nhập họ tên đầy đủ">
+                    </div>
+
+                    <div class="form-group">
+                        <label><span class="label-icon">✉️</span> Email *</label>
+                        <input type="email" id="email" name="email" required placeholder="Nhập địa chỉ email">
+                    </div>
+
+                    <!-- Row 3: Phone + Role -->
+                    <div class="form-group">
+                        <label><span class="label-icon">📱</span> Số điện thoại *</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="Nhập số điện thoại">
+                    </div>
+
+                    <div class="form-group">
+                        <label><span class="label-icon">🎯</span> Vai trò *</label>
+                        <select id="role" name="role" required>
+                            <option value="">-- Chọn vai trò --</option>
+                            <option value="ORDER">ORDER</option>
+                            <option value="BARTENDER">BARTENDER</option>
+                            <option value="SHIPPER">SHIPPER</option>
+                        </select>
+                    </div>
+
+                    <!-- Row 4: Salary + Create At (Date) -->
+                    <div class="form-group">
+                        <label><span class="label-icon">💰</span> Lương *</label>
+                        <input type="number" id="salary" name="salary" required placeholder="Nhập mức lương" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label><span class="label-icon">📅</span> Ngày vào làm *</label>
+                        <input type="date" id="createdAt" name="createdAt" required>
+                    </div>
+
+                    <!-- Row 5: Address (Full Width) -->
+                    <div class="form-group form-group-full">
+                        <label><span class="label-icon">🏠</span> Địa chỉ</label>
+                        <input type="text" id="address" name="address" placeholder="Nhập địa chỉ nhân viên">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">
+                        <span>❌</span> Hủy bỏ
+                    </button>
+                    <button type="submit" id="submitBtn" class="btn-submit">
+                        <span>✅</span> Lưu lại
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./Employees.js"></script>
+</body>
+</html>

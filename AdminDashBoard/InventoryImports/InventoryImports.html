@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Nhập kho - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./InventoryImports.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item active" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_check">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">KIỂM KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📊</span>
+                            <span class="menu-text">BÁO CÁO THU CHI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="product_report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📈</span>
+                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">NHẬP KHO</h1>
+                </div>
+                <div class="header-right">
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span>A</span></div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <section id="inventory_imports" class="content-section">
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>📥 Quản lý Nhập kho</h2>
+                            <p class="subtitle">Tổng số: <strong id="totalImports">0</strong> phiếu nhập</p>
+                        </div>
+                        <div class="header-actions">
+                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
+                            <button id="btnAddImport" class="btn-primary">➕ Thêm phiếu nhập mới</button>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 24px;">
+                        <div class="search-form">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo nguyên liệu hoặc nhà cung cấp...">
+                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Ngày nhập</th>
+                                    <th>Nguyên liệu</th>
+                                    <th>Số lượng</th>
+                                    <th>Đơn giá</th>
+                                    <th>Tổng tiền</th>
+                                    <th>Nhà cung cấp</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="importsTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có phiếu nhập nào!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">📥</div>
+                    <h3 id="modalTitle">Thêm phiếu nhập mới</h3>
+                </div>
+                <button class="btn-close-modal" id="btnCloseModal">×</button>
+            </div>
+
+            <form id="importForm">
+                <input type="hidden" id="importId" name="importId">
+
+                <div class="form-group">
+                    <label><span class="label-icon">📅</span> Ngày nhập *</label>
+                    <input type="date" id="importDate" name="importDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label><span class="label-icon">📦</span> Nguyên liệu *</label>
+                    <select id="ingredientId" name="ingredientId" required>
+                        <option value="">-- Chọn nguyên liệu --</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><span class="label-icon">📊</span> Số lượng *</label>
+                        <input type="number" id="quantity" name="quantity" required min="0" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label><span class="label-icon">💰</span> Đơn giá *</label>
+                        <input type="number" id="unitPrice" name="unitPrice" required min="0" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label><span class="label-icon">🏢</span> Nhà cung cấp *</label>
+                    <input type="text" id="supplier" name="supplier" required placeholder="Nhập tên nhà cung cấp">
+                </div>
+
+                <div class="form-group">
+                    <label><span class="label-icon">📝</span> Ghi chú</label>
+                    <textarea id="importNotes" name="importNotes" rows="2" placeholder="Nhập ghi chú"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label><span class="label-icon">✅</span> Trạng thái</label>
+                    <select id="importStatus" name="importStatus">
+                        <option value="pending">Chờ xử lý</option>
+                        <option value="completed">Hoàn thành</option>
+                        <option value="cancelled">Hủy bỏ</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">❌ Hủy bỏ</button>
+                    <button type="submit" id="submitBtn" class="btn-submit">✅ Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="./InventoryImports.js"></script>
+</body>
+</html>

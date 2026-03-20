@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Đơn Hàng - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Orders.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- ========== SIDEBAR ========== -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Brand -->
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item active" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_check">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">KIỂM KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📊</span>
+                            <span class="menu-text">BÁO CÁO THU CHI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="product_report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📈</span>
+                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Logout -->
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="main-content" id="mainContent">
+            <!-- ========== HEADER ========== -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">ĐƠN HÀNG</h1>
+                </div>
+
+                <div class="header-right">
+                    <!-- Notifications -->
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+
+                    <!-- User Profile -->
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span>A</span>
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ========== DYNAMIC CONTENT ========== -->
+            <div class="content-wrapper">
+                <section id="orders" class="content-section">
+                    <!-- Header Section -->
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>📦 Quản lý Đơn Hàng</h2>
+                            <p class="subtitle">Tổng số: <strong id="totalOrders">0</strong> đơn hàng</p>
+                        </div>
+                        <div class="header-actions">
+                            <!-- Button Xuất Excel -->
+                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">
+                                📊 Xuất Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="margin-bottom: 24px;">
+                        <div class="search-form">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo Order ID, tên khách hàng...">
+                            <input type="date" id="dateFromInput" class="search-input" style="max-width: 150px;">
+                            <input type="date" id="dateToInput" class="search-input" style="max-width: 150px;">
+                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+                        </div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Order ID</th>
+                                    <th>Khách hàng</th>
+                                    <th>Tổng tiền</th>
+                                    <th>Order Status</th>
+                                    <th>Payment Status</th>
+                                    <th>Ngày tạo</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có đơn hàng nào!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== MODAL VIEW DETAILS ========== -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">📋</div>
+                    <h3>Chi tiết đơn hàng</h3>
+                </div>
+                <button class="btn-close-modal" id="btnCloseDetailsModal">×</button>
+            </div>
+
+            <div id="detailsContent" style="padding: 28px;">
+                <!-- Content will be populated by JS -->
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" id="btnCloseDetailsModal2">
+                    <span>❌</span> Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MODAL UPDATE STATUS ========== -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">📝</div>
+                    <h3>Cập nhật trạng thái đơn hàng</h3>
+                </div>
+                <button class="btn-close-modal" id="btnCloseStatusModal">×</button>
+            </div>
+
+            <form id="statusForm">
+                <input type="hidden" id="statusOrderId" name="statusOrderId">
+
+                <!-- Order Status -->
+                <div class="form-group" style="padding: 28px;">
+                    <label><span class="label-icon">📦</span> Trạng thái đơn hàng *</label>
+                    <select id="orderStatus" name="orderStatus" required style="width: 100%; padding: 12px 16px; border: 2px solid #d4e8c8; border-radius: 12px; font-size: 15px;">
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="PENDING">Chờ xử lý (PENDING)</option>
+                        <option value="AWAITING_PAYMENT">Chờ thanh toán (AWAITING_PAYMENT)</option>
+                        <option value="PREPARING">Đang pha chế (PREPARING)</option>
+                        <option value="READY">Sẵn sàng (READY)</option>
+                        <option value="SHIPPING">Đang giao (SHIPPING)</option>
+                        <option value="COMPLETED">Hoàn thành (COMPLETED)</option>
+                        <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+                    </select>
+                </div>
+
+                <!-- Payment Status -->
+                <div class="form-group" style="padding: 0 28px;">
+                    <label><span class="label-icon">💳</span> Trạng thái thanh toán *</label>
+                    <select id="paymentStatus" name="paymentStatus" required style="width: 100%; padding: 12px 16px; border: 2px solid #d4e8c8; border-radius: 12px; font-size: 15px;">
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="PENDING">Chờ xử lý (PENDING)</option>
+                        <option value="AWAITING_PAYMENT">Chờ thanh toán (AWAITING_PAYMENT)</option>
+                        <option value="PAID">Đã thanh toán (PAID)</option>
+                        <option value="REFUNDED">Hoàn tiền (REFUNDED)</option>
+                        <option value="UNPAID">Chưa thanh toán (UNPAID)</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" id="btnCancelStatusModal">
+                        <span>❌</span> Hủy bỏ
+                    </button>
+                    <button type="submit" id="submitStatusBtn" class="btn-submit">
+                        <span>✅</span> Cập nhật
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./Orders.js"></script>
+</body>
+</html>

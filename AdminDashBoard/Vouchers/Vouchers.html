@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Khuyến Mãi - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Vouchers.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- ========== SIDEBAR ========== -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Brand -->
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item active" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_check">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">KIỂM KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📊</span>
+                            <span class="menu-text">BÁO CÁO THU CHI</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="product_report">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📈</span>
+                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Logout -->
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="main-content" id="mainContent">
+            <!-- ========== HEADER ========== -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">KHUYẾN MÃI</h1>
+                </div>
+
+                <div class="header-right">
+                    <!-- Notifications -->
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+
+                    <!-- User Profile -->
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span>A</span>
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ========== DYNAMIC CONTENT ========== -->
+            <div class="content-wrapper">
+                <section id="vouchers" class="content-section">
+                    <!-- Header Section -->
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>🎁 Quản lý Khuyến Mãi</h2>
+                            <p class="subtitle">Tổng số: <strong id="totalVouchers">0</strong> voucher</p>
+                        </div>
+                        <div class="header-actions">
+                            <!-- Button Xuất Excel -->
+                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">
+                                📊 Xuất Excel
+                            </button>
+
+                            <!-- Button Thêm mới -->
+                            <button id="btnAddVoucher" class="btn-primary">
+                                ➕ Thêm khuyến mãi mới
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="margin-bottom: 24px;">
+                        <div class="search-form">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên voucher...">
+                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+                        </div>
+                    </div>
+
+                    <!-- Vouchers Table -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tên Voucher</th>
+                                    <th>Điểm Đổi</th>
+                                    <th>Loại Giảm</th>
+                                    <th>Giá Trị</th>
+                                    <th>Đơn Tối Thiểu</th>
+                                    <th>Số Lượng / Đã Dùng</th>
+                                    <th>Hạn Dùng</th>
+                                    <th>Trạng Thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vouchersTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="10" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có khuyến mãi nào!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== MODAL FORM THÊM/SỬA VOUCHER ========== -->
+    <div id="voucherModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">🎁</div>
+                    <h3 id="modalTitle">Thêm khuyến mãi mới</h3>
+                </div>
+                <button class="btn-close-modal" id="btnCloseModal">×</button>
+            </div>
+
+            <form id="voucherForm">
+                <div style="padding: 28px;">
+                    <input type="hidden" id="voucherId" name="voucherId">
+
+                    <!-- Tên Voucher -->
+                    <div class="form-group">
+                        <label><span class="label-icon">🎁</span> Tên Voucher *</label>
+                        <input type="text" id="voucherName" name="voucherName" required placeholder="Nhập tên voucher (VD: Summer Sale 30%)">
+                    </div>
+
+                    <!-- Điểm Đổi -->
+                    <div class="form-group">
+                        <label><span class="label-icon">⭐</span> Điểm Đổi *</label>
+                        <input type="number" id="pointCost" name="pointCost" required min="0" placeholder="Nhập điểm cần để đổi">
+                    </div>
+
+                    <!-- Loại Giảm -->
+                    <div class="form-group">
+                        <label><span class="label-icon">🏷️</span> Loại Giảm *</label>
+                        <select id="discountType" name="discountType" required style="width: 100%; padding: 12px 16px; border: 2px solid #d4e8c8; border-radius: 12px; font-size: 15px;">
+                            <option value="">-- Chọn loại giảm --</option>
+                            <option value="FIXED">Cố định (VNĐ)</option>
+                            <option value="PERCENTAGE">Phần trăm (%)</option>
+                        </select>
+                    </div>
+
+                    <!-- Giá Trị Giảm -->
+                    <div class="form-group">
+                        <label><span class="label-icon">💰</span> Giá Trị Giảm *</label>
+                        <input type="number" id="discountValue" name="discountValue" required min="0" step="0.01" placeholder="Nhập giá trị giảm">
+                    </div>
+
+                    <!-- Đơn Tối Thiểu -->
+                    <div class="form-group">
+                        <label><span class="label-icon">💵</span> Đơn Tối Thiểu (VNĐ) *</label>
+                        <input type="number" id="minBillTotal" name="minBillTotal" required min="0" placeholder="Nhập đơn tối thiểu để sử dụng">
+                    </div>
+
+                    <!-- Số Lượng -->
+                    <div class="form-group">
+                        <label><span class="label-icon">📊</span> Số Lượng *</label>
+                        <input type="number" id="quantity" name="quantity" required min="1" placeholder="Nhập số lượng voucher">
+                    </div>
+
+                    <!-- Hạn Dùng -->
+                    <div class="form-group">
+                        <label><span class="label-icon">📅</span> Hạn Dùng *</label>
+                        <input type="datetime-local" id="expiryDate" name="expiryDate" required>
+                    </div>
+
+                    <!-- Trạng Thái -->
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="statusActive" name="statusActive" style="width: auto; cursor: pointer;">
+                            <span style="margin: 0;">🟢 Kích hoạt</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">
+                        <span>❌</span> Hủy bỏ
+                    </button>
+                    <button type="submit" id="submitBtn" class="btn-submit">
+                        <span>✅</span> Lưu lại
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./Vouchers.js"></script>
+</body>
+</html>

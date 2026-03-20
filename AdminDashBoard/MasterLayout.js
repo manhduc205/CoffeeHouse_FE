@@ -1,0 +1,172 @@
+/**
+ * MasterLayout.js - Navigation and Module Loading
+ * Handles switching between different admin modules
+ */
+
+// ========== MODULE MAPPING ==========
+const MODULES = {
+    'categories': {
+        path: './Categories/Categories.html',
+        title: 'DANH MỤC'
+    },
+    'products': {
+        path: './Products/Products.html',
+        title: 'SẢN PHẨM'
+    },
+    'customers': {
+        path: './Customers/Customers.html',
+        title: 'KHÁCH HÀNG'
+    },
+    'employees': {
+        path: './Employees/Employees.html',
+        title: 'NHÂN VIÊN'
+    },
+    'orders': {
+        path: './Orders/Orders.html',
+        title: 'ĐƠN HÀNG'
+    },
+    'ingredients': {
+        path: './Ingredients/Ingredients.html',
+        title: 'NGUYÊN LIỆU'
+    },
+    'recipe': {
+        path: './Recipe/Recipe.html',
+        title: 'CÔNG THỨC'
+    },
+    'inventory-imports': {
+        path: './InventoryImports/InventoryImports.html',
+        title: 'NHẬP KHO'
+    },
+    'inventory-check': {
+        path: './InventoryCheck/InventoryCheck.html',
+        title: 'KIỂM KHO'
+    },
+    'vouchers': {
+        path: './Vouchers/Vouchers.html',
+        title: 'KHUYẾN MÃI'
+    },
+    'reports': {
+        path: './Reports/Reports.html',
+        title: 'BÁO CÁO THU CHI'
+    },
+    'product-reports': {
+        path: './ProductReports/ProductReports.html',
+        title: 'PHÂN TÍCH SẢN PHẨM'
+    },
+    'inventory-check-month': {
+        path: './InventoryCheckMonth/InventoryCheckMonth.html',
+        title: 'BÁO CÁO THẤT THOÁT'
+    }
+};
+
+// ========== STATE ==========
+let currentModule = null;
+
+// ========== INITIALIZATION ==========
+document.addEventListener('DOMContentLoaded', () => {
+    initializeMenuListeners();
+    // Load default module (Categories)
+    loadModule('categories');
+});
+
+// ========== MENU EVENT LISTENERS ==========
+function initializeMenuListeners() {
+    const menuItems = document.querySelectorAll('.menu-item');
+
+    menuItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const module = item.getAttribute('data-module');
+            if (module && MODULES[module]) {
+                loadModule(module);
+                updateActiveMenu(module);
+            }
+        });
+    });
+
+    // Sidebar Toggle
+    document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
+
+    // Logout
+    document.querySelector('.logout-link')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+            // Handle logout
+            window.location.href = '/login';
+        }
+    });
+}
+
+// ========== MODULE LOADING ==========
+async function loadModule(moduleName) {
+    if (!MODULES[moduleName]) {
+        console.error(`Module ${moduleName} not found`);
+        return;
+    }
+
+    try {
+        const module = MODULES[moduleName];
+        const container = document.getElementById('moduleContainer');
+
+        // Update page title
+        document.getElementById('pageTitle').textContent = module.title;
+
+        // Create iframe to load module
+        const iframe = document.createElement('iframe');
+        iframe.src = module.path;
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = 'none';
+        iframe.style.borderRadius = '8px';
+        iframe.title = module.title;
+
+        // Clear previous content
+        container.innerHTML = '';
+        container.appendChild(iframe);
+
+        currentModule = moduleName;
+
+        // Log for debugging
+        console.log(`✅ Loaded module: ${moduleName}`);
+    } catch (error) {
+        console.error(`Error loading module ${moduleName}:`, error);
+        document.getElementById('moduleContainer').innerHTML = `
+            <div style="padding: 40px; text-align: center; color: #999;">
+                <h3>❌ Lỗi khi tải module</h3>
+                <p>${error.message}</p>
+            </div>
+        `;
+    }
+}
+
+// ========== UPDATE ACTIVE MENU ==========
+function updateActiveMenu(moduleName) {
+    // Remove active class from all items
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+    });
+
+    // Add active class to selected item
+    const activeItem = document.querySelector(`.menu-item[data-module="${moduleName}"]`);
+    if (activeItem) {
+        activeItem.classList.add('active');
+    }
+}
+
+// ========== SIDEBAR TOGGLE ==========
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('collapsed');
+}
+
+// ========== UTILITY FUNCTIONS ==========
+function getCurrentModule() {
+    return currentModule;
+}
+
+// Allow loading modules from other scripts
+window.AdminDashboard = {
+    loadModule: loadModule,
+    getCurrentModule: getCurrentModule,
+    MODULES: MODULES
+};

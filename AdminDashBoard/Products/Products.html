@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Sản phẩm - Coffee House Admin</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Products.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- ========== SIDEBAR ========== -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Brand -->
+            <div class="sidebar-header">
+                <span class="brand-icon">☕</span>
+                <span class="brand-name">COFFEE HOUSE</span>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item active" data-target="products">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🛒</span>
+                            <span class="menu-text">SẢN PHẨM</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="ingredients">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">NGUYÊN LIỆU</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="recipe">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📋</span>
+                            <span class="menu-text">CÔNG THỨC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory_imports">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📥</span>
+                            <span class="menu-text">NHẬP KHO</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="orders">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">📦</span>
+                            <span class="menu-text">ĐƠN HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="categories">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🏷️</span>
+                            <span class="menu-text">DANH MỤC</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="employees">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👥</span>
+                            <span class="menu-text">NHÂN VIÊN</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="customers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">👤</span>
+                            <span class="menu-text">KHÁCH HÀNG</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="vouchers">
+                        <a href="#" class="menu-link">
+                            <span class="menu-icon">🎁</span>
+                            <span class="menu-text">KHUYẾN MÃI</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Logout -->
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">ĐĂNG XUẤT</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="main-content" id="mainContent">
+            <!-- ========== HEADER ========== -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <span class="toggle-icon">☰</span>
+                    </button>
+                    <h1 class="page-title">SẢN PHẨM</h1>
+                </div>
+
+                <div class="header-right">
+                    <button class="header-btn notification-btn">
+                        <span class="btn-icon">🔔</span>
+                        <span class="badge">3</span>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span>A</span>
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name">Admin</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ========== CONTENT ========== -->
+            <div class="content-wrapper">
+                <section id="products" class="content-section">
+                    <!-- Header Section -->
+                    <div class="section-header">
+                        <div class="header-title">
+                            <h2>🛒 Quản lý Sản phẩm</h2>
+                            <p class="subtitle">Tổng số: <strong id="totalProducts">0</strong> sản phẩm</p>
+                        </div>
+                        <div class="header-actions">
+                            <button id="btnAddProduct" class="btn-primary">
+                                ➕ Thêm sản phẩm mới
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="margin-bottom: 24px;">
+                        <div class="search-form">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm sản phẩm theo tên...">
+                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+                        </div>
+                    </div>
+
+                    <!-- Products Table -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Tên sản phẩm</th>
+                                    <th>Danh mục</th>
+                                    <th>Mô tả</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTableBody">
+                                <tr id="emptyState">
+                                    <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+                                        📭 Không có sản phẩm nào!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== MODAL XEM CHI TIẾT SẢN PHẨM ========== -->
+    <div id="productDetailModal" class="modal">
+        <div class="modal-content" style="width: 400px;">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">👁️</div>
+                    <h3>Chi tiết sản phẩm</h3>
+                </div>
+                <button class="close" id="btnCloseDetailModal">×</button>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <img id="detailImage" src="" alt="Product Image" style="width: 150px; height: 150px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; border: 1px solid #eee;">
+                <h3 id="detailName" style="margin-bottom: 8px; color: #333;"></h3>
+                <p id="detailDescription" style="color: #666; font-size: 0.9em; margin-bottom: 20px;"></p>
+
+                <div style="background: #f9fafb; padding: 16px; border-radius: 8px; text-align: left;">
+                    <div class="form-group">
+                        <label for="detailSizeSelect" style="font-size: 0.9em;">Chọn Size:</label>
+                        <select id="detailSizeSelect" onchange="updateDetailPrice()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd;">
+                            <!-- Options populated by JS -->
+                        </select>
+                    </div>
+                    <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 500; color: #555;">Giá bán:</span>
+                        <span id="detailPriceDisplay" style="font-size: 1.2em; font-weight: 700; color: #2563eb;">0 đ</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="btnCloseDetailModal2">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MODAL FORM THÊM/SỬA SẢN PHẨM ========== -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="modal-icon">🛒</div>
+                    <h3 id="modalTitle">Thêm sản phẩm mới</h3>
+                </div>
+                <button class="close" id="btnCloseModal">×</button>
+            </div>
+            <form id="productForm">
+                <div class="modal-body">
+                    <input type="hidden" id="productId" name="id">
+                    <input type="hidden" id="deleteImageFlag" name="delete_image" value="0">
+
+                    <div class="form-group">
+                        <label for="productName">Tên sản phẩm <span class="required">*</span></label>
+                        <input type="text" id="productName" name="name" required placeholder="Nhập tên sản phẩm">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productCategory">Danh mục <span class="required">*</span></label>
+                        <select id="productCategory" name="category_id" required class="custom-select">
+                            <option value="">-- Chọn danh mục --</option>
+                            <!-- Options populated by JS -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 700; color: #2d3748;">Giá bán theo Size (VNĐ)</label>
+                        <div style="display: flex; gap: 16px;">
+                            <div style="flex: 1;">
+                                <label for="priceM" style="font-size: 0.9em; color: #4a5568;">Size M</label>
+                                <input type="number" id="priceM" name="price_M" placeholder="Nhập giá" class="form-control">
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="priceL" style="font-size: 0.9em; color: #4a5568;">Size L</label>
+                                <input type="number" id="priceL" name="price_L" placeholder="Nhập giá" class="form-control">
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="priceXL" style="font-size: 0.9em; color: #4a5568;">Size XL</label>
+                                <input type="number" id="priceXL" name="price_XL" placeholder="Nhập giá" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productDescription">Mô tả</label>
+                        <textarea id="productDescription" name="description" rows="2" placeholder="Nhập mô tả sản phẩm"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productImage">Hình ảnh</label>
+                        <div class="custom-file-upload">
+                            <label for="productImage" class="btn-upload">
+                                📁 Chọn ảnh...
+                            </label>
+                            <input type="file" id="productImage" name="image" accept="image/*" onchange="previewImage(this)">
+                            <span id="fileName" style="margin-left: 10px; color: #666; font-size: 0.9em;">Chưa chọn tệp</span>
+                        </div>
+                        <div id="currentImage" style="margin-top: 10px; display: none;">
+                            <img src="" alt="Current Image" style="max-width: 100px; max-height: 100px; border-radius: 8px;">
+                            <button type="button" class="btn-remove-image" onclick="removeImage()" title="Gỡ ảnh">✕</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="productActive" name="is_active" checked>
+                        <label for="productActive">Đang hoạt động</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="btnCancelModal">Hủy bỏ</button>
+                    <button type="submit" class="btn-primary" id="btnSave">Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./Products.js"></script>
+</body>
+</html>
