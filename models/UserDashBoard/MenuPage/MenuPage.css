@@ -146,11 +146,12 @@
 .product-card:hover .product-figure img { transform: scale(1.06); }
 
 .product-body {
-    padding: 16px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     flex: 1;
+    min-width: 0;
 }
 
 .product-category {

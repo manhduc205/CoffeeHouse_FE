@@ -26,7 +26,7 @@ let currentRoute = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthToken();
+    // checkAuthToken();
     loadUserProfile();
     loadCart();
     initializeEventListeners();
