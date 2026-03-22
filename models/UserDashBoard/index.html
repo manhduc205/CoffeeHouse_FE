@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffee House - Cửa Hàng Cà Phê</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/style.css">
+    <link rel="stylesheet" href="./index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ========== HEADER ========== -->
+    <header class="user-header">
+        <div class="header-container">
+            <div class="logo-section">
+                <span class="logo-icon">☕</span>
+                <span class="logo-text">COFFEE HOUSE</span>
+            </div>
+
+            <nav class="header-nav">
+                <a href="./Pages/HomePage.html" class="nav-link">Trang chủ</a>
+                <a href="./Pages/MenuPage.html" class="nav-link">Thực đơn</a>
+                <a href="#" class="nav-link">Về chúng tôi</a>
+                <a href="#" class="nav-link">Liên hệ</a>
+            </nav>
+
+            <div class="header-actions">
+                <button class="cart-btn" id="btnCart">
+                    🛒 <span class="cart-badge" id="cartCount">0</span>
+                </button>
+                <div class="user-menu">
+                    <button class="user-btn" id="btnUserMenu">
+                        <span id="userInitial">A</span>
+                    </button>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <a href="./Pages/MyOrders.html" class="dropdown-link">Đơn hàng của tôi</a>
+                        <a href="#" class="dropdown-link">Hồ sơ cá nhân</a>
+                        <hr>
+                        <a href="#" class="dropdown-link logout-link" id="btnLogout">Đăng xuất</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========== MOBILE MENU ========== -->
+    <div class="mobile-menu" id="mobileMenu">
+        <a href="./Pages/HomePage.html" class="mobile-link">🏠 Trang chủ</a>
+        <a href="./Pages/MenuPage.html" class="mobile-link">📋 Thực đơn</a>
+        <a href="#" class="mobile-link">ℹ️ Về chúng tôi</a>
+        <a href="#" class="mobile-link">📞 Liên hệ</a>
+    </div>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="user-main" id="mainContent">
+        <div id="pageContainer" class="page-container"></div>
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="user-footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>COFFEE HOUSE</h3>
+                <p>Chúng tôi cung cấp các loại cà phê chất lượng cao từ các vùng trồng tốt nhất thế giới.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Liên hệ</h3>
+                <p>📍 123 Nguyễn Huệ, Quận 1, TP.HCM</p>
+                <p>📞 (028) 3827 3636</p>
+                <p>📧 info@coffeehouse.com</p>
+            </div>
+            <div class="footer-section">
+                <h3>Giờ mở cửa</h3>
+                <p>Thứ 2 - Thứ 6: 7:00 - 22:00</p>
+                <p>Thứ 7: 8:00 - 23:00</p>
+                <p>Chủ nhật: 8:00 - 21:00</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 Coffee House. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- ========== CART MODAL ========== -->
+    <div id="cartModal" class="modal">
+        <div class="modal-content cart-modal">
+            <div class="modal-header">
+                <h2 class="modal-title">🛒 Giỏ hàng</h2>
+                <button id="btnCloseCart" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="cartItems" class="cart-items"></div>
+            </div>
+            <div class="modal-footer">
+                <div class="cart-total">
+                    <span>Tổng cộng:</span>
+                    <span id="cartTotal">0 ₫</span>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btnCloseCart2">Tiếp tục mua</button>
+                <button type="button" class="btn btn-primary" id="btnCheckout">Thanh toán</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./index.js"></script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Chủ - Coffee House</title>
+    <style>
+        .page-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: var(--white);
+            padding: 80px 20px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 60px;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 24px;
+            opacity: 0.95;
+        }
+
+        .btn-hero {
+            display: inline-block;
+            background-color: var(--white);
+            color: var(--primary-dark);
+            padding: 14px 32px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: transform 0.2s;
+        }
+
+        .btn-hero:hover {
+            transform: translateY(-2px);
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 32px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .product-card {
+            background-color: var(--white);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 8px 24px rgba(182, 218, 159, 0.2);
+            transform: translateY(-4px);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 160px;
+            background-color: var(--bg-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .product-content {
+            padding: 16px;
+        }
+
+        .product-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .product-price {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+
+        .btn-product {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .btn-product:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .features-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-top: 60px;
+            text-align: center;
+        }
+
+        .feature-item {
+            padding: 20px;
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+
+        .feature-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .feature-desc {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== HERO SECTION ========== -->
+    <section class="hero-section">
+        <h1 class="hero-title">☕ COFFEE HOUSE</h1>
+        <p class="hero-subtitle">Trải nghiệm cà phê tuyệt vời từ các hạt cà phê chất lượng cao</p>
+        <a href="./MenuPage.html" class="btn-hero" onclick="loadPage('./Pages/MenuPage.html'); return false;">Xem Thực Đơn</a>
+    </section>
+
+    <!-- ========== FEATURED PRODUCTS ========== -->
+    <section class="page-section">
+        <h2 class="section-title">🌟 Sản Phẩm Nổi Bật</h2>
+        <div class="products-grid" id="featuredProducts"></div>
+    </section>
+
+    <!-- ========== FEATURES ========== -->
+    <section class="page-section">
+        <h2 class="section-title">Tại Sao Chọn Chúng Tôi?</h2>
+        <div class="features-section">
+            <div class="feature-item">
+                <div class="feature-icon">🌍</div>
+                <div class="feature-title">Cà Phê Toàn Cầu</div>
+                <div class="feature-desc">Từ các vùng trồng tốt nhất trên thế giới</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">🏆</div>
+                <div class="feature-title">Chất Lượng Cao</div>
+                <div class="feature-desc">Đảm bảo hương vị tuyệt vời mỗi lần</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">🚚</div>
+                <div class="feature-title">Giao Hàng Nhanh</div>
+                <div class="feature-desc">Giao tận nơi nhanh chóng và an toàn</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">💝</div>
+                <div class="feature-title">Khuyến Mãi Hấp Dẫn</div>
+                <div class="feature-desc">Nhiều ưu đãi dành cho khách hàng thân thiết</div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadFeaturedProducts);
+
+        async function loadFeaturedProducts() {
+            try {
+                const response = await fetch('http://localhost:8080/api/products?limit=6');
+                if (!response.ok) throw new Error('Failed to load products');
+
+                const products = await response.json();
+                const container = document.getElementById('featuredProducts');
+
+                container.innerHTML = products.slice(0, 6).map(product => `
+                    <div class="product-card">
+                        <div class="product-image">☕</div>
+                        <div class="product-content">
+                            <div class="product-name">${escapeHtml(product.name)}</div>
+                            <div class="product-price">${formatCurrency(product.price || 0)}</div>
+                            <button class="btn-product" onclick="selectProductForOrder('${JSON.stringify(product).replace(/'/g, &#39;)}')" >
+                                Thêm vào giỏ
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading featured products:', error);
+            }
+        }
+
+        function selectProductForOrder(productJson) {
+            try {
+                const product = JSON.parse(productJson);
+                const sizes = [
+                    { size: 'M', price: product.price },
+                    { size: 'L', price: product.price * 1.1 },
+                    { size: 'XL', price: product.price * 1.2 }
+                ];
+
+                window.selectedProductForOrder = product;
+                window.availableSizes = sizes;
+
+                showSizeSelector(product, sizes);
+            } catch (error) {
+                console.error('Error parsing product:', error);
+            }
+        }
+
+        function showSizeSelector(product, sizes) {
+            const modal = document.createElement('div');
+            modal.className = 'modal show';
+            modal.id = 'sizeModal';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 400px;">
+                    <div class="modal-header">
+                        <h2 class="modal-title">Chọn Size</h2>
+                        <button class="modal-close" onclick="this.closest('.modal').remove()">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            ${sizes.map((size, idx) => `
+                                <button onclick="selectSize(${idx})" style="padding: 12px; border: 2px solid #e0e0e0; border-radius: 6px; background: white; cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                                    ${size.size} - ${formatCurrency(size.price)}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        function selectSize(sizeIndex) {
+            const product = window.selectedProductForOrder;
+            const sizes = window.availableSizes;
+            const selectedSize = sizes[sizeIndex];
+
+            addToCart(product, selectedSize, 1);
+            document.getElementById('sizeModal')?.remove();
+        }
+    </script>
+</body>
+</html>

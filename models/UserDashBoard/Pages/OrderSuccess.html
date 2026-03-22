@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Hàng Thành Công - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./OrderSuccess.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="order-success-page">
+        <div class="success-container">
+            <!-- ========== SUCCESS ICON ========== -->
+            <div class="success-icon">
+                <span class="icon-animation">✓</span>
+            </div>
+
+            <!-- ========== SUCCESS MESSAGE ========== -->
+            <h1 class="success-title">Đặt Hàng Thành Công!</h1>
+            <p class="success-subtitle">Cảm ơn bạn đã đặt hàng tại Coffee House</p>
+
+            <!-- ========== ORDER INFO ========== -->
+            <div class="order-info-card">
+                <div class="info-row">
+                    <span class="info-label">Mã Đơn Hàng</span>
+                    <span class="info-value" id="orderNumber">ĐH-000001</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Ngày Đặt</span>
+                    <span class="info-value" id="orderDate">22/03/2026</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Tổng Thanh Toán</span>
+                    <span class="info-value amount" id="totalAmount">0 ₫</span>
+                </div>
+            </div>
+
+            <!-- ========== DELIVERY INFO ========== -->
+            <div class="delivery-info-card">
+                <h3 class="delivery-title">📦 Thông Tin Giao Hàng</h3>
+                <div class="delivery-details">
+                    <div class="detail-section">
+                        <span class="section-label">Người Nhận</span>
+                        <span class="section-value" id="recipientName">-</span>
+                    </div>
+                    <div class="detail-section">
+                        <span class="section-label">Địa Chỉ</span>
+                        <span class="section-value" id="deliveryAddress">-</span>
+                    </div>
+                    <div class="detail-section">
+                        <span class="section-label">Điện Thoại</span>
+                        <span class="section-value" id="recipientPhone">-</span>
+                    </div>
+                    <div class="detail-section">
+                        <span class="section-label">Thời Gian Dự Kiến</span>
+                        <span class="section-value">2-3 giờ (Nội thành)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== NEXT STEPS ========== -->
+            <div class="next-steps">
+                <h3 class="steps-title">Các Bước Tiếp Theo</h3>
+                <ol class="steps-list">
+                    <li class="step-item">
+                        <span class="step-number">1</span>
+                        <span class="step-text">Chúng tôi sẽ xác nhận đơn hàng của bạn trong vòng 15 phút</span>
+                    </li>
+                    <li class="step-item">
+                        <span class="step-number">2</span>
+                        <span class="step-text">Sản phẩm sẽ được chuẩn bị và giao hàng</span>
+                    </li>
+                    <li class="step-item">
+                        <span class="step-number">3</span>
+                        <span class="step-text">Bạn sẽ nhận được thông báo khi shipper đến gần</span>
+                    </li>
+                    <li class="step-item">
+                        <span class="step-number">4</span>
+                        <span class="step-text">Vui lòng chuẩn bị số tiền để thanh toán khi nhận hàng</span>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- ========== ACTION BUTTONS ========== -->
+            <div class="action-buttons">
+                <button class="btn-primary" onclick="viewOrderDetails()">
+                    Xem Chi Tiết Đơn Hàng
+                </button>
+                <button class="btn-secondary" onclick="continueShopping()">
+                    Tiếp Tục Mua Sắm
+                </button>
+            </div>
+
+            <!-- ========== SUPPORT INFO ========== -->
+            <div class="support-info">
+                <div class="support-item">
+                    <span class="support-icon">📞</span>
+                    <div class="support-text">
+                        <div class="support-label">Hỗ Trợ Khách Hàng</div>
+                        <div class="support-value">1900 1234</div>
+                    </div>
+                </div>
+                <div class="support-item">
+                    <span class="support-icon">💬</span>
+                    <div class="support-text">
+                        <div class="support-label">Chat Hỗ Trợ</div>
+                        <div class="support-value">Mở ngay</div>
+                    </div>
+                </div>
+                <div class="support-item">
+                    <span class="support-icon">📧</span>
+                    <div class="support-text">
+                        <div class="support-label">Email Hỗ Trợ</div>
+                        <div class="support-value">support@coffeehouse.vn</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./OrderSuccess.js"></script>
+</body>
+</html>

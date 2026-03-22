@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh Toán - Coffee House</title>
+    <style>
+        .checkout-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .checkout-form {
+            background-color: var(--white);
+            border-radius: 8px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-input,
+        select {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .form-input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(182, 218, 159, 0.1);
+        }
+
+        .order-summary {
+            background-color: var(--bg-light);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-weight: 600;
+        }
+
+        .summary-total {
+            border-top: 2px solid var(--border-color);
+            padding-top: 12px;
+            margin-top: 12px;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        .order-items {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .payment-methods {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .payment-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .payment-option:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(182, 218, 159, 0.05);
+        }
+
+        .payment-option input[type="radio"] {
+            cursor: pointer;
+        }
+
+        .payment-option.selected {
+            border-color: var(--primary-color);
+            background-color: rgba(182, 218, 159, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--border-color);
+            color: var(--text-dark);
+        }
+
+        .btn-secondary:hover {
+            background-color: #d0d0d0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .alert-info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #1e40af;
+        }
+    </style>
+</head>
+<body>
+    <div class="checkout-container">
+        <h1 class="section-title">💳 Thanh Toán</h1>
+
+        <div class="alert alert-info">
+            <strong>ℹ️ Ghi chú:</strong> Vui lòng điền đầy đủ thông tin để chúng tôi có thể giao đơn hàng của bạn nhanh chóng.
+        </div>
+
+        <!-- ========== ORDER SUMMARY ========== -->
+        <div class="order-summary">
+            <h3 style="margin-bottom: 12px;">📦 Tóm tắt đơn hàng</h3>
+            <div id="orderSummary"></div>
+        </div>
+
+        <!-- ========== CHECKOUT FORM ========== -->
+        <form id="checkoutForm" class="checkout-form">
+            <!-- ========== DELIVERY INFO ========== -->
+            <h3 class="section-title">📍 Thông tin giao hàng</h3>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Tên khách hàng</label>
+                    <input type="text" id="customerName" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Số điện thoại</label>
+                    <input type="tel" id="customerPhone" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="customerEmail" class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Loại đơn</label>
+                    <select id="orderType" class="form-input" required>
+                        <option value="DELIVERY">Giao hàng tận nơi</option>
+                        <option value="PICKUP">Lấy tại quán</option>
+                    </select>
+                </div>
+
+                <div class="form-group full" id="addressGroup">
+                    <label class="form-label">Địa chỉ giao hàng</label>
+                    <input type="text" id="deliveryAddress" class="form-input" placeholder="Ví dụ: 123 Nguyễn Huệ, Q.1, TP.HCM">
+                </div>
+            </div>
+
+            <!-- ========== PAYMENT METHOD ========== -->
+            <h3 class="section-title">💰 Phương thức thanh toán</h3>
+
+            <div class="payment-methods">
+                <label class="payment-option selected">
+                    <input type="radio" name="paymentMethod" value="CASH" checked>
+                    <span>💵 Thanh toán tiền mặt khi nhận hàng</span>
+                </label>
+
+                <label class="payment-option">
+                    <input type="radio" name="paymentMethod" value="CARD">
+                    <span>💳 Thanh toán bằng thẻ</span>
+                </label>
+
+                <label class="payment-option">
+                    <input type="radio" name="paymentMethod" value="QR">
+                    <span>📱 Thanh toán bằng QR Code</span>
+                </label>
+            </div>
+
+            <!-- ========== NOTES ========== -->
+            <h3 class="section-title">📝 Ghi chú đơn hàng</h3>
+
+            <div class="form-group full">
+                <label class="form-label">Ghi chú (tùy chọn)</label>
+                <textarea id="orderNotes" class="form-input" rows="3" placeholder="Ví dụ: Không đá, ít đường..." style="font-family: inherit;"></textarea>
+            </div>
+
+            <!-- ========== ACTION BUTTONS ========== -->
+            <div class="action-buttons">
+                <button type="button" class="btn btn-secondary" onclick="loadPage('./Pages/MenuPage.html')">
+                    ← Quay lại
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    Đặt hàng
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadCheckoutPage);
+
+        function loadCheckoutPage() {
+            renderOrderSummary();
+            setupFormHandlers();
+            prefillCustomerInfo();
+        }
+
+        function renderOrderSummary() {
+            const summary = document.getElementById('orderSummary');
+            const cartData = JSON.parse(localStorage.getItem('cart') || '[]');
+
+            if (!cartData || cartData.length === 0) {
+                summary.innerHTML = '<p style="color: #999;">Giỏ hàng trống</p>';
+                return;
+            }
+
+            let subtotal = 0;
+            let itemsHtml = '';
+
+            cartData.forEach(item => {
+                const itemTotal = item.quantity * item.price;
+                subtotal += itemTotal;
+                itemsHtml += `
+                    <div class="order-item">
+                        <span>${escapeHtml(item.productName)} (${escapeHtml(item.size)})</span>
+                        <span>${item.quantity}x ${formatCurrency(item.price)} = ${formatCurrency(itemTotal)}</span>
+                    </div>
+                `;
+            });
+
+            summary.innerHTML = `
+                <div class="summary-row">
+                    <span>Tổng tiền hàng:</span>
+                    <span>${formatCurrency(subtotal)}</span>
+                </div>
+                <div class="order-items">${itemsHtml}</div>
+                <div class="summary-row summary-total">
+                    <span>Tổng cộng:</span>
+                    <span>${formatCurrency(subtotal)}</span>
+                </div>
+            `;
+        }
+
+        function setupFormHandlers() {
+            // Payment method selection
+            document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    document.querySelectorAll('.payment-option').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    e.target.closest('.payment-option').classList.add('selected');
+                });
+            });
+
+            // Order type change
+            document.getElementById('orderType')?.addEventListener('change', (e) => {
+                const addressGroup = document.getElementById('addressGroup');
+                if (addressGroup) {
+                    addressGroup.style.display = e.target.value === 'DELIVERY' ? 'block' : 'none';
+                    document.getElementById('deliveryAddress').required = e.target.value === 'DELIVERY';
+                }
+            });
+
+            // Form submission
+            document.getElementById('checkoutForm')?.addEventListener('submit', handleCheckout);
+        }
+
+        function prefillCustomerInfo() {
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                document.getElementById('customerName').value = user.fullname || '';
+                document.getElementById('customerPhone').value = user.phone || '';
+                document.getElementById('customerEmail').value = user.email || '';
+            } catch (error) {
+                console.error('Error prefilling customer info:', error);
+            }
+        }
+
+        async function handleCheckout(e) {
+            e.preventDefault();
+
+            const cartData = JSON.parse(localStorage.getItem('cart') || '[]');
+
+            if (!cartData || cartData.length === 0) {
+                alert('Giỏ hàng trống!');
+                return;
+            }
+
+            try {
+                const orderData = {
+                    customerName: document.getElementById('customerName').value,
+                    customerPhone: document.getElementById('customerPhone').value,
+                    customerEmail: document.getElementById('customerEmail').value || null,
+                    orderType: document.getElementById('orderType').value,
+                    address: document.getElementById('deliveryAddress').value || null,
+                    paymentMethod: document.querySelector('input[name="paymentMethod"]:checked').value,
+                    notes: document.getElementById('orderNotes').value || null,
+                    items: cartData,
+                    totalAmount: cartData.reduce((sum, item) => sum + (item.quantity * item.price), 0)
+                };
+
+                const token = localStorage.getItem('authToken');
+
+                const response = await fetch('http://localhost:8080/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(orderData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || 'Failed to create order');
+                }
+
+                const result = await response.json();
+
+                // Clear cart
+                localStorage.removeItem('cart');
+
+                // Show success message
+                alert(`Đặt hàng thành công! Mã đơn: ${result.id || result.orderId}`);
+
+                // Redirect to home
+                loadPage('./Pages/HomePage.html');
+            } catch (error) {
+                console.error('Error creating order:', error);
+                alert(`Lỗi: ${error.message || 'Không thể tạo đơn hàng'}`);
+            }
+        }
+    </script>
+</body>
+</html>

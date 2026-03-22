@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Ký - Coffee House</title>
+
+    <link rel="stylesheet" href="../modules/Public/Css/style.css">
+    <link rel="stylesheet" href="./Signup.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="signup-container">
+        <div class="signup-header">
+            <div class="logo">☕</div>
+            <h1 class="signup-title">Coffee House</h1>
+            <p class="signup-subtitle">Đăng ký tài khoản để bắt đầu</p>
+        </div>
+
+        <div class="alert-box" id="alertBox"></div>
+
+        <form id="signupForm" class="signup-form">
+            <!-- Full Name -->
+            <div class="form-group">
+                <label for="fullname" class="form-label">Họ và tên</label>
+                <input type="text" id="fullname" name="fullname" class="form-input" placeholder="Nhập họ và tên" required>
+            </div>
+
+            <!-- Phone -->
+            <div class="form-group">
+                <label for="phone" class="form-label">Số điện thoại</label>
+                <input type="tel" id="phone" name="phone" class="form-input" placeholder="Nhập số điện thoại" required>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="Nhập email" required>
+            </div>
+
+            <!-- Address -->
+            <div class="form-group">
+                <label for="address" class="form-label">Địa chỉ</label>
+                <textarea id="address" name="address" class="form-input form-textarea" placeholder="Nhập địa chỉ" rows="3" required></textarea>
+            </div>
+
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username" class="form-label">Tên đăng nhập</label>
+                <input type="text" id="username" name="username" class="form-input" placeholder="Nhập tên đăng nhập" required>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password" class="form-label">Mật khẩu</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" class="form-input" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" required>
+                    <span class="toggle-password" id="togglePassword1">
+                        <i class="fa-regular fa-eye"></i>
+                    </span>
+                </div>
+                <small class="form-hint">Mật khẩu phải có ít nhất 6 ký tự</small>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirmPassword" class="form-label">Xác nhận mật khẩu</label>
+                <div class="password-wrapper">
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" placeholder="Xác nhận mật khẩu" required>
+                    <span class="toggle-password" id="togglePassword2">
+                        <i class="fa-regular fa-eye"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Terms and Conditions -->
+            <div class="form-checkbox-group">
+                <input type="checkbox" id="terms" name="terms" class="form-checkbox" required>
+                <label for="terms" class="form-checkbox-label">Tôi đồng ý với <a href="#" class="terms-link">Điều khoản dịch vụ</a> và <a href="#" class="terms-link">Chính sách bảo mật</a></label>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-signup">Đăng Ký</button>
+        </form>
+
+        <div class="signup-footer">
+            <p class="footer-text">Đã có tài khoản? <a href="./Login.html" class="footer-link">Đăng nhập tại đây</a></p>
+        </div>
+    </div>
+
+    <script src="./Signup.js"></script>
+</body>
+</html>

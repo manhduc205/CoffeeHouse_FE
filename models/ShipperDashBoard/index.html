@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipper Dashboard - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./index.css">
+</head>
+<body>
+    <div class="shipper-container">
+        <!-- ========== HEADER ========== -->
+        <header class="shipper-header">
+            <div class="header-left">
+                <h1 class="page-title">☕ COFFEE HOUSE - SHIPPER</h1>
+            </div>
+
+            <div class="header-right">
+                <div class="user-profile">
+                    <div class="user-avatar"><span id="userInitial">S</span></div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">Shipper</span>
+                        <span class="user-role">Delivery Staff</span>
+                    </div>
+                </div>
+                <button class="btn-logout" id="btnLogout">🚪 Đăng xuất</button>
+            </div>
+        </header>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="shipper-main">
+            <!-- ========== STATS SECTION ========== -->
+            <div class="stats-section">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Tổng đơn hàng</div>
+                        <div class="stat-value" id="totalOrders">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">🚚</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Đang giao</div>
+                        <div class="stat-value" id="deliveringOrders">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Đã giao</div>
+                        <div class="stat-value" id="completedOrders">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== FILTER BUTTONS ========== -->
+            <div class="filter-section">
+                <button class="filter-btn active" data-status="all">Tất cả</button>
+                <button class="filter-btn" data-status="PENDING">Chờ giao</button>
+                <button class="filter-btn" data-status="SHIPPING">Đang giao</button>
+                <button class="filter-btn" data-status="COMPLETED">Đã giao</button>
+            </div>
+
+            <!-- ========== ORDERS LIST ========== -->
+            <div class="orders-section">
+                <h2 style="margin-bottom: 20px;">📋 Danh sách đơn giao hàng</h2>
+
+                <div class="orders-container" id="ordersContainer">
+                    <div style="text-align: center; color: #999; padding: 40px;">
+                        ⏳ Đang tải dữ liệu...
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== ORDER DETAIL MODAL ========== -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Chi tiết đơn hàng</h2>
+                <button id="btnCloseDetailModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="order-info">
+                    <div class="info-row">
+                        <label>Mã đơn:</label>
+                        <span id="detailOrderId"></span>
+                    </div>
+                    <div class="info-row">
+                        <label>Khách hàng:</label>
+                        <span id="detailCustomerName"></span>
+                    </div>
+                    <div class="info-row">
+                        <label>Số điện thoại:</label>
+                        <span id="detailCustomerPhone"></span>
+                    </div>
+                    <div class="info-row">
+                        <label>Địa chỉ giao:</label>
+                        <span id="detailAddress"></span>
+                    </div>
+                    <div class="info-row">
+                        <label>Tổng tiền:</label>
+                        <span id="detailTotal" style="font-weight: 700; color: var(--primary-color);"></span>
+                    </div>
+                    <div class="info-row">
+                        <label>Trạng thái:</label>
+                        <span id="detailStatus"></span>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 20px; margin-bottom: 12px;">📦 Danh sách sản phẩm</h3>
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th style="text-align: center;">Số lượng</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailItemsBody"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCloseDetailModal2">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== STATUS UPDATE MODAL ========== -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Cập nhật trạng thái giao hàng</h2>
+                <button id="btnCloseStatusModal" class="modal-close">&times;</button>
+            </div>
+            <form id="statusForm" class="modal-body">
+                <div class="form-group">
+                    <label>Trạng thái mới:</label>
+                    <select id="statusSelect" class="form-input" required>
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="SHIPPING">Đang giao</option>
+                        <option value="COMPLETED">Đã giao</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú:</label>
+                    <textarea id="statusNotes" class="form-input" rows="3" placeholder="Nhập ghi chú"></textarea>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCloseStatusModal2">Hủy</button>
+                <button type="submit" class="btn btn-primary" form="statusForm">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./index.js"></script>
+</body>
+</html>

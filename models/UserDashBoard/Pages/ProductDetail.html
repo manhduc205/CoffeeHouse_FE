@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Sản Phẩm - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./ProductDetail.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="product-detail-page">
+        <!-- ========== BREADCRUMB ========== -->
+        <div class="breadcrumb">
+            <a href="./HomePage.html" onclick="loadPage('./Pages/HomePage.html'); return false;">Trang Chủ</a>
+            <span class="breadcrumb-separator">/</span>
+            <a href="./MenuPage.html" onclick="loadPage('./Pages/MenuPage.html'); return false;">Thực Đơn</a>
+            <span class="breadcrumb-separator">/</span>
+            <span id="breadcrumbProduct">Sản Phẩm</span>
+        </div>
+
+        <!-- ========== PRODUCT DETAIL CONTAINER ========== -->
+        <div class="product-detail-container" id="productContainer">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
+                <div style="font-size: 2rem; animation: spin 1s linear infinite;">⏳</div>
+                <div style="color: #666; margin-top: 12px;">Đang tải...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./ProductDetail.js"></script>
+</body>
+</html>

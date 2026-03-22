@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sản Phẩm Theo Danh Mục - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./CategoryPage.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="category-page">
+        <!-- ========== PAGE HEADER ========== -->
+        <div class="category-header">
+            <h1 class="category-title" id="categoryTitle">☕ Danh Mục</h1>
+            <p class="category-subtitle" id="categoryDesc">Khám phá các sản phẩm đặc sắc từ danh mục này</p>
+        </div>
+
+        <!-- ========== BREADCRUMB ========== -->
+        <div class="breadcrumb">
+            <a href="./HomePage.html" onclick="loadPage('./Pages/HomePage.html'); return false;">Trang Chủ</a>
+            <span class="breadcrumb-separator">/</span>
+            <a href="./MenuPage.html" onclick="loadPage('./Pages/MenuPage.html'); return false;">Thực Đơn</a>
+            <span class="breadcrumb-separator">/</span>
+            <span id="breadcrumbCategory">Danh Mục</span>
+        </div>
+
+        <!-- ========== FILTERS & SORT ========== -->
+        <div class="filters-section">
+            <div class="filter-group">
+                <label class="filter-label">Sắp xếp:</label>
+                <div class="sort-options">
+                    <button class="sort-btn active" data-sort="name">Tên A-Z</button>
+                    <button class="sort-btn" data-sort="price-low">Giá Thấp - Cao</button>
+                    <button class="sort-btn" data-sort="price-high">Giá Cao - Thấp</button>
+                </div>
+            </div>
+            <button class="filter-reset" id="btnReset">Đặt Lại</button>
+        </div>
+
+        <!-- ========== PRODUCTS GRID ========== -->
+        <div class="products-grid" id="productsGrid">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
+                <div style="font-size: 2rem; animation: spin 1s linear infinite;">⏳</div>
+                <div style="color: #666; margin-top: 12px;">Đang tải...</div>
+            </div>
+        </div>
+
+        <!-- ========== PAGINATION ========== -->
+        <div class="pagination" id="paginationContainer"></div>
+    </div>
+
+    <script src="./CategoryPage.js"></script>
+</body>
+</html>

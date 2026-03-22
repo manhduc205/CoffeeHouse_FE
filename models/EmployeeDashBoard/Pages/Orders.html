@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Đơn Hàng - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./Orders.css">
+</head>
+<body>
+    <section id="ordersSection">
+        <!-- ========== TOOLBAR ========== -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <div class="search-box">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Tìm kiếm theo mã đơn hoặc khách hàng...">
+                    <button id="btnSearch" class="btn-search">🔍 Tìm</button>
+                </div>
+            </div>
+
+            <div class="toolbar-right">
+                <button id="btnExportExcel" class="btn-export">📊 Xuất Excel</button>
+            </div>
+        </div>
+
+        <!-- ========== STATUS FILTERS ========== -->
+        <div class="status-filters">
+            <button class="filter-btn active" data-status="all">Tất cả</button>
+            <button class="filter-btn" data-status="PENDING">Chờ xác nhận</button>
+            <button class="filter-btn" data-status="PREPARING">Đang pha chế</button>
+            <button class="filter-btn" data-status="READY">Pha chế xong</button>
+            <button class="filter-btn" data-status="COMPLETED">Hoàn thành</button>
+            <button class="filter-btn" data-status="CANCELLED">Đã hủy</button>
+        </div>
+
+        <!-- ========== TABLE ========== -->
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Loại đơn</th>
+                        <th>Số bàn</th>
+                        <th>Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Ghi chú</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                    <tr id="emptyState">
+                        <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
+                            📭 Không có đơn hàng nào!
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ========== PAGINATION ========== -->
+        <div class="pagination">
+            <span class="pagination-info">Tổng cộng: <strong id="totalCount">0</strong> đơn hàng</span>
+        </div>
+    </section>
+
+    <!-- ========== DETAILS MODAL ========== -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Chi tiết đơn hàng</h2>
+                <button id="btnCloseDetailsModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label>Mã đơn:</label>
+                        <span id="detailOrderId"></span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Khách hàng:</label>
+                        <span id="detailCustomerName"></span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Loại đơn:</label>
+                        <span id="detailOrderType"></span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Số bàn:</label>
+                        <span id="detailTableNumber"></span>
+                    </div>
+                    <div class="detail-item full-width">
+                        <label>Ghi chú:</label>
+                        <p id="detailNotes" style="margin: 0; padding: 8px; background-color: #f5f5f5; border-radius: 4px;"></p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 20px; margin-bottom: 15px;">Danh sách sản phẩm</h3>
+                <table class="items-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #f5f5f5;">
+                            <th style="padding: 8px; text-align: left;">Sản phẩm</th>
+                            <th style="padding: 8px; text-align: center;">Số lượng</th>
+                            <th style="padding: 8px; text-align: right;">Giá</th>
+                            <th style="padding: 8px; text-align: right;">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailItemsBody"></tbody>
+                </table>
+
+                <div class="detail-summary" style="margin-top: 20px; padding-top: 15px; border-top: 2px solid #eee;">
+                    <div class="summary-row">
+                        <span>Tổng tiền hàng:</span>
+                        <strong id="detailSubtotal">0 ₫</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span>Giảm giá:</span>
+                        <strong id="detailDiscount">0 ₫</strong>
+                    </div>
+                    <div class="summary-row" style="font-size: 1.1rem; color: var(--primary-color);">
+                        <span>Tổng cộng:</span>
+                        <strong id="detailTotal">0 ₫</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCloseDetailsModal2">Đóng</button>
+                <button type="button" class="btn btn-primary" id="btnUpdateStatus">Cập nhật trạng thái</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== STATUS UPDATE MODAL ========== -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2 class="modal-title">Cập nhật trạng thái</h2>
+                <button id="btnCloseStatusModal" class="modal-close">&times;</button>
+            </div>
+            <form id="statusForm" class="modal-body">
+                <div class="form-group">
+                    <label for="statusSelect" class="form-label">Trạng thái mới:</label>
+                    <select id="statusSelect" class="form-input" required>
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="PENDING">Chờ xác nhận</option>
+                        <option value="PREPARING">Đang pha chế</option>
+                        <option value="READY">Pha chế xong</option>
+                        <option value="COMPLETED">Hoàn thành</option>
+                        <option value="CANCELLED">Hủy đơn</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="statusNotes" class="form-label">Ghi chú:</label>
+                    <textarea id="statusNotes" class="form-input" rows="3" placeholder="Nhập ghi chú (nếu có)"></textarea>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelStatusModal">Hủy</button>
+                <button type="submit" class="btn btn-primary" form="statusForm">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="./Orders.js"></script>
+</body>
+</html>

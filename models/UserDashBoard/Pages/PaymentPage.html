@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn Phương Thức Thanh Toán - Coffee House</title>
+    <link rel="stylesheet" href="../../modules/Public/Css/admin-style.css">
+    <link rel="stylesheet" href="./PaymentPage.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="payment-page">
+        <!-- ========== PAGE HEADER ========== -->
+        <div class="payment-header">
+            <h1 class="payment-title">💳 Chọn Phương Thức Thanh Toán</h1>
+            <p class="payment-subtitle">Chọn phương thức thanh toán phù hợp với bạn</p>
+        </div>
+
+        <div class="payment-container">
+            <!-- ========== PAYMENT METHODS ========== -->
+            <div class="payment-methods-section">
+                <div class="methods-list" id="paymentMethodsList">
+                    <!-- Payment methods will be rendered here -->
+                </div>
+            </div>
+
+            <!-- ========== PAYMENT SUMMARY ========== -->
+            <div class="payment-summary-section">
+                <div class="summary-card">
+                    <h3 class="summary-title">Tóm Tắt Thanh Toán</h3>
+
+                    <div class="amount-display">
+                        <span class="amount-label">Số tiền phải thanh toán</span>
+                        <span class="amount-value" id="paymentAmount">0 ₫</span>
+                    </div>
+
+                    <div class="payment-details">
+                        <div class="detail-row">
+                            <span>Tiền hàng</span>
+                            <span id="amountSubtotal">0 ₫</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>Phí vận chuyển</span>
+                            <span>30,000 ₫</span>
+                        </div>
+                    </div>
+
+                    <button class="btn-confirm" id="btnConfirmPayment" disabled>
+                        Xác Nhận Thanh Toán
+                    </button>
+
+                    <div class="security-info">
+                        <div class="security-badge">
+                            <span class="badge-icon">🔒</span>
+                            <span>Thanh toán an toàn 100%</span>
+                        </div>
+                        <div class="security-badge">
+                            <span class="badge-icon">✓</span>
+                            <span>Được bảo vệ bởi Coffee House</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./PaymentPage.js"></script>
+</body>
+</html>
