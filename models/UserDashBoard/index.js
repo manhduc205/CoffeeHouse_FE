@@ -1,22 +1,36 @@
 /**
- * index.js - Frontend Logic for User Dashboard (Customer Portal)
- * Handles navigation, cart management, and page routing
+ * index.js – Frontend Logic for User Dashboard (Customer Portal)
+ * Handles navigation, cart drawer, user menu, and page routing
  */
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080/api';
 
+const PAGE_ROUTES = {
+    home:          './HomePage/HomePage.html',
+    menu:          './MenuPage/MenuPage.html',
+    cart:          './CartPage/CartPage.html',
+    checkout:      './CheckoutPage/CheckoutPage.html',
+    myOrders:      './MyOrders/MyOrders.html',
+    productDetail: './ProductDetail/ProductDetail.html',
+    category:      './CategoryPage/CategoryPage.html',
+    payment:       './PaymentPage/PaymentPage.html',
+    orderSuccess:  './OrderSuccess/OrderSuccess.html',
+    about:         './About/About.html'
+};
+
 // ========== STATE ==========
 let cart = [];
 let currentUser = null;
+let currentRoute = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthToken();
+    // checkAuthToken();
     loadUserProfile();
-    initializeEventListeners();
     loadCart();
-    loadHomePage();
+    initializeEventListeners();
+    navigateTo('home');
 });
 
 // ========== AUTH CHECK ==========
@@ -24,93 +38,127 @@ function checkAuthToken() {
     const token = localStorage.getItem('authToken');
     if (!token) {
         window.location.href = '../Auth/Login.html';
-        return;
     }
 }
 
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
-    // Cart button
-    document.getElementById('btnCart')?.addEventListener('click', openCartModal);
-
-    // Cart modal
-    document.getElementById('btnCloseCart')?.addEventListener('click', closeCartModal);
-    document.getElementById('btnCloseCart2')?.addEventListener('click', closeCartModal);
+    // Cart drawer triggers
+    document.getElementById('btnCart')?.addEventListener('click', openCartDrawer);
+    document.getElementById('cartOverlay')?.addEventListener('click', closeCartDrawer);
+    document.getElementById('btnCloseCart')?.addEventListener('click', closeCartDrawer);
+    document.getElementById('btnCloseCart2')?.addEventListener('click', closeCartDrawer);
     document.getElementById('btnCheckout')?.addEventListener('click', goToCheckout);
 
     // User menu
-    document.getElementById('btnUserMenu')?.addEventListener('click', toggleUserDropdown);
+    document.getElementById('btnUserMenu')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('userDropdown')?.classList.toggle('show');
+    });
     document.getElementById('btnLogout')?.addEventListener('click', logout);
-
-    // Close dropdown when clicking outside
     document.addEventListener('click', (e) => {
         const dropdown = document.getElementById('userDropdown');
-        const userBtn = document.getElementById('btnUserMenu');
-        if (dropdown && !dropdown.contains(e.target) && !userBtn.contains(e.target)) {
+        const btn = document.getElementById('btnUserMenu');
+        if (dropdown && !dropdown.contains(e.target) && !btn?.contains(e.target)) {
             dropdown.classList.remove('show');
         }
     });
 
-    // Navigation links
-    document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            const href = link.getAttribute('href');
-            if (href.includes('Pages/')) {
-                loadPage(href);
-            }
-        });
+    // Search toggle
+    document.getElementById('btnSearchToggle')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const sd = document.getElementById('searchDropdown');
+        sd?.classList.toggle('show');
+        if (sd?.classList.contains('show')) document.getElementById('searchInput')?.focus();
+    });
+    document.addEventListener('click', (e) => {
+        const sw = document.getElementById('searchWrap');
+        if (sw && !sw.contains(e.target)) {
+            document.getElementById('searchDropdown')?.classList.remove('show');
+        }
     });
 
-    // Mobile menu links
-    document.querySelectorAll('.mobile-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            const href = link.getAttribute('href');
-            if (href.includes('Pages/')) {
-                loadPage(href);
-            }
-        });
+    // Hamburger mobile nav
+    document.getElementById('btnHamburger')?.addEventListener('click', () => {
+        document.getElementById('mobileNav')?.classList.toggle('show');
     });
 
-    // Close cart modal when clicking outside
-    document.getElementById('cartModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'cartModal') closeCartModal();
+    // Global nav-link delegation
+    document.addEventListener('click', (event) => {
+        const routeTarget = event.target.closest('[data-route]');
+        if (!routeTarget) return;
+        const routeKey = routeTarget.dataset.route;
+        if (!routeKey) return;
+        event.preventDefault();
+        // Close mobile nav on route change
+        document.getElementById('mobileNav')?.classList.remove('show');
+        navigateTo(routeKey);
+    });
+
+    // Header scroll effect
+    const header = document.getElementById('siteHeader');
+    window.addEventListener('scroll', () => {
+        if (header) {
+            header.style.boxShadow = window.scrollY > 10
+                ? '0 2px 20px rgba(0,0,0,0.08)'
+                : '';
+        }
     });
 }
 
 // ========== PAGE LOADING ==========
 async function loadPage(pagePath) {
+    const container = document.getElementById('pageContainer');
+    if (!container) return;
+
+    // Show spinner
+    container.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;padding:80px 20px;color:#9ca3af;gap:12px;">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;"></i>
+            <span style="font-size:0.95rem;">Đang tải...</span>
+        </div>`;
+
     try {
         const response = await fetch(pagePath);
-        if (!response.ok) throw new Error(`Failed to load page: ${response.status}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const html = await response.text();
-        document.getElementById('pageContainer').innerHTML = html;
+        container.innerHTML = html;
 
-        // Execute any scripts in the loaded HTML
-        const scripts = document.getElementById('pageContainer').querySelectorAll('script');
-        scripts.forEach(script => {
+        // Execute inline & external scripts from loaded HTML
+        container.querySelectorAll('script').forEach(script => {
             if (script.src) {
-                const newScript = document.createElement('script');
-                newScript.src = script.src;
-                document.body.appendChild(newScript);
+                const s = document.createElement('script');
+                s.src = script.src;
+                document.body.appendChild(s);
             } else {
-                eval(script.textContent);
+                try { eval(script.textContent); } catch(e) { console.error('Script eval error:', e); }
             }
         });
     } catch (error) {
         console.error('Error loading page:', error);
-        document.getElementById('pageContainer').innerHTML = `
-            <div style="text-align: center; padding: 40px; color: #999;">
-                <p>Không thể tải trang. Vui lòng thử lại.</p>
-            </div>
-        `;
+        container.innerHTML = `
+            <div style="text-align:center;padding:80px 20px;color:#9ca3af;">
+                <div style="font-size:2.5rem;margin-bottom:12px;">😕</div>
+                <p style="font-weight:600;color:#374151;margin-bottom:6px;">Không thể tải trang</p>
+                <p style="font-size:0.88rem;">Vui lòng thử lại sau.</p>
+            </div>`;
     }
 }
 
-function loadHomePage() {
-    loadPage('./Pages/HomePage.html');
+function navigateTo(routeKey) {
+    const path = routeKey?.startsWith('./') ? routeKey : (PAGE_ROUTES[routeKey] || null);
+    if (!path) { console.warn(`Route not found: ${routeKey}`); return; }
+
+    currentRoute = routeKey;
+    updateActiveNav(routeKey);
+    loadPage(path);
+}
+
+function updateActiveNav(routeKey) {
+    document.querySelectorAll('.main-nav__link').forEach(link => {
+        link.classList.toggle('active', link.dataset.route === routeKey);
+    });
 }
 
 // ========== USER PROFILE ==========
@@ -118,41 +166,25 @@ function loadUserProfile() {
     try {
         const userStr = localStorage.getItem('user');
         currentUser = userStr ? JSON.parse(userStr) : {};
-
-        const userName = currentUser.fullname || currentUser.username || 'Khách';
-        const userInitial = userName.charAt(0).toUpperCase();
-
-        document.getElementById('userInitial').textContent = userInitial;
-    } catch (error) {
-        console.error('Error loading user profile:', error);
-    }
-}
-
-// ========== USER DROPDOWN ==========
-function toggleUserDropdown(e) {
-    e.stopPropagation();
-    document.getElementById('userDropdown')?.classList.toggle('show');
+        const name = currentUser.fullname || currentUser.username || 'Khách';
+        document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
+        const el = document.getElementById('dropdownUserName');
+        if (el) el.textContent = name;
+    } catch (e) { console.error('loadUserProfile:', e); }
 }
 
 // ========== LOGOUT ==========
 function logout() {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userType');
-    localStorage.removeItem('cart');
+    ['authToken','user','userType','cart'].forEach(k => localStorage.removeItem(k));
     window.location.href = '../Auth/Login.html';
 }
 
 // ========== CART MANAGEMENT ==========
 function loadCart() {
     try {
-        const cartStr = localStorage.getItem('cart');
-        cart = cartStr ? JSON.parse(cartStr) : [];
-        updateCartBadge();
-    } catch (error) {
-        console.error('Error loading cart:', error);
-        cart = [];
-    }
+        cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    } catch { cart = []; }
+    updateCartBadge();
 }
 
 function saveCart() {
@@ -161,138 +193,160 @@ function saveCart() {
 }
 
 function addToCart(product, size, quantity = 1) {
-    const cartItem = {
-        id: product.id || product.productId,
+    const item = {
+        id:          product.id || product.productId,
         productName: product.name,
-        price: size.price,
-        size: size.size,
+        price:       size.price,
+        size:        size.size,
         quantity,
         productImage: product.image || '☕'
     };
 
-    // Check if item already exists
-    const existingItem = cart.find(item =>
-        item.id === cartItem.id && item.size === cartItem.size
-    );
-
-    if (existingItem) {
-        existingItem.quantity += quantity;
+    const existing = cart.find(c => c.id === item.id && c.size === item.size);
+    if (existing) {
+        existing.quantity += quantity;
     } else {
-        cart.push(cartItem);
+        cart.push(item);
     }
 
     saveCart();
-    showNotification(`Đã thêm "${product.name}" vào giỏ hàng`);
+    showNotification(`✅ Đã thêm "${product.name}" vào giỏ!`);
 }
 
 function removeFromCart(index) {
     cart.splice(index, 1);
     saveCart();
-    renderCartItems();
+    renderCartDrawer();
 }
 
 function updateCartBadge() {
-    const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-    const badge = document.getElementById('cartCount');
-    if (badge) {
-        badge.textContent = count > 0 ? count : '0';
-    }
+    const count = cart.reduce((s, i) => s + i.quantity, 0);
+    document.getElementById('cartCount').textContent = count > 0 ? count : '0';
+    const dc = document.getElementById('drawerCartCount');
+    if (dc) dc.textContent = `${count} sản phẩm`;
 }
 
-// ========== CART MODAL ==========
-function openCartModal() {
-    renderCartItems();
-    document.getElementById('cartModal').classList.add('show');
+// ========== CART DRAWER ==========
+function openCartDrawer() {
+    renderCartDrawer();
+    document.getElementById('cartDrawer').classList.add('open');
+    document.getElementById('cartOverlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
 }
 
-function closeCartModal() {
-    document.getElementById('cartModal').classList.remove('show');
+function closeCartDrawer() {
+    document.getElementById('cartDrawer').classList.remove('open');
+    document.getElementById('cartOverlay').classList.remove('show');
+    document.body.style.overflow = '';
 }
 
-function renderCartItems() {
-    const cartItems = document.getElementById('cartItems');
-    if (!cartItems) return;
+function renderCartDrawer() {
+    const list = document.getElementById('cartItems');
+    if (!list) return;
+
+    const checkoutBtn = document.getElementById('btnCheckout');
 
     if (!cart || cart.length === 0) {
-        cartItems.innerHTML = `
-            <div style="text-align: center; color: #999; padding: 40px 20px;">
-                📭 Giỏ hàng trống
-            </div>
-        `;
-        document.getElementById('btnCheckout').disabled = true;
+        list.innerHTML = `
+            <div class="cart-empty">
+                <div class="cart-empty-icon">🛒</div>
+                <p>Giỏ hàng của bạn đang trống</p>
+                <button class="btn btn-primary" onclick="closeCartDrawer(); navigateTo('menu');" style="margin-top:8px;">Khám phá thực đơn</button>
+            </div>`;
+        if (checkoutBtn) checkoutBtn.disabled = true;
+        updateCartTotal();
         return;
     }
 
-    document.getElementById('btnCheckout').disabled = false;
+    if (checkoutBtn) checkoutBtn.disabled = false;
 
-    cartItems.innerHTML = cart.map((item, idx) => `
+    list.innerHTML = cart.map((item, idx) => `
         <div class="cart-item">
-            <div class="cart-item-info">
-                <div class="cart-item-name">${escapeHtml(item.productName)} (${escapeHtml(item.size)})</div>
-                <div class="cart-item-price">
-                    ${item.quantity}x ${formatCurrency(item.price)} = ${formatCurrency(item.quantity * item.price)}
-                </div>
+            <div class="cart-item__icon">${item.productImage || '☕'}</div>
+            <div class="cart-item__info">
+                <div class="cart-item-name">${escapeHtml(item.productName)} <span style="font-weight:500;color:#9ca3af;font-size:0.78em;">${escapeHtml(item.size)}</span></div>
+                <div class="cart-item-price">${item.quantity} × ${formatCurrency(item.price)}</div>
             </div>
-            <button class="cart-item-remove" onclick="removeFromCart(${idx})">×</button>
+            <button class="cart-item-remove" onclick="removeFromCart(${idx})" title="Xóa">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
     `).join('');
 
-    // Update total
-    const total = cart.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    document.getElementById('cartTotal').textContent = formatCurrency(total);
+    updateCartTotal();
+    updateCartBadge();
+}
+
+function updateCartTotal() {
+    const total = cart.reduce((s, i) => s + i.quantity * i.price, 0);
+    const el = document.getElementById('cartTotal');
+    if (el) el.textContent = formatCurrency(total);
 }
 
 function goToCheckout() {
     if (cart.length === 0) {
-        alert('Giỏ hàng trống!');
+        showNotification('⚠️ Giỏ hàng trống!');
         return;
     }
+    closeCartDrawer();
+    navigateTo('checkout');
+}
 
-    closeCartModal();
-    loadPage('./Pages/CheckoutPage.html');
+function getRoutePath(routeKey) {
+    if (!routeKey) return null;
+    if (routeKey.startsWith('./')) return routeKey;
+    return PAGE_ROUTES[routeKey] || null;
 }
 
 // ========== NOTIFICATION ==========
-function showNotification(message) {
-    const notification = document.createElement('div');
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background-color: #dcfce7;
-        color: #166534;
-        padding: 14px 20px;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        z-index: 3000;
-        animation: slideIn 0.3s ease;
+function showNotification(message, type = 'success') {
+    const existing = document.getElementById('globalNotification');
+    if (existing) existing.remove();
+
+    const n = document.createElement('div');
+    n.id = 'globalNotification';
+
+    const colors = {
+        success: 'background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;',
+        error:   'background:#fef2f2;color:#dc2626;border:1px solid #fecaca;',
+        info:    'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;',
+    };
+
+    n.style.cssText = `
+        position:fixed;top:80px;right:24px;
+        ${colors[type] || colors.success}
+        padding:12px 18px;border-radius:12px;
+        box-shadow:0 8px 24px rgba(0,0,0,0.1);
+        z-index:9999;font-size:0.88rem;font-weight:600;
+        font-family:'Plus Jakarta Sans','Inter',sans-serif;
+        animation:slideInRight 0.3s ease;max-width:320px;line-height:1.4;
     `;
-    notification.textContent = message;
-
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.remove();
-    }, 2000);
+    n.textContent = message;
+    document.body.appendChild(n);
+    setTimeout(() => n.remove(), 3000);
 }
 
-// ========== HELPER FUNCTIONS ==========
+// ========== HELPERS ==========
 function formatCurrency(value) {
-    return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND'
-    }).format(value);
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 }
 
 function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    const d = document.createElement('div');
+    d.textContent = text ?? '';
+    return d.innerHTML;
 }
 
-// Make cart management functions available to loaded pages
-window.addToCart = addToCart;
-window.formatCurrency = formatCurrency;
-window.escapeHtml = escapeHtml;
-window.loadPage = loadPage;
+// ========== GLOBALS (for sub-pages) ==========
+window.PAGE_ROUTES      = PAGE_ROUTES;
+window.navigateTo       = navigateTo;
+window.addToCart        = addToCart;
+window.removeFromCart   = removeFromCart;
+window.formatCurrency   = formatCurrency;
+window.escapeHtml       = escapeHtml;
+window.loadPage         = loadPage;
 window.showNotification = showNotification;
+window.updateCartBadge  = updateCartBadge;
+window.openCartDrawer   = openCartDrawer;
+window.closeCartDrawer  = closeCartDrawer;
+window.cart             = cart;
