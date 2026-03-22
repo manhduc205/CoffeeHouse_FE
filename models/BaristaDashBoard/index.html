@@ -1,145 +1,165 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Barista Dashboard - Coffee House</title>
-    <link rel="stylesheet" href="./index.css">
-    <link rel="stylesheet" href="./index.css">
-</head>
-<body>
-    <div class="admin-container">
-        <!-- ========== SIDEBAR ========== -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <span class="brand-icon">☕</span>
-                <span class="brand-name">COFFEE HOUSE</span>
-            </div>
-
-            <nav class="sidebar-nav">
-                <ul class="menu-list">
-                    <li class="menu-item">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">☕</span>
-                            <span class="menu-text">PHO CHẾ ĐỒ UỐNG</span>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-
-            <div class="sidebar-footer">
-                <a href="#" class="menu-link logout-link">
-                    <span class="menu-icon">🚪</span>
-                    <span class="menu-text">ĐĂNG XUẤT</span>
-                </a>
-            </div>
-        </aside>
-
-        <!-- ========== MAIN CONTENT ========== -->
-        <main class="main-content" id="mainContent">
-            <!-- ========== HEADER ========== -->
-            <header class="header">
-                <div class="header-left">
-                    <button class="sidebar-toggle" id="sidebarToggle">
-                        <span class="toggle-icon">☰</span>
-                    </button>
-                    <h1 class="page-title" id="pageTitle">PHO CHẾ ĐỒ UỐNG</h1>
-                </div>
-
-                <div class="header-right">
-                    <button class="header-btn notification-btn">
-                        <span class="btn-icon">🔔</span>
-                        <span class="badge" id="notificationBadge">0</span>
-                    </button>
-
-                    <div class="user-profile">
-                        <div class="user-avatar"><span id="userInitial">B</span></div>
-                        <div class="user-info">
-                            <span class="user-name" id="userName">Barista</span>
-                            <span class="user-role">Staff</span>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            <!-- ========== KANBAN BOARD ========== -->
-            <div class="kanban-container">
-                <!-- ========== NEW ORDERS COLUMN ========== -->
-                <div class="kanban-column">
-                    <div class="column-header">
-                        <h2>🆕 ĐƠN HÀNG MỚI</h2>
-                        <span class="column-badge" id="newOrdersBadge">0</span>
-                    </div>
-                    <div class="column-content" id="newOrdersColumn"></div>
-                </div>
-
-                <!-- ========== IN PROGRESS COLUMN ========== -->
-                <div class="kanban-column">
-                    <div class="column-header">
-                        <h2>⏳ ĐANG PHA CHẾ</h2>
-                        <span class="column-badge" id="inProgressBadge">0</span>
-                    </div>
-                    <div class="column-content" id="inProgressColumn"></div>
-                </div>
-
-                <!-- ========== COMPLETED COLUMN ========== -->
-                <div class="kanban-column">
-                    <div class="column-header">
-                        <h2>✅ HOÀN THÀNH</h2>
-                        <span class="column-badge" id="completedBadge">0</span>
-                    </div>
-                    <div class="column-content" id="completedColumn"></div>
-                </div>
-            </div>
-        </main>
-    </div>
-
-    <!-- ========== ORDER DETAIL MODAL ========== -->
-    <div id="detailModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">Chi tiết đơn hàng</h2>
-                <button id="btnCloseDetailModal" class="modal-close">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="order-info">
-                    <div class="info-row">
-                        <label>Mã đơn:</label>
-                        <span id="detailOrderId"></span>
-                    </div>
-                    <div class="info-row">
-                        <label>Loại đơn:</label>
-                        <span id="detailOrderType"></span>
-                    </div>
-                    <div class="info-row">
-                        <label>Số bàn:</label>
-                        <span id="detailTableNumber"></span>
-                    </div>
-                    <div class="info-row full-width">
-                        <label>Ghi chú:</label>
-                        <p id="detailNotes" style="margin: 0; padding: 8px; background-color: #f5f5f5; border-radius: 4px; white-space: pre-wrap;"></p>
-                    </div>
-                </div>
-
-                <h3 style="margin-top: 20px; margin-bottom: 12px;">📋 Danh sách sản phẩm</h3>
-                <table class="items-table">
-                    <thead>
-                        <tr>
-                            <th>Sản phẩm</th>
-                            <th style="text-align: center;">Số lượng</th>
-                            <th style="text-align: right;">Ghi chú</th>
-                        </tr>
-                    </thead>
-                    <tbody id="detailItemsBody"></tbody>
-                </table>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="btnCloseDetailModal2">Đóng</button>
-            </div>
+    <link rel="stylesheet" href="./index.css" />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <!-- SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="brand-logo">☕</div>
+          <span class="brand-name">COFFEE</span>
         </div>
+
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item active">
+            <span class="nav-icon">☕</span>
+            <span class="nav-text">Pha chế</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="logout-btn">
+            <span class="nav-icon">🚪</span>
+            <span class="nav-text">Đăng xuất</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <div class="main-wrapper">
+        <!-- HEADER -->
+        <header class="header">
+          <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <div class="header-title">
+              <h1>Pha chế đồ uống</h1>
+              <p class="header-subtitle">Quản lý đơn hàng</p>
+            </div>
+          </div>
+
+          <div class="header-right">
+            <button class="header-btn notification-btn">
+              🔔
+              <span class="notification-badge">0</span>
+            </button>
+
+            <div class="user-section">
+              <div class="user-avatar">B</div>
+              <div class="user-info">
+                <span class="user-name">Barista</span>
+                <span class="user-role">Nhân viên</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- KANBAN BOARD -->
+        <main class="kanban-board">
+          <div class="kanban-columns">
+            <!-- NEW ORDERS COLUMN -->
+            <div class="kanban-column">
+              <div class="column-header">
+                <div class="column-title">
+                  <span class="column-emoji">🆕</span>
+                  <h2>Đơn mới</h2>
+                </div>
+                <span class="column-badge blue">0</span>
+              </div>
+              <div class="column-content" id="newOrdersColumn">
+                <div class="empty-state">
+                  <div class="empty-icon">☕</div>
+                  <p>Không có đơn hàng</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- IN PROGRESS COLUMN -->
+            <div class="kanban-column">
+              <div class="column-header">
+                <div class="column-title">
+                  <span class="column-emoji">⏳</span>
+                  <h2>Đang pha</h2>
+                </div>
+                <span class="column-badge orange">0</span>
+              </div>
+              <div class="column-content" id="inProgressColumn">
+                <div class="empty-state">
+                  <div class="empty-icon">☕</div>
+                  <p>Không có đơn hàng</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- COMPLETED COLUMN -->
+            <div class="kanban-column">
+              <div class="column-header">
+                <div class="column-title">
+                  <span class="column-emoji">✅</span>
+                  <h2>Hoàn thành</h2>
+                </div>
+                <span class="column-badge green">0</span>
+              </div>
+              <div class="column-content" id="completedColumn">
+                <div class="empty-state">
+                  <div class="empty-icon">☕</div>
+                  <p>Không có đơn hàng</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
 
-    <!-- ========== SCRIPTS ========== -->
+    <!-- ORDER DETAIL MODAL -->
+    <div id="detailModal" class="modal">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Chi tiết đơn hàng</h2>
+          <button class="modal-close" id="btnCloseDetailModal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="order-details">
+            <div class="detail-row">
+              <label>Mã đơn</label>
+              <span id="detailOrderId">-</span>
+            </div>
+            <div class="detail-row">
+              <label>Loại đơn</label>
+              <span id="detailOrderType">-</span>
+            </div>
+            <div class="detail-row">
+              <label>Số bàn</label>
+              <span id="detailTableNumber">-</span>
+            </div>
+            <div class="detail-row full-width">
+              <label>Ghi chú</label>
+              <div class="note-box" id="detailNotes"></div>
+            </div>
+          </div>
+
+          <div class="items-section">
+            <h3>📋 Danh sách sản phẩm</h3>
+            <div class="items-list" id="detailItemsBody"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnCloseDetailModal2">
+            Đóng
+          </button>
+          <button class="btn btn-primary">✅ Hoàn thành</button>
+        </div>
+      </div>
+    </div>
+
     <script src="./index.js"></script>
-</body>
+  </body>
 </html>
