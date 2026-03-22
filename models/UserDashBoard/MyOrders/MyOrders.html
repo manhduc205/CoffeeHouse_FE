@@ -318,7 +318,7 @@
                 <div class="empty-state">
                     <div class="empty-state-icon">📭</div>
                     <div class="empty-state-text">Bạn chưa có đơn hàng nào</div>
-                    <a href="./MenuPage.html" class="btn" onclick="loadPage('./Pages/MenuPage.html'); return false;">
+                    <a href="#" class="btn" data-route="menu">
                         🛒 Đi mua sắm
                     </a>
                 </div>
@@ -343,7 +343,7 @@
 
                 localStorage.setItem('cart', JSON.stringify(cart));
                 showNotification('Đã thêm các sản phẩm vào giỏ hàng!');
-                loadPage('./Pages/MenuPage.html');
+                navigateTo('menu');
             } catch (error) {
                 console.error('Error reordering:', error);
             }

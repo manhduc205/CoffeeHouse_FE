@@ -3,104 +3,168 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coffee House - Cửa Hàng Cà Phê</title>
-    <link rel="stylesheet" href="./index.css">
+    <title>Coffee House – Order & Enjoy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./index.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
-    <!-- ========== HEADER ========== -->
-    <header class="user-header">
-        <div class="header-container">
-            <div class="logo-section">
-                <span class="logo-icon">☕</span>
-                <span class="logo-text">COFFEE HOUSE</span>
-            </div>
+<body class="user-dashboard">
 
-            <nav class="header-nav">
-                <a href="./Pages/HomePage.html" class="nav-link">Trang chủ</a>
-                <a href="./Pages/MenuPage.html" class="nav-link">Thực đơn</a>
-                <a href="#" class="nav-link">Về chúng tôi</a>
-                <a href="#" class="nav-link">Liên hệ</a>
+    <!-- ========== HEADER ========== -->
+    <header class="user-header" id="siteHeader">
+        <div class="header-inner">
+            <!-- Logo -->
+            <a href="#" class="logo nav-link" data-route="home">
+                <div class="logo-mark">
+                    <i class="fa-solid fa-mug-hot"></i>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-name">Coffee House</span>
+                    <span class="logo-tagline">Matcha & Roastery</span>
+                </div>
+            </a>
+
+            <!-- Center Nav -->
+            <nav class="main-nav" id="mainNav">
+                <a href="#" class="main-nav__link nav-link" data-route="home">Trang chủ</a>
+                <a href="#" class="main-nav__link nav-link" data-route="menu">Thực đơn</a>
+                <a href="#" class="main-nav__link nav-link" data-route="myOrders">Đơn hàng</a>
+                <a href="#" class="main-nav__link nav-link" data-route="about">Về chúng tôi</a>
             </nav>
 
+            <!-- Right Actions -->
             <div class="header-actions">
-                <button class="cart-btn" id="btnCart">
-                    🛒 <span class="cart-badge" id="cartCount">0</span>
-                </button>
-                <div class="user-menu">
-                    <button class="user-btn" id="btnUserMenu">
-                        <span id="userInitial">A</span>
+                <!-- Search -->
+                <div class="search-wrap" id="searchWrap">
+                    <button class="icon-btn search-toggle" id="btnSearchToggle" aria-label="Tìm kiếm">
+                        <i class="fa-solid fa-magnifying-glass"></i>
                     </button>
-                    <div class="dropdown-menu" id="userDropdown">
-                        <a href="./Pages/MyOrders.html" class="dropdown-link">Đơn hàng của tôi</a>
-                        <a href="#" class="dropdown-link">Hồ sơ cá nhân</a>
-                        <hr>
-                        <a href="#" class="dropdown-link logout-link" id="btnLogout">Đăng xuất</a>
+                    <div class="search-dropdown" id="searchDropdown">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="search" id="searchInput" placeholder="Tìm món matcha, cà phê..." autocomplete="off">
                     </div>
                 </div>
+
+                <!-- Cart -->
+                <button class="icon-btn cart-btn" id="btnCart" aria-label="Giỏ hàng">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span class="cart-badge" id="cartCount">0</span>
+                </button>
+
+                <!-- User -->
+                <div class="user-menu" id="userMenuWrap">
+                    <button class="user-avatar-btn" id="btnUserMenu" aria-label="Tài khoản">
+                        <span id="userInitial">A</span>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        <div class="user-dropdown__header">
+                            <span class="user-dropdown__name" id="dropdownUserName">Người dùng</span>
+                            <span class="user-dropdown__role">Thành viên</span>
+                        </div>
+                        <div class="user-dropdown__body">
+                            <a href="#" class="user-dropdown__link nav-link" data-route="myOrders">
+                                <i class="fa-regular fa-receipt"></i> Đơn hàng của tôi
+                            </a>
+                            <a href="#" class="user-dropdown__link">
+                                <i class="fa-regular fa-user"></i> Hồ sơ cá nhân
+                            </a>
+                        </div>
+                        <div class="user-dropdown__footer">
+                            <a href="#" class="user-dropdown__link logout-link" id="btnLogout">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hamburger (mobile) -->
+                <button class="icon-btn hamburger-btn" id="btnHamburger" aria-label="Menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
             </div>
+        </div>
+
+        <!-- Mobile Nav Drawer -->
+        <div class="mobile-nav" id="mobileNav">
+            <a href="#" class="mobile-nav__link nav-link" data-route="home"><i class="fa-solid fa-house"></i> Trang chủ</a>
+            <a href="#" class="mobile-nav__link nav-link" data-route="menu"><i class="fa-solid fa-utensils"></i> Thực đơn</a>
+            <a href="#" class="mobile-nav__link nav-link" data-route="myOrders"><i class="fa-regular fa-receipt"></i> Đơn hàng</a>
+            <a href="#" class="mobile-nav__link nav-link" data-route="about"><i class="fa-solid fa-circle-info"></i> Về chúng tôi</a>
         </div>
     </header>
 
-    <!-- ========== MOBILE MENU ========== -->
-    <div class="mobile-menu" id="mobileMenu">
-        <a href="./Pages/HomePage.html" class="mobile-link">🏠 Trang chủ</a>
-        <a href="./Pages/MenuPage.html" class="mobile-link">📋 Thực đơn</a>
-        <a href="#" class="mobile-link">ℹ️ Về chúng tôi</a>
-        <a href="#" class="mobile-link">📞 Liên hệ</a>
-    </div>
-
     <!-- ========== MAIN CONTENT ========== -->
-    <main class="user-main" id="mainContent">
+    <main class="user-main">
         <div id="pageContainer" class="page-container"></div>
     </main>
 
     <!-- ========== FOOTER ========== -->
     <footer class="user-footer">
-        <div class="footer-container">
-            <div class="footer-section">
-                <h3>COFFEE HOUSE</h3>
-                <p>Chúng tôi cung cấp các loại cà phê chất lượng cao từ các vùng trồng tốt nhất thế giới.</p>
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <div class="footer-logo">
+                    <i class="fa-solid fa-mug-hot"></i>
+                    <span>Coffee House</span>
+                </div>
+                <p>Mang matcha & cà phê chất lượng cao<br>đến từng khoảnh khắc thư giãn của bạn.</p>
+                <div class="footer-socials">
+                    <a href="#" class="footer-social-btn" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" class="footer-social-btn" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" class="footer-social-btn" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+                </div>
             </div>
-            <div class="footer-section">
-                <h3>Liên hệ</h3>
-                <p>📍 123 Nguyễn Huệ, Quận 1, TP.HCM</p>
-                <p>📞 (028) 3827 3636</p>
-                <p>📧 info@coffeehouse.com</p>
+            <div class="footer-col">
+                <h4>Khám phá</h4>
+                <ul>
+                    <li><a href="#" class="nav-link" data-route="home">Trang chủ</a></li>
+                    <li><a href="#" class="nav-link" data-route="menu">Thực đơn</a></li>
+                    <li><a href="#" class="nav-link" data-route="myOrders">Đơn hàng</a></li>
+                    <li><a href="#" class="nav-link" data-route="about">Về chúng tôi</a></li>
+                </ul>
             </div>
-            <div class="footer-section">
-                <h3>Giờ mở cửa</h3>
-                <p>Thứ 2 - Thứ 6: 7:00 - 22:00</p>
-                <p>Thứ 7: 8:00 - 23:00</p>
-                <p>Chủ nhật: 8:00 - 21:00</p>
+            <div class="footer-col">
+                <h4>Liên hệ</h4>
+                <ul class="footer-contact">
+                    <li><i class="fa-solid fa-location-dot"></i> 123 Nguyễn Huệ, Q.1, TP.HCM</li>
+                    <li><i class="fa-solid fa-phone"></i> (028) 3827 3636</li>
+                    <li><i class="fa-solid fa-envelope"></i> hello@coffeehouse.vn</li>
+                    <li><i class="fa-regular fa-clock"></i> 07:00 – 22:00 mỗi ngày</li>
+                </ul>
             </div>
         </div>
         <div class="footer-bottom">
-            <p>&copy; 2024 Coffee House. All rights reserved.</p>
+            <p>© 2026 Coffee House. All rights reserved.</p>
+            <p>Thiết kế với ❤️ tại Việt Nam</p>
         </div>
     </footer>
 
-    <!-- ========== CART MODAL ========== -->
-    <div id="cartModal" class="modal">
-        <div class="modal-content cart-modal">
-            <div class="modal-header">
-                <h2 class="modal-title">🛒 Giỏ hàng</h2>
-                <button id="btnCloseCart" class="modal-close">&times;</button>
+    <!-- ========== CART DRAWER ========== -->
+    <div class="cart-overlay" id="cartOverlay"></div>
+    <aside class="cart-drawer" id="cartDrawer">
+        <div class="cart-drawer__head">
+            <div>
+                <h2>Giỏ hàng</h2>
+                <span class="cart-drawer__count" id="drawerCartCount">0 sản phẩm</span>
             </div>
-            <div class="modal-body">
-                <div id="cartItems" class="cart-items"></div>
-            </div>
-            <div class="modal-footer">
-                <div class="cart-total">
-                    <span>Tổng cộng:</span>
-                    <span id="cartTotal">0 ₫</span>
-                </div>
-                <button type="button" class="btn btn-secondary" id="btnCloseCart2">Tiếp tục mua</button>
-                <button type="button" class="btn btn-primary" id="btnCheckout">Thanh toán</button>
-            </div>
+            <button class="icon-btn" id="btnCloseCart" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
         </div>
-    </div>
+        <div class="cart-drawer__body">
+            <div id="cartItems" class="cart-item-list"></div>
+        </div>
+        <div class="cart-drawer__foot">
+            <div class="cart-drawer__total">
+                <span>Tổng cộng</span>
+                <strong id="cartTotal">0 ₫</strong>
+            </div>
+            <p class="cart-drawer__shipping-note"><i class="fa-solid fa-truck-fast"></i> Miễn phí giao trong bán kính 3km</p>
+            <button type="button" class="btn btn-primary w-full" id="btnCheckout">
+                <i class="fa-solid fa-lock"></i> Thanh toán ngay
+            </button>
+            <button type="button" class="btn btn-ghost w-full" id="btnCloseCart2">Tiếp tục mua sắm</button>
+        </div>
+    </aside>
 
     <!-- ========== SCRIPTS ========== -->
     <script src="./index.js"></script>

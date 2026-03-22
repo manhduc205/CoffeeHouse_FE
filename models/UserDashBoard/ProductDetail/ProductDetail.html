@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chi Tiết Sản Phẩm - Coffee House</title>
     <link rel="stylesheet" href="../index.css">
-    <link rel="stylesheet" href="./ProductDetail.css">
+    <link rel="stylesheet" href="./ProductDetail/ProductDetail.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="product-detail-page">
         <!-- ========== BREADCRUMB ========== -->
         <div class="breadcrumb">
-            <a href="./HomePage.html" onclick="loadPage('./Pages/HomePage.html'); return false;">Trang Chủ</a>
+            <a href="#" onclick="navigateTo('home'); return false;">Trang Chủ</a>
             <span class="breadcrumb-separator">/</span>
-            <a href="./MenuPage.html" onclick="loadPage('./Pages/MenuPage.html'); return false;">Thực Đơn</a>
+            <a href="#" onclick="navigateTo('menu'); return false;">Thực Đơn</a>
             <span class="breadcrumb-separator">/</span>
             <span id="breadcrumbProduct">Sản Phẩm</span>
         </div>
@@ -28,6 +28,6 @@
         </div>
     </div>
 
-    <script src="./ProductDetail.js"></script>
+    <script src="./ProductDetail/ProductDetail.js"></script>
 </body>
 </html>

@@ -1,213 +1,142 @@
 /**
- * CartPage.js - Shopping Cart Page Logic
- * Manages cart display, item updates, and checkout flow
+ * CartPage.js – Shopping Cart Page Logic (Updated for card-row layout)
  */
 
-// ========== STATE ==========
-let cart = [];
+let localCart = [];
 
-// ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
+function initCartPage() {
     loadCart();
     renderCart();
-});
-
-// ========== LOAD CART FROM LOCALSTORAGE ==========
-function loadCart() {
-    try {
-        cart = JSON.parse(localStorage.getItem('cart') || '[]');
-    } catch (error) {
-        console.error('Error loading cart:', error);
-        cart = [];
-    }
 }
 
-// ========== RENDER CART ==========
-function renderCart() {
-    const tbody = document.getElementById('cartItemsBody');
-    if (!tbody) return;
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCartPage);
+} else {
+    initCartPage();
+}
 
-    if (!cart || cart.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6" style="text-align: center; padding: 40px;">
-                    <span style="font-size: 3rem; display: block; margin-bottom: 12px;">🛒</span>
-                    <div style="font-size: 1.2rem; font-weight: 700; color: #333; margin-bottom: 8px;">Giỏ hàng trống</div>
-                    <div style="color: #666; margin-bottom: 24px;">Vui lòng thêm sản phẩm trước khi thanh toán</div>
-                    <button class="btn-back" onclick="goToMenu()" style="display: inline-block;">Tiếp Tục Mua Sắm</button>
-                </td>
-            </tr>
-        `;
-        document.getElementById('btnCheckout').disabled = true;
-        document.getElementById('btnClearCart').disabled = true;
+function loadCart() {
+    try { localCart = JSON.parse(localStorage.getItem('cart') || '[]'); }
+    catch { localCart = []; }
+}
+
+function saveLocalCart() {
+    localStorage.setItem('cart', JSON.stringify(localCart));
+    if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+}
+
+function renderCart() {
+    const rowsContainer = document.getElementById('cartItemsBody');
+    const emptyState    = document.getElementById('cartEmptyState');
+    const itemsFoot     = document.getElementById('cartItemsFoot');
+    const checkoutBtn   = document.getElementById('btnCheckout');
+    const countEl       = document.getElementById('cartItemCount');
+
+    if (!rowsContainer) return;
+
+    const total = localCart.reduce((s, i) => s + i.quantity, 0);
+    if (countEl) countEl.textContent = `${total} món`;
+
+    if (!localCart.length) {
+        rowsContainer.innerHTML = '';
+        if (emptyState) emptyState.style.display = 'flex';
+        if (itemsFoot)  itemsFoot.style.display  = 'none';
+        if (checkoutBtn) checkoutBtn.disabled = true;
+        updateSummary();
         return;
     }
 
-    tbody.innerHTML = cart.map((item, index) => `
-        <tr>
-            <td>
-                <div class="item-name">${escapeHtml(item.name)}</div>
-                <div class="item-size">☕</div>
-            </td>
-            <td>${item.size}</td>
-            <td class="item-price">${formatCurrency(item.price)}</td>
-            <td>
-                <div class="item-quantity">
-                    <button class="qty-btn" onclick="updateQuantity(${index}, ${item.quantity - 1})">−</button>
-                    <input type="number" class="qty-input" value="${item.quantity}" onchange="updateQuantity(${index}, this.value)" min="1">
-                    <button class="qty-btn" onclick="updateQuantity(${index}, ${item.quantity + 1})">+</button>
-                </div>
-            </td>
-            <td class="item-total">${formatCurrency(item.price * item.quantity)}</td>
-            <td>
-                <button class="btn-remove" onclick="removeFromCart(${index})">Xóa</button>
-            </td>
-        </tr>
+    if (emptyState) emptyState.style.display = 'none';
+    if (itemsFoot)  itemsFoot.style.display  = 'flex';
+    if (checkoutBtn) checkoutBtn.disabled = false;
+
+    rowsContainer.innerHTML = localCart.map((item, idx) => `
+        <div class="cart-row">
+            <div class="cart-row__icon">${item.productImage || '☕'}</div>
+            <div class="cart-row__info">
+                <div class="cart-row__name">${escapeHtml(item.productName || item.name || 'Sản phẩm')}</div>
+                <span class="cart-row__size">${escapeHtml(item.size || 'M')}</span>
+                <div class="cart-row__price">${formatCurrency(item.price)} / ly</div>
+            </div>
+            <div class="cart-row__controls">
+                <button class="qty-btn" onclick="updateQuantity(${idx}, ${item.quantity - 1})">−</button>
+                <span class="qty-display">${item.quantity}</span>
+                <button class="qty-btn" onclick="updateQuantity(${idx}, ${item.quantity + 1})">+</button>
+            </div>
+            <div class="cart-row__subtotal">${formatCurrency(item.price * item.quantity)}</div>
+            <button class="cart-row__remove" onclick="removeItemFromCart(${idx})" title="Xóa">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
     `).join('');
 
     updateSummary();
-    document.getElementById('btnCheckout').disabled = false;
-    document.getElementById('btnClearCart').disabled = false;
 }
 
-// ========== UPDATE QUANTITY ==========
-function updateQuantity(index, newQuantity) {
-    const quantity = Math.max(1, Math.min(parseInt(newQuantity) || 1, 100));
-
-    if (index >= 0 && index < cart.length) {
-        cart[index].quantity = quantity;
-        localStorage.setItem('cart', JSON.stringify(cart));
+function updateQuantity(index, newQty) {
+    const qty = Math.max(1, Math.min(parseInt(newQty) || 1, 99));
+    if (index >= 0 && index < localCart.length) {
+        localCart[index].quantity = qty;
+        saveLocalCart();
         renderCart();
     }
 }
 
-// ========== REMOVE FROM CART ==========
-function removeFromCart(index) {
-    if (index >= 0 && index < cart.length) {
-        const itemName = cart[index].name;
-        cart.splice(index, 1);
-        localStorage.setItem('cart', JSON.stringify(cart));
+function removeItemFromCart(index) {
+    if (index >= 0 && index < localCart.length) {
+        const name = localCart[index].productName || 'Sản phẩm';
+        localCart.splice(index, 1);
+        saveLocalCart();
         renderCart();
-        showNotification(`Đã xóa ${itemName} khỏi giỏ hàng!`);
-    }
-}
-
-// ========== CLEAR CART ==========
-function clearCart() {
-    if (!confirm('Bạn có chắc chắn muốn xóa tất cả sản phẩm?')) return;
-
-    cart = [];
-    localStorage.removeItem('cart');
-    renderCart();
-    showNotification('Đã xóa tất cả sản phẩm!');
-}
-
-// ========== UPDATE SUMMARY ==========
-function updateSummary() {
-    const subtotal = calculateSubtotal();
-    const shipping = 30000;
-    const total = subtotal + shipping;
-
-    document.getElementById('subtotalValue').textContent = formatCurrency(subtotal);
-    document.getElementById('shippingValue').textContent = formatCurrency(shipping);
-    document.getElementById('totalValue').textContent = formatCurrency(total);
-}
-
-// ========== CALCULATE SUBTOTAL ==========
-function calculateSubtotal() {
-    return cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-}
-
-// ========== APPLY PROMO CODE ==========
-function applyPromo() {
-    const promoCode = document.getElementById('promoCode').value.trim().toUpperCase();
-
-    if (!promoCode) {
-        showNotification('Vui lòng nhập mã khuyến mãi!', 'error');
-        return;
-    }
-
-    // Mock promo codes
-    const promoCodes = {
-        'WELCOME10': 0.10,
-        'SAVE20': 0.20,
-        'COFFEE50': 50000
-    };
-
-    if (promoCodes[promoCode]) {
-        showNotification(`Mã khuyến mãi ${promoCode} hợp lệ!`, 'success');
-    } else {
-        showNotification('Mã khuyến mãi không hợp lệ!', 'error');
-    }
-}
-
-// ========== GO TO MENU ==========
-function goToMenu() {
-    // Navigate to menu page
-    window.location.href = './MenuPage.html';
-}
-
-// ========== GO TO CHECKOUT ==========
-function goToCheckout() {
-    if (cart.length === 0) {
-        alert('Giỏ hàng trống!');
-        return;
-    }
-
-    window.location.href = './CheckoutPage.html';
-}
-
-// ========== SHOW NOTIFICATION ==========
-function showNotification(message, type = 'success') {
-    const notification = document.createElement('div');
-    const bgColor = type === 'error' ? 'linear-gradient(135deg, #f56565, #e53e3e)' :
-                    type === 'success' ? 'linear-gradient(135deg, #B6DA9F, #9FC885)' :
-                    'linear-gradient(135deg, #4299e1, #3182ce)';
-
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${bgColor};
-        color: white;
-        padding: 16px 24px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 9999;
-        animation: slideIn 0.3s ease;
-        font-weight: 600;
-    `;
-    notification.textContent = message;
-
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(100px); }
-            to { opacity: 1; transform: translateX(0); }
+        if (typeof window.showNotification === 'function') {
+            window.showNotification(`Đã xóa "${name}" khỏi giỏ!`);
         }
-    `;
-    document.head.appendChild(style);
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.style.animation = 'slideIn 0.3s ease reverse';
-        setTimeout(() => notification.remove(), 300);
-    }, 3000);
+    }
 }
 
-// ========== UTILITY FUNCTIONS ==========
-function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+function clearCart() {
+    if (!confirm('Xóa tất cả sản phẩm trong giỏ hàng?')) return;
+    localCart = [];
+    saveLocalCart();
+    renderCart();
 }
 
-function formatCurrency(amount) {
-    return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
-    }).format(amount);
+function updateSummary() {
+    const subtotal = localCart.reduce((s, i) => s + i.price * i.quantity, 0);
+    const shipping = subtotal > 0 ? 0 : 0; // free shipping promo
+    const total    = subtotal + shipping;
+
+    const sub = document.getElementById('subtotalValue');
+    const shp = document.getElementById('shippingValue');
+    const tot = document.getElementById('totalValue');
+
+    if (sub) sub.textContent = formatCurrency(subtotal);
+    if (shp) { shp.textContent = shipping > 0 ? formatCurrency(shipping) : 'Miễn phí'; shp.className = shipping > 0 ? '' : 'shipping-free'; }
+    if (tot) tot.textContent = formatCurrency(total);
+}
+
+function applyPromo() {
+    const code = document.getElementById('promoCode')?.value.trim().toUpperCase();
+    if (!code) { showLocalNotification('Vui lòng nhập mã khuyến mãi!', 'error'); return; }
+    const valid = { 'WELCOME10': true, 'SAVE20': true, 'COFFEE50': true };
+    if (valid[code]) { showLocalNotification(`✅ Mã "${code}" hợp lệ!`); }
+    else { showLocalNotification('❌ Mã khuyến mãi không hợp lệ!', 'error'); }
+}
+
+function goToMenu() { if (window.navigateTo) window.navigateTo('menu'); }
+function goToCheckout() {
+    if (!localCart.length) { showLocalNotification('Giỏ hàng trống!', 'error'); return; }
+    if (window.navigateTo) window.navigateTo('checkout');
+}
+
+function showLocalNotification(msg, type = 'success') {
+    if (typeof window.showNotification === 'function') { window.showNotification(msg, type); return; }
+}
+
+// Helpers (fallback if not on shell)
+function escapeHtml(t) {
+    const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML;
+}
+function formatCurrency(v) {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', minimumFractionDigits: 0 }).format(v);
 }

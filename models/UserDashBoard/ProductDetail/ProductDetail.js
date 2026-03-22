@@ -7,6 +7,7 @@
 const API_BASE_URL = 'http://localhost:8080/api';
 const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
+const SELECTED_PRODUCT_KEY = 'selectedProductData';
 
 // ========== STATE ==========
 let product = null;
@@ -47,6 +48,13 @@ async function loadCategories() {
 
 // ========== LOAD PRODUCT ==========
 async function loadProduct() {
+    const cachedProduct = getCachedProduct();
+    if (cachedProduct) {
+        product = cachedProduct;
+        renderProduct();
+        return;
+    }
+
     try {
         const productId = getProductFromURL();
         if (!productId) return;
@@ -55,10 +63,21 @@ async function loadProduct() {
         if (!response.ok) throw new Error('Failed to load product');
 
         product = await response.json();
+        localStorage.setItem(SELECTED_PRODUCT_KEY, JSON.stringify(product));
         renderProduct();
     } catch (error) {
         console.error('Error loading product:', error);
         showError('Không thể tải sản phẩm');
+    }
+}
+
+function getCachedProduct() {
+    try {
+        const cached = localStorage.getItem(SELECTED_PRODUCT_KEY);
+        return cached ? JSON.parse(cached) : null;
+    } catch (error) {
+        console.warn('Không thể đọc cache sản phẩm:', error);
+        return null;
     }
 }
 
@@ -67,18 +86,18 @@ function renderProduct() {
     if (!product) return;
 
     const container = document.getElementById('productContainer');
-    const categoryName = getCategoryName(product.categoryId);
+    const categoryName = product.categoryName || getCategoryName(product.categoryId);
 
     container.innerHTML = `
         <div class="product-image-section">
             <div style="width: 100%;">
-                <div class="product-image-large" id="mainImage">☕</div>
-                <div class="image-gallery">
-                    <div class="thumbnail active" onclick="updateMainImage(this)">☕</div>
-                    <div class="thumbnail" onclick="updateMainImage(this)">☕</div>
-                    <div class="thumbnail" onclick="updateMainImage(this)">☕</div>
-                    <div class="thumbnail" onclick="updateMainImage(this)">☕</div>
+                <div class="product-image-large" id="mainImage" style="background-image: url('${product.imageUrl || ''}'); background-size: cover; background-position: center; border-radius: 20px;">
+                    ${product.imageUrl ? '' : '☕'}
                 </div>
+                <div class="image-gallery">
+                    <div class="thumbnail active" onclick="updateMainImage(this)" style="background-image: url('${product.imageUrl || ''}'); background-size: cover; background-position: center; border-radius: 12px;"></div>
+                </div>
+            </div>
             </div>
         </div>
 
@@ -167,6 +186,7 @@ function renderProduct() {
     `;
 
     updateCartBadge();
+    localStorage.removeItem(SELECTED_PRODUCT_KEY);
 }
 
 // ========== GET CATEGORY NAME ==========
