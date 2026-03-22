@@ -75,24 +75,23 @@ function renderFeaturedProducts() {
     if (!container) return;
 
     container.innerHTML = FEATURED_PRODUCTS.map(product => `
-        <article class="product-card">
-            <div class="product-figure" onclick="viewProductDetail('${product.id}')" style="cursor: pointer;">
-                <img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" />
+        <article class="product-card" onclick="viewProductDetail('${product.id}')">
+            <div class="product-figure">
+                <img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" loading="lazy" />
             </div>
-            <div class="product-category">${escapeHtml(product.categoryName)}</div>
-            <h2 class="product-name" onclick="viewProductDetail('${product.id}')" style="cursor: pointer;">${escapeHtml(product.name)}</h2>
-            <p class="product-description">${escapeHtml(product.description)}</p>
-            <div class="product-tags">
-                ${(product.tags || []).map(tag => `<span class="product-tag">${escapeHtml(tag)}</span>`).join('')}
-            </div>
-            <div class="product-footer">
-                <div>
-                    <div class="product-price">${formatCurrency(product.price)}</div>
-                    <small style="color: var(--text-muted);">Giá áp dụng cho size M</small>
+            <div class="product-body">
+                <div class="product-category">${escapeHtml(product.categoryName)}</div>
+                <div class="product-name">${escapeHtml(product.name)}</div>
+                <p class="product-description">${escapeHtml(product.description)}</p>
+                <div class="product-tags">
+                    ${(product.tags || []).map(tag => `<span class="product-tag">${escapeHtml(tag)}</span>`).join('')}
                 </div>
-                <div class="product-actions">
-                    <button class="btn-outline" onclick="viewProductDetail('${product.id}')">Chi tiết</button>
-                    <button class="btn-solid" onclick="addSampleToCart('${product.id}')">Thêm</button>
+                <div class="product-footer">
+                    <div class="product-price">${formatCurrency(product.price)}</div>
+                    <div class="product-actions" onclick="event.stopPropagation()">
+                        <button class="btn-outline" onclick="viewProductDetail('${product.id}')">Chi tiết</button>
+                        <button class="btn-solid" onclick="addSampleToCart('${product.id}')">+ Thêm</button>
+                    </div>
                 </div>
             </div>
         </article>
