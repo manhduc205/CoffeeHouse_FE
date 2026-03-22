@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <style>@import url('./CartPage/CartPage.css');</style>
 
 <section class="cart-page">
@@ -6,12 +7,71 @@
         <div>
             <p class="section-eyebrow">Đơn hàng</p>
             <h1 class="cart-ph__title">Giỏ hàng của bạn</h1>
+=======
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giỏ Hàng - Coffee House</title>
+    <link rel="stylesheet" href="./CartPage.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f5f7f5">
+    <div class="cart-page">
+      <!-- ========== PAGE HEADER ========== -->
+      <div class="cart-header">
+        <h1 class="cart-title">🛒 Giỏ Hàng</h1>
+        <p class="cart-subtitle">Quản lý các sản phẩm trong giỏ hàng của bạn</p>
+      </div>
+
+      <div class="cart-container">
+        <!-- ========== CART ITEMS ========== -->
+        <div class="cart-items-section">
+          <div class="items-table-container">
+            <table class="items-table" id="cartItemsTable">
+              <thead>
+                <tr>
+                  <th>Sản Phẩm</th>
+                  <th>Kích Cỡ</th>
+                  <th>Đơn Giá</th>
+                  <th>Số Lượng</th>
+                  <th>Thành Tiền</th>
+                  <th>Hành Động</th>
+                </tr>
+              </thead>
+              <tbody id="cartItemsBody">
+                <tr>
+                  <td
+                    colspan="6"
+                    style="text-align: center; padding: 40px; color: #999"
+                  >
+                    Giỏ hàng trống
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="cart-actions">
+            <button class="btn-continue" onclick="goToMenu()">
+              ← Tiếp Tục Mua Sắm
+            </button>
+            <button class="btn-clear" id="btnClearCart" onclick="clearCart()">
+              🗑️ Xóa Tất Cả
+            </button>
+          </div>
+>>>>>>> 533251d (Refactor: Update HTML structure and improve CSS variables for CartPage and Recipe components)
         </div>
         <button class="btn btn-ghost" onclick="navigateTo('menu')">
             <i class="fa-solid fa-chevron-left"></i> Tiếp tục mua sắm
         </button>
     </div>
 
+<<<<<<< HEAD
     <!-- ===== MAIN LAYOUT ===== -->
     <div class="cart-layout">
         <!-- Cart items -->
@@ -78,9 +138,61 @@
                     <span><i class="fa-solid fa-truck-fast"></i> Giao nhanh</span>
                     <span><i class="fa-solid fa-headset"></i> 24/7 hỗ trợ</span>
                 </div>
+=======
+        <!-- ========== CART SUMMARY ========== -->
+        <div class="cart-summary-section">
+          <div class="summary-card">
+            <h3 class="summary-title">Tóm Tắt Đơn Hàng</h3>
+
+            <div class="summary-row">
+              <span class="summary-label">Tiền hàng:</span>
+              <span id="subtotalValue">0 ₫</span>
             </div>
+            <div class="summary-row">
+              <span class="summary-label">Phí vận chuyển:</span>
+              <span id="shippingValue">30,000 ₫</span>
+            </div>
+            <div class="summary-divider"></div>
+
+            <div class="summary-row total">
+              <span class="summary-label">Tổng Cộng:</span>
+              <span id="totalValue">0 ₫</span>
+            </div>
+
+            <button
+              class="btn-checkout"
+              id="btnCheckout"
+              onclick="goToCheckout()"
+            >
+              Tiến Hành Thanh Toán
+            </button>
+
+            <div class="promo-section">
+              <input
+                type="text"
+                class="promo-input"
+                id="promoCode"
+                placeholder="Nhập mã khuyến mãi"
+              />
+              <button class="btn-apply" onclick="applyPromo()">Áp Dụng</button>
+>>>>>>> 533251d (Refactor: Update HTML structure and improve CSS variables for CartPage and Recipe components)
+            </div>
+
+            <div class="trust-badges">
+              <div class="badge">✓ Giao hàng nhanh</div>
+              <div class="badge">✓ Thanh toán an toàn</div>
+              <div class="badge">✓ Hỗ trợ 24/7</div>
+            </div>
+          </div>
         </div>
+      </div>
     </div>
 </section>
 
+<<<<<<< HEAD
 <script src="./CartPage/CartPage.js"></script>
+=======
+    <script src="./CartPage.js"></script>
+  </body>
+</html>
+>>>>>>> 533251d (Refactor: Update HTML structure and improve CSS variables for CartPage and Recipe components)
