@@ -323,15 +323,6 @@
     background: linear-gradient(135deg, #9fc885 0%, #8ab670 100%);
 }
 
-/* Content Wrapper */
-.content-wrapper {
-    padding: 32px;
-}
-
-.content-section {
-    width: 100%;
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
     .section-header {
