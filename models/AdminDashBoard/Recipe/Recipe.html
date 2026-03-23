@@ -2,41 +2,51 @@
 <link rel="stylesheet" href="./Recipe.css">
 
 <section id="recipe" class="content-section">
+  <!-- ========= HEADER ========= -->
   <div class="section-header">
     <div class="header-title">
       <h2>📋 Quản lý Công thức</h2>
       <p class="subtitle">Tổng số: <strong id="totalRecipes">0</strong> công thức</p>
     </div>
     <div class="header-actions">
-      <button id="btnExportExcel" class="btn-export">📊 Xuất Excel</button>
+      <button id="btnExportExcel" class="btn-export">
+        <span class="icon">📊</span> Xuất Excel
+      </button>
     </div>
   </div>
 
+  <!-- ========= MAIN LAYOUT ========= -->
   <div class="main-layout">
-    <!-- LEFT SIDE: TABLE (70%) -->
-    <div class="table-section">
+    
+    <!-- LEFT PANEL: TABLE (60-70%) -->
+    <div class="table-panel">
+      <!-- Search -->
       <div class="search-bar">
-        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên công thức...">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="Tìm kiếm theo sản phẩm...">
         <button type="button" id="btnSearch" class="btn-search">Tìm kiếm</button>
       </div>
 
-      <div class="table-card">
+      <!-- Card Table -->
+      <div class="card table-card">
         <div class="table-container">
           <table class="data-table">
             <thead>
               <tr>
-                <th>STT</th>
-                <th>Tên công thức</th>
-                <th>Sản phẩm</th>
-                <th>Nguyên liệu</th>
-                <th>Trạng thái</th>
-                <th>Ngày tạo</th>
-                <th>Thao tác</th>
+                <th width="5%">STT</th>
+                <th width="25%">Sản phẩm</th>
+                <th width="40%">Nguyên liệu (Số lượng)</th>
+                <th width="25%" class="text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody id="recipesTableBody">
               <tr id="emptyState">
-                <td colspan="7" class="empty-state">📭 Không có công thức nào!</td>
+                <td colspan="4" class="empty-state">
+                  <div class="empty-content">
+                    <span class="empty-icon">📭</span>
+                    <p>Không có công thức nào!</p>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -44,71 +54,49 @@
       </div>
     </div>
 
-    <!-- RIGHT SIDE: FORM (30%) -->
-    <div class="form-section">
-      <div class="form-card">
+    <!-- RIGHT PANEL: FORM (30-40%) -->
+    <div class="form-panel">
+      <div class="card form-card">
         <div class="form-header">
-          <h3 id="formTitle">Thêm công thức mới</h3>
+          <h3 id="formTitle">Tạo Công Thức Mới</h3>
         </div>
 
-        <form id="recipeForm">
+        <form id="recipeForm" class="scrollable-form">
+          <!-- Hidden IDs -->
           <input type="hidden" id="recipeId" name="recipeId">
-
-          <div class="form-group">
-            <label class="form-label">
-              <span class="label-text">🛒 Sản phẩm</span>
-              <span class="label-required">*</span>
-            </label>
-            <select id="productId" name="productId" required class="form-select">
-              <option value="">Chọn sản phẩm</option>
-            </select>
-          </div>
-
-          <div class="form-divider"></div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <span class="label-text">📦 Nguyên liệu</span>
-            </label>
-            <div id="ingredientsList" class="ingredients-list">
-              <button type="button" id="btnAddIngredient" class="btn-add-ingredient">+ Thêm nguyên liệu</button>
+          
+          <!-- SECTION: PRODUCT -->
+          <div class="form-section-group">
+            <h4 class="section-subtitle">1. Sản Phẩm</h4>
+            <div class="form-group">
+              <label class="form-label">Tên sản phẩm <span class="required">*</span></label>
+              <select id="productId" name="productId" required class="form-control form-select">
+                <option value="">-- Chọn sản phẩm --</option>
+              </select>
+              <span id="productError" class="error-message" style="color: var(--danger, red); font-size: 0.85em; display: none; margin-top: 5px;"></span>
             </div>
           </div>
 
-          <div class="form-divider"></div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <span class="label-text">📝 Ghi chú</span>
-            </label>
-            <textarea id="recipeNotes" name="recipeNotes" rows="3" placeholder="Nhập ghi chú về công thức..." class="form-textarea"></textarea>
+          <!-- SECTION: INGREDIENTS -->
+          <div class="form-section-group last-group">
+            <h4 class="section-subtitle">2. Nguyên Liệu</h4>
+            <div id="ingredientsList" class="ingredients-container">
+              <!-- Dynamic rows injected here -->
+            </div>
+            <button type="button" id="btnAddIngredientRow" class="btn-add-row">
+              <span class="icon">➕</span> Thêm nguyên liệu
+            </button>
           </div>
 
-          <div class="form-divider"></div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <span class="label-text">✅ Trạng thái</span>
-            </label>
-            <select id="recipeStatus" name="recipeStatus" class="form-select">
-              <option value="active">Hoạt động</option>
-              <option value="inactive">Không hoạt động</option>
-            </select>
-          </div>
-
-          <div class="form-actions">
-            <button type="button" class="btn-cancel" id="btnCancelForm">
-              <span class="btn-icon">✕</span>
-              <span class="btn-text">Hủy</span>
-            </button>
-            <button type="submit" id="submitBtn" class="btn-submit">
-              <span class="btn-icon">✓</span>
-              <span class="btn-text">Lưu công thức</span>
-            </button>
+          <!-- FORM ACTIONS -->
+          <div class="form-actions-footer">
+            <button type="button" class="btn-cancel" id="btnCancelForm">Hủy / Reset</button>
+            <button type="submit" id="submitBtn" class="btn-submit">Lưu Công Thức</button>
           </div>
         </form>
       </div>
     </div>
+
   </div>
 </section>
 

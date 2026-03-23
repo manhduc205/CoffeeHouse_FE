@@ -7,9 +7,10 @@ import lombok.*;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class IngredientResp {
+public class RecipeResp {
     private Long id;
-    private String name;
-    private String unit;
-    private Double stockQuantity;
+    private Long productId;
+    private Long ingredientId;
+    private Double baseAmount;
 }
+
