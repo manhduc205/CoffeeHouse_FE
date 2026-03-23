@@ -1,24 +1,27 @@
 /**
  * InventoryCheck.js - Frontend Logic for Inventory Check Management
+ * Su dung api.js va config.js theo chuan du an
  */
 
-const API_BASE_URL = 'http://localhost:8080/api';
-const CHECKS_ENDPOINT = `${API_BASE_URL}/inventory-check`;
-const INGREDIENTS_ENDPOINT = `${API_BASE_URL}/ingredients`;
+import { fetchWithAuth } from '../../../utils/api.js';
 
-let currentMode = 'add';
-let currentCheckId = null;
+// ========== ENDPOINTS ==========
+const CHECKS_ENDPOINT = '/inventory-checks';
+
+// ========== STATE ==========
 let allChecks = [];
-let ingredients = [];
+let currentDate = new Date().toISOString().split('T')[0]; // yyyy-MM-dd
+let currentEditItem = null;
 
+// ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
     initializeEventListeners();
-    loadIngredients();
+    initializeDatePicker();
     fetchAndRenderChecks();
 });
 
+// ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
-    document.getElementById('btnAddCheck')?.addEventListener('click', () => openCheckModal('add'));
     document.getElementById('btnCloseModal')?.addEventListener('click', closeCheckModal);
     document.getElementById('btnCancelModal')?.addEventListener('click', closeCheckModal);
     document.getElementById('checkForm')?.addEventListener('submit', handleFormSubmit);
@@ -31,36 +34,31 @@ function initializeEventListeners() {
     document.getElementById('checkModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'checkModal') closeCheckModal();
     });
+    document.getElementById('checkDateFilter')?.addEventListener('change', (e) => {
+        currentDate = e.target.value;
+        fetchAndRenderChecks();
+    });
 }
 
-async function loadIngredients() {
-    try {
-        const response = await fetch(INGREDIENTS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        ingredients = await response.json();
-        populateIngredientSelect();
-    } catch (error) {
-        console.error('Error loading ingredients:', error);
+function initializeDatePicker() {
+    const datePicker = document.getElementById('checkDateFilter');
+    if (datePicker) {
+        datePicker.value = currentDate;
     }
 }
 
-function populateIngredientSelect() {
-    const select = document.getElementById('ingredientId');
-    if (select) {
-        select.innerHTML = '<option value="">-- Chọn nguyên liệu --</option>' +
-            ingredients.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('');
-    }
-}
-
+// ========== FETCH & RENDER CHECKS ==========
 async function fetchAndRenderChecks(keyword = '') {
     try {
-        let url = CHECKS_ENDPOINT;
+        let endpoint;
         if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
+            endpoint = `${CHECKS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
+        } else {
+            endpoint = `${CHECKS_ENDPOINT}/by-date?date=${currentDate}`;
         }
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        allChecks = await response.json();
+
+        const response = await fetchWithAuth(endpoint);
+        allChecks = response.data || response || [];
         renderTable(allChecks);
         updateTotalCount(allChecks.length);
     } catch (error) {
@@ -72,47 +70,52 @@ async function fetchAndRenderChecks(keyword = '') {
 
 function renderTable(checks) {
     const tbody = document.getElementById('checksTableBody');
+
     if (!checks || checks.length === 0) {
-        tbody.innerHTML = `
-            <tr id="emptyState">
-                <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
-                    📭 Không có bản kiểm kho nào!
-                </td>
-            </tr>
-        `;
+        showTableEmpty();
         return;
     }
 
     tbody.innerHTML = checks.map((check, index) => {
-        const ingredient = ingredients.find(i => i.id === check.ingredientId);
-        const difference = check.actualQty - check.expectedQty;
+        const difference = check.difference || 0;
         let diffClass = 'difference-zero';
         let diffText = '0';
 
         if (difference > 0) {
             diffClass = 'difference-positive';
-            diffText = `+${difference.toFixed(2)}`;
+            diffText = `+${formatNumber(difference)}`;
         } else if (difference < 0) {
             diffClass = 'difference-negative';
-            diffText = difference.toFixed(2);
+            diffText = formatNumber(difference);
         }
 
-        const status = check.status || 'pending';
-        const statusClass = `status-${status}`;
-        const statusText = status === 'approved' ? 'Đã kiểm duyệt' : 'Chờ xử lý';
+        const status = check.status || 'OK';
+        let statusClass = 'status-ok';
+        let statusText = 'OK';
+
+        if (status === 'WARNING') {
+            statusClass = 'status-warning';
+            statusText = 'Cảnh báo';
+        } else if (status === 'CRITICAL') {
+            statusClass = 'status-critical';
+            statusText = 'Nghiêm trọng';
+        }
 
         return `
             <tr>
                 <td>${index + 1}</td>
-                <td>${formatDate(check.checkDate)}</td>
-                <td>${escapeHtml(ingredient?.name || '-')}</td>
-                <td>${check.expectedQty}</td>
-                <td>${check.actualQty}</td>
-                <td><span class="difference-badge ${diffClass}">${diffText}</span></td>
+                <td>${escapeHtml(check.ingredient || '-')}</td>
+                <td>${escapeHtml(check.unit || '-')}</td>
+                <td class="text-right">${formatNumber(check.theoryQuantity || 0)}</td>
+                <td class="text-right">${check.actualQuantity != null ? formatNumber(check.actualQuantity) : '-'}</td>
+                <td class="text-right"><span class="difference-badge ${diffClass}">${diffText}</span></td>
                 <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td>${escapeHtml(check.note || '-')}</td>
                 <td>
-                    <button class="btn-edit" onclick="openCheckModal('edit', ${escapeHtml(JSON.stringify(check))})" title="Sửa">✏️ Sửa</button>
-                    <button class="btn-delete" onclick="handleDeleteCheck(${check.id})" title="Xóa">🗑️ Xóa</button>
+                    <button class="btn-edit" onclick="openCheckModal(${escapeAttr(JSON.stringify(check))})" title="Kiểm kho">
+                        ✏️ Kiểm
+                    </button>
+                    ${check.id ? `<button class="btn-delete" onclick="handleDeleteCheck(${check.id})" title="Xóa">🗑️ Xóa</button>` : ''}
                 </td>
             </tr>
         `;
@@ -122,40 +125,34 @@ function renderTable(checks) {
 function showTableEmpty() {
     document.getElementById('checksTableBody').innerHTML = `
         <tr id="emptyState">
-            <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
-                📭 Không có bản kiểm kho nào!
+            <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
+                📭 Không có dữ liệu kiểm kho!
             </td>
         </tr>
     `;
 }
 
 function updateTotalCount(count) {
-    document.getElementById('totalChecks').textContent = count;
+    const el = document.getElementById('totalChecks');
+    if (el) el.textContent = count;
 }
 
-function openCheckModal(mode, check = null) {
-    currentMode = mode;
+// ========== MODAL MANAGEMENT ==========
+function openCheckModal(checkData) {
+    currentEditItem = checkData;
     const modal = document.getElementById('checkModal');
     const modalTitle = document.getElementById('modalTitle');
     const form = document.getElementById('checkForm');
 
     form.reset();
+    modalTitle.textContent = 'Kiểm kho: ' + (checkData.ingredient || '');
 
-    if (mode === 'add') {
-        modalTitle.textContent = 'Thêm kiểm kho mới';
-        document.getElementById('checkId').value = '';
-        document.getElementById('checkDate').valueAsDate = new Date();
-        currentCheckId = null;
-    } else if (mode === 'edit' && check) {
-        modalTitle.textContent = 'Sửa kiểm kho';
-        document.getElementById('checkId').value = check.id || '';
-        document.getElementById('checkDate').value = check.checkDate?.split('T')[0] || '';
-        document.getElementById('ingredientId').value = check.ingredientId || '';
-        document.getElementById('expectedQty').value = check.expectedQty || '';
-        document.getElementById('actualQty').value = check.actualQty || '';
-        document.getElementById('checkStatus').value = check.status || 'pending';
-        currentCheckId = check.id;
-    }
+    // Hien thi thong tin nguyen lieu
+    document.getElementById('ingredientName').value = checkData.ingredient || '';
+    document.getElementById('ingredientUnit').value = checkData.unit || '';
+    document.getElementById('theoryQuantity').value = formatNumber(checkData.theoryQuantity || 0);
+    document.getElementById('actualQuantity').value = checkData.actualQuantity || '';
+    document.getElementById('checkNote').value = checkData.note || '';
 
     modal.classList.add('active');
 }
@@ -163,95 +160,131 @@ function openCheckModal(mode, check = null) {
 function closeCheckModal() {
     document.getElementById('checkModal').classList.remove('active');
     document.getElementById('checkForm').reset();
+    currentEditItem = null;
 }
 
+// ========== FORM SUBMISSION ==========
 async function handleFormSubmit(e) {
     e.preventDefault();
 
-    const checkId = document.getElementById('checkId').value;
-    const checkDate = document.getElementById('checkDate').value;
-    const ingredientId = document.getElementById('ingredientId').value;
-    const expectedQty = parseFloat(document.getElementById('expectedQty').value);
-    const actualQty = parseFloat(document.getElementById('actualQty').value);
-    const status = document.getElementById('checkStatus').value;
-
-    if (!checkDate || !ingredientId || expectedQty === '' || actualQty === '') {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc!');
+    if (!currentEditItem) {
+        alert('Không tìm thấy thông tin nguyên liệu!');
         return;
     }
 
+    const actualQuantity = parseFloat(document.getElementById('actualQuantity').value);
+    const note = document.getElementById('checkNote').value.trim();
+
+    if (isNaN(actualQuantity) || actualQuantity < 0) {
+        alert('Vui lòng nhập số lượng thực tế hợp lệ!');
+        return;
+    }
+
+    // Payload theo DTO backend: InventoryCheckReq
     const payload = {
-        checkDate: checkDate,
-        ingredientId: parseInt(ingredientId),
-        expectedQty: expectedQty,
-        actualQty: actualQty,
-        status: status
+        ingredient: currentEditItem.ingredient,
+        actualQuantity: actualQuantity,
+        note: note || null
     };
 
     try {
-        let url = CHECKS_ENDPOINT;
-        let method = 'POST';
+        // Su dung POST neu chua co record, PUT neu da co
+        const method = currentEditItem.id ? 'PUT' : 'POST';
 
-        if (currentMode === 'edit' && checkId) {
-            url += `/${checkId}`;
-            method = 'PUT';
-        }
-
-        const response = await fetch(url, {
+        await fetchWithAuth(CHECKS_ENDPOINT, {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        alert(currentMode === 'add' ? 'Thêm kiểm kho thành công!' : 'Cập nhật kiểm kho thành công!');
+        alert('Lưu kiểm kho thành công!');
         closeCheckModal();
         fetchAndRenderChecks();
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        alert('Có lỗi xảy ra: ' + (error.message || 'Vui lòng thử lại!'));
     }
 }
 
+// ========== DELETE OPERATION ==========
 async function handleDeleteCheck(checkId) {
     if (!confirm('Bạn có chắc chắn muốn xóa bản kiểm kho này không?')) return;
 
     try {
-        const response = await fetch(`${CHECKS_ENDPOINT}/${checkId}`, {
+        await fetchWithAuth(`${CHECKS_ENDPOINT}/${checkId}`, {
             method: 'DELETE'
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        alert('Xóa bản kiểm kho thành công!');
+        alert('Xóa kiểm kho thành công!');
         fetchAndRenderChecks();
     } catch (error) {
         console.error('Error deleting check:', error);
-        alert('Có lỗi xảy ra khi xóa bản kiểm kho!');
+        alert('Có lỗi xảy ra khi xóa: ' + (error.message || 'Vui lòng thử lại!'));
     }
 }
 
+// ========== SEARCH ==========
 function handleSearch() {
     const keyword = document.getElementById('searchInput').value.trim();
     fetchAndRenderChecks(keyword);
 }
 
+// ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (allChecks.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    const headers = ['STT', 'Nguyên liệu', 'Đơn vị', 'SL Lý thuyết', 'SL Thực tế', 'Chênh lệch', 'Trạng thái', 'Ghi chú'];
+    const rows = allChecks.map((check, index) => [
+        index + 1,
+        check.ingredient || '',
+        check.unit || '',
+        check.theoryQuantity || 0,
+        check.actualQuantity || '',
+        check.difference || 0,
+        check.status || 'OK',
+        check.note || ''
+    ]);
+
+    const csvContent = [headers, ...rows]
+        .map(row => row.map(cell => `"${cell}"`).join(','))
+        .join('\n');
+
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `kiem-kho-${currentDate}.csv`;
+    link.click();
 }
 
+// ========== SIDEBAR TOGGLE ==========
 function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('collapsed');
+    document.getElementById('sidebar')?.classList.toggle('collapsed');
 }
 
+// ========== UTILITY FUNCTIONS ==========
 function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
+    if (text == null) return '';
+    if (typeof text !== 'string') return String(text);
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
 
-function formatDate(dateString) {
-    if (!dateString) return '-';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN');
+function escapeAttr(text) {
+    if (text == null) return '';
+    return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }
+
+function formatNumber(num) {
+    if (num == null) return '0';
+    return new Intl.NumberFormat('vi-VN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    }).format(num);
+}
+
+// ========== EXPOSE FUNCTIONS FOR ONCLICK ==========
+window.openCheckModal = openCheckModal;
+window.handleDeleteCheck = handleDeleteCheck;

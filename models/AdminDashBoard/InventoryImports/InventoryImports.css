@@ -349,8 +349,135 @@
     background-position: right 12px center;
     background-size: 16px;
 }
+
 .custom-select:focus {
     border-color: #b6da9f;
     box-shadow: 0 0 0 3px rgba(182, 218, 159, 0.2);
 }
 
+/* Form inside modal */
+#importForm {
+    padding: 24px 28px;
+}
+
+/* Select styling */
+#importForm select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #d4e8c8;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.3s;
+    background-color: white;
+    cursor: pointer;
+}
+
+#importForm select:focus {
+    border-color: #b6da9f;
+    box-shadow: 0 0 0 3px rgba(182, 218, 159, 0.2);
+}
+
+/* Form Row */
+.form-row {
+    display: flex;
+    gap: 16px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+/* Total Cost Display */
+.total-cost-display {
+    background: linear-gradient(135deg, #f0f7eb 0%, #e8f5e0 100%);
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid #d4e8c8;
+}
+
+.total-cost-display .total-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: #2d3748;
+    margin-top: 4px;
+}
+
+/* Form Actions */
+.form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 2px solid #e8f5e0;
+}
+
+.btn-cancel {
+    padding: 12px 24px;
+    background: #e2e8f0;
+    color: #2d3748;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-cancel:hover {
+    background: #cbd5e0;
+    transform: translateY(-2px);
+}
+
+.btn-submit {
+    padding: 12px 32px;
+    background: linear-gradient(135deg, #b6da9f 0%, #9fc885 100%);
+    color: #2c2c2c;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(182, 218, 159, 0.3);
+}
+
+.btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(182, 218, 159, 0.5);
+    background: linear-gradient(135deg, #9fc885 0%, #8ab670 100%);
+}
+
+/* Close Modal Button */
+.btn-close-modal {
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: #718096;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-close-modal:hover {
+    background: #f0f4ef;
+    color: #2d3748;
+}
+
+/* Label Icon */
+.label-icon {
+    font-size: 16px;
+}
+
+/* Currency Cell */
+.currency {
+    font-weight: 600;
+    color: #2d3748;
+}

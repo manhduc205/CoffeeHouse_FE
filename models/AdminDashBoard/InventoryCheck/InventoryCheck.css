@@ -45,13 +45,16 @@
 
 /* Data Card - Table Container */
 .data-card {
-    background-color: #FAFBFA;  /* Màu xám rất nhẹ thay vì trắng thuần */
+    background-color: #FAFBFA;
+    /* Màu xám rất nhẹ thay vì trắng thuần */
     border-radius: 12px;
     padding: 25px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);  /* Shadow nhẹ hơn */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    /* Shadow nhẹ hơn */
     width: 100%;
     flex-shrink: 0;
-    border: 1px solid #E8EBE8;  /* Thêm viền nhẹ */
+    border: 1px solid #E8EBE8;
+    /* Thêm viền nhẹ */
 }
 
 /* Table Styles */
@@ -94,15 +97,18 @@
 }
 
 .data-table tbody tr:hover {
-    background-color: #F0F4EF;  /* Màu xanh matcha nhẹ khi hover */
+    background-color: #F0F4EF;
+    /* Màu xanh matcha nhẹ khi hover */
 }
 
 .data-table tbody tr:nth-child(even) {
-    background-color: #F8F9F8;  /* Xám nhẹ cho dòng chẵn */
+    background-color: #F8F9F8;
+    /* Xám nhẹ cho dòng chẵn */
 }
 
 .data-table tbody tr:nth-child(odd) {
-    background-color: #FFFFFF;  /* Trắng cho dòng lẻ */
+    background-color: #FFFFFF;
+    /* Trắng cho dòng lẻ */
 }
 
 .data-table tbody td {
@@ -157,13 +163,16 @@
 
 /* Form Card */
 .form-card {
-    background-color: #FAFBFA;  /* Màu xám rất nhẹ thay vì trắng thuần */
+    background-color: #FAFBFA;
+    /* Màu xám rất nhẹ thay vì trắng thuần */
     border-radius: 12px;
     padding: 25px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);  /* Shadow nhẹ hơn */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    /* Shadow nhẹ hơn */
     width: 100%;
     flex-shrink: 0;
-    border: 1px solid #E8EBE8;  /* Thêm viền nhẹ */
+    border: 1px solid #E8EBE8;
+    /* Thêm viền nhẹ */
 }
 
 .form-header {
@@ -395,6 +404,87 @@
     font-size: 16px;
 }
 
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-ok {
+    background-color: #D4EDDA;
+    color: #155724;
+}
+
+.status-warning {
+    background-color: #FFF3CD;
+    color: #856404;
+}
+
+.status-critical {
+    background-color: #F8D7DA;
+    color: #721C24;
+}
+
+/* Difference Badges */
+.difference-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.difference-zero {
+    background-color: #E9ECEF;
+    color: #6c757d;
+}
+
+.difference-positive {
+    background-color: #D4EDDA;
+    color: #155724;
+}
+
+.difference-negative {
+    background-color: #F8D7DA;
+    color: #721C24;
+}
+
+/* Text alignment */
+.text-right {
+    text-align: right;
+}
+
+/* Search form */
+.search-form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.search-input {
+    flex: 1;
+    max-width: 400px;
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 50px;
+    font-size: 14px;
+    transition: border-color 0.3s;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #B6DA9F;
+}
+
+/* Textarea */
+textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .page-header {
@@ -425,7 +515,3 @@
         padding: 10px 12px;
     }
 }
-
-
-
-
