@@ -2,112 +2,91 @@
 <link rel="stylesheet" href="./InventoryImports.css">
 
 <section id="inventory_imports" class="content-section">
-                    <div class="section-header">
-                        <div class="header-title">
-                            <h2>📥 Quản lý Nhập kho</h2>
-                            <p class="subtitle">Tổng số: <strong id="totalImports">0</strong> phiếu nhập</p>
-                        </div>
-                        <div class="header-actions">
-                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
-                            <button id="btnAddImport" class="btn-primary">➕ Thêm phiếu nhập mới</button>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 24px;">
-                        <div class="search-form">
-                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo nguyên liệu hoặc nhà cung cấp...">
-                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
-                        </div>
-                    </div>
-
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Ngày nhập</th>
-                                    <th>Nguyên liệu</th>
-                                    <th>Số lượng</th>
-                                    <th>Đơn giá</th>
-                                    <th>Tổng tiền</th>
-                                    <th>Nhà cung cấp</th>
-                                    <th>Trạng thái</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="importsTableBody">
-                                <tr id="emptyState">
-                                    <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
-                                        📭 Không có phiếu nhập nào!
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-
-    <div id="importModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title-wrapper">
-                    <div class="modal-icon">📥</div>
-                    <h3 id="modalTitle">Thêm phiếu nhập mới</h3>
-                </div>
-                <button class="btn-close-modal" id="btnCloseModal">×</button>
-            </div>
-
-            <form id="importForm">
-                <input type="hidden" id="importId" name="importId">
-
-                <div class="form-group">
-                    <label><span class="label-icon">📅</span> Ngày nhập *</label>
-                    <input type="date" id="importDate" name="importDate" required>
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">📦</span> Nguyên liệu *</label>
-                    <select id="ingredientId" name="ingredientId" required>
-                        <option value="">-- Chọn nguyên liệu --</option>
-                    </select>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label><span class="label-icon">📊</span> Số lượng *</label>
-                        <input type="number" id="quantity" name="quantity" required min="0" step="0.01" placeholder="0.00">
-                    </div>
-                    <div class="form-group">
-                        <label><span class="label-icon">💰</span> Đơn giá *</label>
-                        <input type="number" id="unitPrice" name="unitPrice" required min="0" step="0.01" placeholder="0.00">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">🏢</span> Nhà cung cấp *</label>
-                    <input type="text" id="supplier" name="supplier" required placeholder="Nhập tên nhà cung cấp">
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">📝</span> Ghi chú</label>
-                    <textarea id="importNotes" name="importNotes" rows="2" placeholder="Nhập ghi chú"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">✅</span> Trạng thái</label>
-                    <select id="importStatus" name="importStatus">
-                        <option value="pending">Chờ xử lý</option>
-                        <option value="completed">Hoàn thành</option>
-                        <option value="cancelled">Hủy bỏ</option>
-                    </select>
-                </div>
-
-                <div class="form-actions">
-                    <button type="button" class="btn-cancel" id="btnCancelModal">❌ Hủy bỏ</button>
-                    <button type="submit" id="submitBtn" class="btn-submit">✅ Lưu lại</button>
-                </div>
-            </form>
+    <div class="section-header">
+        <div class="header-title">
+            <h2>📥 Quản lý Nhập kho</h2>
+            <p class="subtitle">Tổng số: <strong id="totalImports">0</strong> phiếu nhập</p>
+        </div>
+        <div class="header-actions">
+            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
+            <button id="btnAddImport" class="btn-primary">➕ Thêm phiếu nhập mới</button>
         </div>
     </div>
 
-    <script src="./InventoryImports.js"></script>
+    <div style="margin-bottom: 24px;">
+        <div class="search-form">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên nguyên liệu...">
+            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Ngày nhập</th>
+                    <th>Nguyên liệu</th>
+                    <th>Số lượng</th>
+                    <th>Tổng tiền</th>
+                    <th>Ghi chú</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="importsTableBody">
+                <tr id="emptyState">
+                    <td colspan="7" style="padding: 40px; text-align: center; color: #999;">
+                        📭 Không có phiếu nhập nào!
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="importModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title-wrapper">
+                <div class="modal-icon">📥</div>
+                <h3 id="modalTitle">Thêm phiếu nhập mới</h3>
+            </div>
+            <button class="btn-close-modal" id="btnCloseModal">×</button>
+        </div>
+
+        <form id="importForm">
+            <input type="hidden" id="importId" name="importId">
+
+            <div class="form-group">
+                <label><span class="label-icon">📦</span> Nguyên liệu *</label>
+                <select id="ingredientId" name="ingredientId" required>
+                    <option value="">-- Chọn nguyên liệu --</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label><span class="label-icon">📊</span> Số lượng *</label>
+                    <input type="number" id="quantity" name="quantity" required min="0.01" step="0.01"
+                        placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label><span class="label-icon">💰</span> Đơn giá (VND) *</label>
+                    <input type="number" id="unitPrice" name="unitPrice" required min="1" step="1" placeholder="0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label><span class="label-icon">📝</span> Ghi chú</label>
+                <textarea id="importNotes" name="importNotes" rows="2" placeholder="Nhập ghi chú (tùy chọn)"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" id="btnCancelModal">❌ Hủy bỏ</button>
+                <button type="submit" id="submitBtn" class="btn-submit">✅ Lưu lại</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script type="module" src="./InventoryImports.js"></script>

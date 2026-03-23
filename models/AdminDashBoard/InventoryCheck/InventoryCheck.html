@@ -2,100 +2,98 @@
 <link rel="stylesheet" href="./InventoryCheck.css">
 
 <section id="inventory_check" class="content-section">
-                    <div class="section-header">
-                        <div class="header-title">
-                            <h2>📋 Quản lý Kiểm kho</h2>
-                            <p class="subtitle">Tổng số: <strong id="totalChecks">0</strong> bản kiểm kho</p>
-                        </div>
-                        <div class="header-actions">
-                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
-                            <button id="btnAddCheck" class="btn-primary">➕ Thêm kiểm kho mới</button>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 24px;">
-                        <div class="search-form">
-                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo nguyên liệu...">
-                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
-                        </div>
-                    </div>
-
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Ngày kiểm</th>
-                                    <th>Nguyên liệu</th>
-                                    <th>Số lượng dự kiến</th>
-                                    <th>Số lượng thực tế</th>
-                                    <th>Chênh lệch</th>
-                                    <th>Trạng thái</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="checksTableBody">
-                                <tr id="emptyState">
-                                    <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
-                                        📭 Không có bản kiểm kho nào!
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+    <div class="section-header">
+        <div class="header-title">
+            <h2>📋 Quản lý Kiểm kho</h2>
+            <p class="subtitle">Tổng số: <strong id="totalChecks">0</strong> nguyên liệu</p>
+        </div>
+        <div class="header-actions">
+            <div class="filter-group">
+                <label class="filter-label">Ngày kiểm:</label>
+                <input type="date" id="checkDateFilter" class="filter-select">
             </div>
-
-    <div id="checkModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title-wrapper">
-                    <div class="modal-icon">📋</div>
-                    <h3 id="modalTitle">Thêm kiểm kho mới</h3>
-                </div>
-                <button class="btn-close-modal" id="btnCloseModal">×</button>
-            </div>
-
-            <form id="checkForm">
-                <input type="hidden" id="checkId" name="checkId">
-
-                <div class="form-group">
-                    <label><span class="label-icon">📅</span> Ngày kiểm *</label>
-                    <input type="date" id="checkDate" name="checkDate" required>
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">📦</span> Nguyên liệu *</label>
-                    <select id="ingredientId" name="ingredientId" required>
-                        <option value="">-- Chọn nguyên liệu --</option>
-                    </select>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label><span class="label-icon">📊</span> Số lượng dự kiến *</label>
-                        <input type="number" id="expectedQty" name="expectedQty" required min="0" step="0.01">
-                    </div>
-                    <div class="form-group">
-                        <label><span class="label-icon">📊</span> Số lượng thực tế *</label>
-                        <input type="number" id="actualQty" name="actualQty" required min="0" step="0.01">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label><span class="label-icon">✅</span> Trạng thái</label>
-                    <select id="checkStatus" name="checkStatus">
-                        <option value="approved">Đã kiểm duyệt</option>
-                        <option value="pending">Chờ xử lý</option>
-                    </select>
-                </div>
-
-                <div class="form-actions">
-                    <button type="button" class="btn-cancel" id="btnCancelModal">❌ Hủy bỏ</button>
-                    <button type="submit" id="submitBtn" class="btn-submit">✅ Lưu lại</button>
-                </div>
-            </form>
+            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
         </div>
     </div>
 
-    <script src="./InventoryCheck.js"></script>
+    <div style="margin-bottom: 24px;">
+        <div class="search-form">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên nguyên liệu...">
+            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Nguyên liệu</th>
+                    <th>Đơn vị</th>
+                    <th>SL Lý thuyết</th>
+                    <th>SL Thực tế</th>
+                    <th>Chênh lệch</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="checksTableBody">
+                <tr id="emptyState">
+                    <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
+                        📭 Không có dữ liệu kiểm kho!
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="checkModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title-wrapper">
+                <div class="modal-icon">📋</div>
+                <h3 id="modalTitle">Kiểm kho nguyên liệu</h3>
+            </div>
+            <button class="btn-close-modal" id="btnCloseModal">×</button>
+        </div>
+
+        <form id="checkForm">
+            <div class="form-group">
+                <label><span class="label-icon">📦</span> Nguyên liệu</label>
+                <input type="text" id="ingredientName" readonly class="form-control" style="background: #f5f5f5;">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label><span class="label-icon">📏</span> Đơn vị</label>
+                    <input type="text" id="ingredientUnit" readonly class="form-control" style="background: #f5f5f5;">
+                </div>
+                <div class="form-group">
+                    <label><span class="label-icon">📊</span> SL Lý thuyết</label>
+                    <input type="text" id="theoryQuantity" readonly class="form-control" style="background: #f5f5f5;">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label><span class="label-icon">✅</span> Số lượng thực tế *</label>
+                <input type="number" id="actualQuantity" name="actualQuantity" required min="0" step="0.01"
+                    class="form-control" placeholder="Nhập số lượng thực tế đếm được">
+            </div>
+
+            <div class="form-group">
+                <label><span class="label-icon">📝</span> Ghi chú</label>
+                <textarea id="checkNote" name="checkNote" rows="3" class="form-control"
+                    placeholder="Ghi chú (nếu có)"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" id="btnCancelModal">❌ Hủy bỏ</button>
+                <button type="submit" id="submitBtn" class="btn-submit">✅ Lưu kiểm kho</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script type="module" src="./InventoryCheck.js"></script>
