@@ -14,8 +14,11 @@ const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
 // ========== STATE ==========
 let allProducts = [];
 let allCategories = [];
+let allCustomers = [];
+let allVouchers = [];
 let cartItems = [];
 let selectedCustomer = null;
+let highlightedCustomerId = null;
 let selectedVoucher = null;
 let selectedProduct = null;
 let selectedSize = null;
@@ -44,6 +47,13 @@ function initializeEventListeners() {
     document.getElementById('btnCheckout')?.addEventListener('click', openCheckoutModal);
 
     // Customer Modal
+    document.getElementById('btnOpenCustomer')?.addEventListener('click', openCustomerModal);
+    document.getElementById('btnCloseCustomerModal')?.addEventListener('click', closeCustomerModal);
+    document.getElementById('btnCloseCustomerModal2')?.addEventListener('click', closeCustomerModal);
+    document.getElementById('customerSearch')?.addEventListener('input', handleCustomerSearch);
+    document.getElementById('btnSelectCustomer')?.addEventListener('click', applySelectedCustomer);
+
+    // Voucher Modal
     document.getElementById('btnApplyVoucher')?.addEventListener('click', openVoucherModal);
     document.getElementById('btnCloseVoucherModal')?.addEventListener('click', closeVoucherModal);
     document.getElementById('btnCloseVoucherModal2')?.addEventListener('click', closeVoucherModal);
@@ -85,23 +95,48 @@ function initializeEventListeners() {
     document.getElementById('btnAddToCart')?.addEventListener('click', addSelectedProductToCart);
     document.getElementById('btnCloseSizeModal')?.addEventListener('click', closeSizeModal);
     document.getElementById('btnCloseSizeModal2')?.addEventListener('click', closeSizeModal);
+
+    // Close modals on backdrop click
+    document.querySelectorAll('.modal').forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+    });
 }
 
 // ========== LOAD DATA ==========
 async function loadData() {
     try {
-        const [productsRes, categoriesRes] = await Promise.all([
+        const [productsRes, categoriesRes, customersRes, vouchersRes] = await Promise.allSettled([
             fetch(PRODUCTS_ENDPOINT),
-            fetch(CATEGORIES_ENDPOINT)
+            fetch(CATEGORIES_ENDPOINT),
+            fetch(CUSTOMERS_ENDPOINT),
+            fetch(VOUCHERS_ENDPOINT)
         ]);
 
-        if (!productsRes.ok || !categoriesRes.ok) throw new Error('Failed to load data');
+        if (productsRes.status === 'fulfilled' && productsRes.value.ok) {
+            allProducts = await productsRes.value.json();
+        }
 
-        allProducts = await productsRes.json();
-        allCategories = await categoriesRes.json();
+        if (categoriesRes.status === 'fulfilled' && categoriesRes.value.ok) {
+            allCategories = await categoriesRes.value.json();
+        }
+
+        if (customersRes.status === 'fulfilled' && customersRes.value.ok) {
+            allCustomers = await customersRes.value.json();
+        }
+
+        if (vouchersRes.status === 'fulfilled' && vouchersRes.value.ok) {
+            allVouchers = await vouchersRes.value.json();
+        }
+
+        if (allProducts.length === 0) throw new Error('Failed to load products');
 
         renderCategories();
         renderProducts(allProducts);
+        renderCustomerList(allCustomers);
     } catch (error) {
         console.error('Error loading data:', error);
         alert('Lỗi tải dữ liệu!');
@@ -128,7 +163,7 @@ function handleCategoryFilter(btn) {
 
     let filtered = allProducts;
     if (categoryId !== 'all') {
-        filtered = allProducts.filter(p => p.categoryId === parseInt(categoryId));
+        filtered = allProducts.filter(p => String(p.categoryId || p.category_id) === String(categoryId));
     }
 
     renderProducts(filtered);
@@ -140,8 +175,8 @@ function renderProducts(products) {
     if (!grid) return;
 
     grid.innerHTML = products.map(product => `
-        <div class="product-card" onclick="selectProduct('${escapeHtml(product.id || product.productId)}')">
-            <div class="product-image">☕</div>
+        <div class="product-card" onclick="selectProduct('${escapeHtml(String(product.id || product.productId))}')">
+            <img class="product-image" src="${escapeHtml(product.image || '../../../assets/img/default-product.png')}" alt="${escapeHtml(product.name || 'Sản phẩm')}" onerror="this.src='../../../assets/img/default-product.png'">
             <div class="product-name">${escapeHtml(product.name)}</div>
             <div class="product-price">${formatCurrency(product.price || 0)}</div>
         </div>
@@ -153,7 +188,7 @@ function handleSearch(e) {
     const keyword = e.target.value.toLowerCase();
 
     const filtered = allProducts.filter(p =>
-        p.name.toLowerCase().includes(keyword) ||
+        String(p.name || '').toLowerCase().includes(keyword) ||
         (p.description && p.description.toLowerCase().includes(keyword))
     );
 
@@ -162,7 +197,7 @@ function handleSearch(e) {
 
 // ========== PRODUCT SELECTION ==========
 function selectProduct(productId) {
-    const product = allProducts.find(p => (p.id || p.productId) === productId);
+    const product = allProducts.find(p => String(p.id || p.productId) === String(productId));
     if (!product) return;
 
     selectedProduct = product;
@@ -242,6 +277,7 @@ function clearCart() {
     if (confirm('Xóa tất cả sản phẩm trong giỏ?')) {
         cartItems = [];
         selectedVoucher = null;
+        updateSelectedVoucherUI();
         renderCart();
     }
 }
@@ -271,7 +307,7 @@ function renderCart() {
                 <td class="text-right">${formatCurrency(item.price)}</td>
                 <td class="text-right">${formatCurrency(item.quantity * item.price)}</td>
                 <td style="text-align: center;">
-                    <button class="btn-remove" onclick="removeFromCart(${idx})">×</button>
+                    <button class="remove-btn" onclick="removeFromCart(${idx})">×</button>
                 </td>
             </tr>
         `).join('');
@@ -290,10 +326,14 @@ function updateQuantity(index, value) {
 
 function updateCartSummary() {
     const subtotal = cartItems.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const discount = selectedVoucher ? (selectedVoucher.discountType === 'PERCENTAGE'
-        ? subtotal * (selectedVoucher.discountValue / 100)
-        : selectedVoucher.discountValue) : 0;
-    const total = subtotal - discount;
+    const voucherType = String(selectedVoucher?.discountType || selectedVoucher?.discount_type || '').toUpperCase();
+    const voucherValue = Number(selectedVoucher?.discountValue || selectedVoucher?.discount_value || 0);
+    const discount = selectedVoucher
+        ? ((voucherType === 'PERCENTAGE' || voucherType === 'PERCENT')
+            ? subtotal * (voucherValue / 100)
+            : voucherValue)
+        : 0;
+    const total = Math.max(0, subtotal - discount);
 
     document.getElementById('subtotal').textContent = formatCurrency(subtotal);
     document.getElementById('discountAmount').textContent = formatCurrency(discount);
@@ -305,6 +345,115 @@ function updateCartSummary() {
     document.getElementById('checkoutTotal').textContent = formatCurrency(total);
 }
 
+// ========== CUSTOMER MODAL ==========
+function openCustomerModal() {
+    highlightedCustomerId = selectedCustomer?.id || null;
+    renderCustomerList(allCustomers);
+    document.getElementById('customerModal')?.classList.add('show');
+}
+
+function closeCustomerModal() {
+    document.getElementById('customerModal')?.classList.remove('show');
+}
+
+function handleCustomerSearch(e) {
+    const keyword = String(e.target.value || '').toLowerCase();
+    const filtered = allCustomers.filter((customer) => {
+        const name = String(customer.fullName || customer.name || '').toLowerCase();
+        const phone = String(customer.phone || '').toLowerCase();
+        return name.includes(keyword) || phone.includes(keyword);
+    });
+    renderCustomerList(filtered);
+}
+
+function renderCustomerList(customers) {
+    const container = document.getElementById('customerList');
+    if (!container) return;
+
+    if (!customers || customers.length === 0) {
+        container.innerHTML = '<p style="color:#999;text-align:center;">Không có khách hàng phù hợp</p>';
+        return;
+    }
+
+    container.innerHTML = customers.map((customer) => {
+        const id = customer.id || customer.customerId;
+        const fullName = customer.fullName || customer.name || 'Khách hàng';
+        const phone = customer.phone || 'Không có SĐT';
+        const isSelected = String(highlightedCustomerId) === String(id);
+        return `
+            <div class="customer-item ${isSelected ? 'selected' : ''}" data-customer-id="${escapeHtml(String(id))}" onclick="highlightCustomer('${escapeHtml(String(id))}')">
+                <div class="customer-name">${escapeHtml(fullName)}</div>
+                <div class="customer-phone">${escapeHtml(phone)}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function highlightCustomer(customerId) {
+    highlightedCustomerId = customerId;
+    document.querySelectorAll('#customerList .customer-item').forEach((item) => {
+        item.classList.toggle('selected', item.dataset.customerId === String(customerId));
+    });
+}
+
+async function applySelectedCustomer() {
+    const newName = document.getElementById('newCustomerName')?.value?.trim();
+    const newPhone = document.getElementById('newCustomerPhone')?.value?.trim();
+
+    if (newPhone && newName) {
+        try {
+            const token = localStorage.getItem('authToken');
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            if (token) {
+                headers.Authorization = `Bearer ${token}`;
+            }
+
+            const response = await fetch(CUSTOMERS_ENDPOINT, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ fullName: newName, phone: newPhone })
+            });
+
+            if (!response.ok) throw new Error('Failed to create customer');
+
+            const customer = await response.json();
+            selectedCustomer = customer;
+            allCustomers.unshift(customer);
+        } catch (error) {
+            console.error('Create customer failed:', error);
+            alert('Tạo khách hàng thất bại. Vui lòng kiểm tra lại dữ liệu.');
+            return;
+        }
+    } else {
+        if (!highlightedCustomerId) {
+            selectedCustomer = null;
+            updateSelectedCustomerUI();
+            closeCustomerModal();
+            return;
+        }
+        selectedCustomer = allCustomers.find((customer) => String(customer.id || customer.customerId) === String(highlightedCustomerId)) || null;
+    }
+
+    updateSelectedCustomerUI();
+    closeCustomerModal();
+}
+
+function updateSelectedCustomerUI() {
+    const el = document.getElementById('selectedCustomerText');
+    if (!el) return;
+
+    if (!selectedCustomer) {
+        el.textContent = 'Khách lẻ';
+        return;
+    }
+
+    const fullName = selectedCustomer.fullName || selectedCustomer.name || 'Khách hàng';
+    const phone = selectedCustomer.phone || '';
+    el.textContent = phone ? `${fullName} - ${phone}` : fullName;
+}
+
 // ========== VOUCHER MODAL ==========
 function openVoucherModal() {
     if (cartItems.length === 0) {
@@ -312,42 +461,71 @@ function openVoucherModal() {
         return;
     }
 
-    loadVouchers();
+    if (!selectedCustomer) {
+        alert('Vui lòng chọn khách hàng trước khi áp voucher.');
+        return;
+    }
+
+    renderVoucherList(allVouchers);
     document.getElementById('voucherModal').classList.add('show');
 }
 
-async function loadVouchers() {
-    try {
-        const response = await fetch(VOUCHERS_ENDPOINT);
-        const vouchers = await response.json();
+function renderVoucherList(vouchers) {
+    const voucherList = document.getElementById('voucherList');
+    if (!voucherList) return;
 
-        const voucherList = document.getElementById('voucherList');
-        if (!voucherList) return;
-
-        voucherList.innerHTML = vouchers.map(v => `
-            <div class="voucher-item" onclick="selectVoucher(${v.id})">
-                <div class="voucher-code">${escapeHtml(v.code)}</div>
-                <div class="voucher-desc">
-                    ${v.discountType === 'PERCENTAGE' ? `Giảm ${v.discountValue}%` : `Giảm ${formatCurrency(v.discountValue)}`}
-                </div>
-            </div>
-        `).join('');
-    } catch (error) {
-        console.error('Error loading vouchers:', error);
+    if (!vouchers || vouchers.length === 0) {
+        voucherList.innerHTML = '<p style="color:#999;text-align:center;">Không có voucher khả dụng</p>';
+        return;
     }
+
+    voucherList.innerHTML = vouchers.map((voucher) => {
+        const id = voucher.id || voucher.voucherId;
+        const code = voucher.code || voucher.name || 'VOUCHER';
+        const discountType = voucher.discountType || voucher.discount_type || 'FIXED';
+        const discountValue = Number(voucher.discountValue || voucher.discount_value || 0);
+        const isActive = String(selectedVoucher?.id || selectedVoucher?.voucherId) === String(id);
+        const discountText = discountType === 'PERCENTAGE'
+            ? `Giảm ${discountValue}%`
+            : `Giảm ${formatCurrency(discountValue)}`;
+
+        return `
+            <div class="voucher-card ${isActive ? 'selected' : ''}" onclick="selectVoucher('${escapeHtml(String(id))}')">
+                <div class="voucher-badge">${escapeHtml(code)}</div>
+                <div style="font-weight:600; color:#333;">${discountText}</div>
+            </div>
+        `;
+    }).join('');
 }
 
 function selectVoucher(voucherId) {
-    const response = fetch(VOUCHERS_ENDPOINT);
-    response.then(r => r.json()).then(vouchers => {
-        selectedVoucher = vouchers.find(v => v.id === voucherId);
-        updateCartSummary();
-        closeVoucherModal();
-    });
+    selectedVoucher = allVouchers.find((voucher) => String(voucher.id || voucher.voucherId) === String(voucherId)) || null;
+    updateSelectedVoucherUI();
+    updateCartSummary();
+    closeVoucherModal();
 }
 
 function closeVoucherModal() {
     document.getElementById('voucherModal').classList.remove('show');
+}
+
+function updateSelectedVoucherUI() {
+    const el = document.getElementById('selectedVoucherText');
+    if (!el) return;
+
+    if (!selectedVoucher) {
+        el.textContent = 'Không có voucher';
+        return;
+    }
+
+    const code = selectedVoucher.code || selectedVoucher.name || 'Voucher';
+    const discountType = selectedVoucher.discountType || selectedVoucher.discount_type || 'FIXED';
+    const discountValue = Number(selectedVoucher.discountValue || selectedVoucher.discount_value || 0);
+    const discountText = discountType === 'PERCENTAGE'
+        ? `${discountValue}%`
+        : formatCurrency(discountValue);
+
+    el.textContent = `${code} - ${discountText}`;
 }
 
 // ========== SIZE MODAL ==========
@@ -357,33 +535,6 @@ function openSizeModal() {
 
 function closeSizeModal() {
     document.getElementById('sizeModal').classList.remove('show');
-}
-
-function addSelectedProductToCart() {
-    if (!selectedProduct || !selectedSize) return;
-
-    const qty = parseInt(document.getElementById('qtyInput').value) || 1;
-
-    const cartItem = {
-        id: selectedProduct.id || selectedProduct.productId,
-        productName: selectedProduct.name,
-        size: selectedSize.size,
-        price: selectedSize.price,
-        quantity: qty
-    };
-
-    const existingItem = cartItems.find(item =>
-        item.id === cartItem.id && item.size === cartItem.size
-    );
-
-    if (existingItem) {
-        existingItem.quantity += qty;
-    } else {
-        cartItems.push(cartItem);
-    }
-
-    renderCart();
-    closeSizeModal();
 }
 
 // ========== CHECKOUT ==========
@@ -412,9 +563,13 @@ async function handleCheckout(e) {
         const notes = document.getElementById('orderNotes').value;
 
         const subtotal = cartItems.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-        const discount = selectedVoucher ? (selectedVoucher.discountType === 'PERCENTAGE'
-            ? subtotal * (selectedVoucher.discountValue / 100)
-            : selectedVoucher.discountValue) : 0;
+        const voucherType = String(selectedVoucher?.discountType || selectedVoucher?.discount_type || '').toUpperCase();
+        const voucherValue = Number(selectedVoucher?.discountValue || selectedVoucher?.discount_value || 0);
+        const discount = selectedVoucher
+            ? ((voucherType === 'PERCENTAGE' || voucherType === 'PERCENT')
+                ? subtotal * (voucherValue / 100)
+                : voucherValue)
+            : 0;
         const total = subtotal - discount;
 
         const orderData = {
@@ -424,6 +579,7 @@ async function handleCheckout(e) {
             totalAmount: total,
             discountAmount: discount,
             voucherId: selectedVoucher?.id || null,
+            customerId: selectedCustomer?.id || selectedCustomer?.customerId || null,
             notes,
             items: cartItems.map(item => ({
                 productId: item.id,
@@ -453,6 +609,7 @@ async function handleCheckout(e) {
         // Clear cart and close modal
         cartItems = [];
         selectedVoucher = null;
+        updateSelectedVoucherUI();
         renderCart();
         closeCheckoutModal();
     } catch (error) {
@@ -476,6 +633,13 @@ function formatCurrency(value) {
 
 function escapeHtml(text) {
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = text ?? '';
     return div.innerHTML;
 }
+
+window.selectProduct = selectProduct;
+window.selectSize = selectSize;
+window.updateQuantity = updateQuantity;
+window.removeFromCart = removeFromCart;
+window.selectVoucher = selectVoucher;
+window.highlightCustomer = highlightCustomer;

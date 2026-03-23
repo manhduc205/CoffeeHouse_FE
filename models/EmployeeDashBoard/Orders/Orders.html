@@ -9,33 +9,37 @@
 </head>
 <body>
     <section id="ordersSection">
-        <!-- ========== TOOLBAR ========== -->
-        <div class="toolbar">
-            <div class="toolbar-left">
-                <div class="search-box">
-                    <input type="text" id="searchInput" class="search-input" placeholder="Tìm kiếm theo mã đơn hoặc khách hàng...">
-                    <button id="btnSearch" class="btn-search">🔍 Tìm</button>
-                </div>
-            </div>
-
-            <div class="toolbar-right">
-                <button id="btnExportExcel" class="btn-export">📊 Xuất Excel</button>
+        <!-- ========== HEADER ========== -->
+        <div class="order-header">
+            <h2>Quản Lý Đơn Hàng</h2>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="filter-btn" id="btnRefresh" style="background: #fff; color: #064528; border-color: #064528;">Làm mới</button>
+                <button type="button" class="filter-btn" id="btnExportExcel" style="background: #2e7d32; color: white; border-color: #2e7d32;">
+                    Xuất Excel
+                </button>
             </div>
         </div>
 
         <!-- ========== STATUS FILTERS ========== -->
-        <div class="status-filters">
-            <button class="filter-btn active" data-status="all">Tất cả</button>
-            <button class="filter-btn" data-status="PENDING">Chờ xác nhận</button>
-            <button class="filter-btn" data-status="PREPARING">Đang pha chế</button>
-            <button class="filter-btn" data-status="READY">Pha chế xong</button>
-            <button class="filter-btn" data-status="COMPLETED">Hoàn thành</button>
-            <button class="filter-btn" data-status="CANCELLED">Đã hủy</button>
+        <div class="filter-bar">
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-status="all">Tất cả</button>
+                <button class="filter-btn" data-status="PENDING">Chờ xác nhận</button>
+                <button class="filter-btn" data-status="PREPARING">Đang pha chế</button>
+                <button class="filter-btn" data-status="READY">Pha chế xong</button>
+                <button class="filter-btn" data-status="COMPLETED">Hoàn thành</button>
+                <button class="filter-btn" data-status="CANCELLED">Đã hủy</button>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" class="search-input" placeholder="Tìm theo mã đơn hoặc SĐT...">
+                <button id="btnSearch" class="btn-search">Tìm kiếm</button>
+            </div>
         </div>
 
         <!-- ========== TABLE ========== -->
-        <div class="table-container">
-            <table class="data-table">
+        <div class="order-table-container">
+            <table class="order-table">
                 <thead>
                     <tr>
                         <th>Mã đơn</th>
@@ -158,6 +162,17 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="btnCancelStatusModal">Hủy</button>
                 <button type="submit" class="btn btn-primary" form="statusForm">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== INVOICE MODAL ========== -->
+    <div id="invoiceModal" class="invoice-modal">
+        <div class="invoice-content">
+            <div class="invoice-body" id="invoiceBody"></div>
+            <div class="invoice-actions">
+                <button class="invoice-btn invoice-btn-print" id="btnPrintInvoice">In hóa đơn</button>
+                <button class="invoice-btn invoice-btn-close" id="btnCloseInvoice">Đóng</button>
             </div>
         </div>
     </div>

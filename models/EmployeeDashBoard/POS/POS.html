@@ -31,7 +31,7 @@
             <!-- ========== CART HEADER ========== -->
             <div class="cart-header">
                 <h2>Giỏ hàng</h2>
-                <button class="btn-clear-cart">🗑️ Xóa</button>
+                <button class="btn-clear-cart" id="btnClearCart">🗑️ Xóa</button>
             </div>
 
             <!-- ========== CART ITEMS ========== -->
@@ -71,7 +71,10 @@
 
             <!-- ========== VOUCHER SECTION ========== -->
             <div class="voucher-section">
+                <button class="btn btn-secondary" id="btnOpenCustomer" style="margin-bottom: 10px; width: 100%;">👤 Chọn khách hàng</button>
+                <div id="selectedCustomerText" style="font-size: 0.85rem; color: #444; margin-bottom: 10px; text-align: center;">Khách lẻ</div>
                 <button class="btn-voucher" id="btnApplyVoucher">🎁 Chọn voucher</button>
+                <div id="selectedVoucherText" style="font-size: 0.85rem; color: #444; margin-top: 8px; text-align: center;">Không có voucher</div>
             </div>
 
             <!-- ========== ACTION BUTTONS ========== -->

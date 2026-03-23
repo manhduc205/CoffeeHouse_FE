@@ -6,8 +6,8 @@
 // ========== CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080/api';
 const MODULE_PATHS = {
-    pos: './Pages/POS.html',
-    orders: './Pages/Orders.html'
+    pos: './POS/POS.html',
+    orders: './Orders/Orders.html'
 };
 
 const MODULE_TITLES = {

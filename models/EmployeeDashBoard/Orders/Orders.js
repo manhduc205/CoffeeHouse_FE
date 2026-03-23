@@ -11,6 +11,7 @@ const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
 let allOrders = [];
 let currentFilter = 'all';
 let currentOrder = null;
+let currentInvoiceOrder = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -23,10 +24,15 @@ function initializeEventListeners() {
     // Details Modal
     document.getElementById('btnCloseDetailsModal')?.addEventListener('click', closeDetailsModal);
     document.getElementById('btnCloseDetailsModal2')?.addEventListener('click', closeDetailsModal);
+    document.getElementById('btnUpdateStatus')?.addEventListener('click', openStatusModal);
 
     // Status Modal
     document.getElementById('btnCloseStatusModal')?.addEventListener('click', closeStatusModal);
     document.getElementById('btnCancelStatusModal')?.addEventListener('click', closeStatusModal);
+
+    // Invoice Modal
+    document.getElementById('btnCloseInvoice')?.addEventListener('click', closeInvoiceModal);
+    document.getElementById('btnPrintInvoice')?.addEventListener('click', () => window.print());
 
     // Form submission
     document.getElementById('statusForm')?.addEventListener('submit', handleStatusSubmit);
@@ -39,11 +45,19 @@ function initializeEventListeners() {
 
     // Export Excel
     document.getElementById('btnExportExcel')?.addEventListener('click', handleExportExcel);
+    document.getElementById('btnRefresh')?.addEventListener('click', () => {
+        document.getElementById('searchInput').value = '';
+        currentFilter = 'all';
+        document.querySelectorAll('.filter-btn[data-status]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.status === 'all');
+        });
+        fetchAndRenderOrders();
+    });
 
     // Status filters
-    document.querySelectorAll('.filter-btn').forEach(btn => {
+    document.querySelectorAll('.filter-btn[data-status]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.filter-btn[data-status]').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             currentFilter = e.target.dataset.status || 'all';
             handleFilterChange();
@@ -57,6 +71,10 @@ function initializeEventListeners() {
 
     document.getElementById('statusModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'statusModal') closeStatusModal();
+    });
+
+    document.getElementById('invoiceModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'invoiceModal') closeInvoiceModal();
     });
 }
 
@@ -79,7 +97,7 @@ function handleFilterChange() {
     let filtered = allOrders;
 
     if (currentFilter !== 'all') {
-        filtered = allOrders.filter(order => order.status === currentFilter);
+        filtered = allOrders.filter(order => normalizeStatus(order.status) === currentFilter);
     }
 
     renderTable(filtered);
@@ -104,23 +122,32 @@ function renderTable(orders) {
         <tr>
             <td class="order-id">${escapeHtml(order.id || order.orderId || 'N/A')}</td>
             <td>${escapeHtml(order.customerName || order.customer?.name || 'Khách lẻ')}</td>
-            <td>${escapeHtml(order.orderType === 'DELIVERY' ? 'Giao hàng' : order.orderType === 'PICKUP' ? 'Lấy tại quán' : 'Tại bàn')}</td>
+            <td>${escapeHtml(getOrderTypeLabel(order.orderType))}</td>
             <td>${order.tableNumber ? escapeHtml(order.tableNumber) : '-'}</td>
             <td>${formatCurrency(order.totalAmount || 0)}</td>
             <td>
-                <span class="payment-badge ${order.paymentStatus === 'COMPLETED' ? 'payment-completed' : 'payment-pending'}">
-                    ${order.paymentStatus === 'COMPLETED' ? 'Đã thanh toán' : 'Chờ thanh toán'}
+                <span class="payment-badge ${(order.paymentStatus === 'PAID' || order.paymentStatus === 'COMPLETED') ? 'payment-paid' : 'payment-unpaid'}">
+                    ${(order.paymentStatus === 'PAID' || order.paymentStatus === 'COMPLETED') ? 'Đã thanh toán' : 'Chờ thanh toán'}
                 </span>
             </td>
             <td>${order.notes ? escapeHtml(order.notes).substring(0, 20) + '...' : '-'}</td>
             <td>
-                <span class="status-badge status-${order.status.toLowerCase()}">
-                    ${getStatusLabel(order.status)}
+                <span class="status-badge status-${normalizeStatus(order.status).toLowerCase()}">
+                    ${getStatusLabel(normalizeStatus(order.status))}
                 </span>
             </td>
             <td>
                 <div class="action-buttons">
-                    <button class="btn-action" onclick="showDetails('${escapeHtml(order.id || order.orderId)}')">Chi tiết</button>
+                    <button class="btn-action btn-view" onclick="showDetails('${escapeHtml(order.id || order.orderId)}')">Xem</button>
+                    ${(normalizeStatus(order.status) === 'PENDING' || normalizeStatus(order.status) === 'COMPLETED')
+                        ? `<button class="btn-action btn-print" onclick="printOrder('${escapeHtml(order.id || order.orderId)}')">In</button>`
+                        : ''}
+                    ${normalizeStatus(order.status) === 'READY'
+                        ? `<button class="btn-action btn-complete" onclick="quickUpdateStatus('${escapeHtml(order.id || order.orderId)}', 'COMPLETED')">Hoàn thành</button>`
+                        : ''}
+                    ${normalizeStatus(order.status) === 'PENDING'
+                        ? `<button class="btn-action btn-cancel" onclick="quickUpdateStatus('${escapeHtml(order.id || order.orderId)}', 'CANCELLED')">Hủy</button>`
+                        : ''}
                 </div>
             </td>
         </tr>
@@ -134,7 +161,9 @@ function handleSearch() {
     const filtered = allOrders.filter(order => {
         const orderId = (order.id || order.orderId || '').toString().toLowerCase();
         const customerName = (order.customerName || order.customer?.name || '').toLowerCase();
-        return orderId.includes(keyword) || customerName.includes(keyword);
+        const customerPhone = (order.customerPhone || order.customer?.phone || '').toLowerCase();
+        const statusMatched = currentFilter === 'all' || normalizeStatus(order.status) === currentFilter;
+        return statusMatched && (orderId.includes(keyword) || customerName.includes(keyword) || customerPhone.includes(keyword));
     });
 
     renderTable(filtered);
@@ -143,7 +172,7 @@ function handleSearch() {
 
 // ========== DETAILS MODAL ==========
 function showDetails(orderId) {
-    const order = allOrders.find(o => (o.id || o.orderId) === orderId);
+    const order = allOrders.find(o => String(o.id || o.orderId) === String(orderId));
     if (!order) return;
 
     currentOrder = order;
@@ -204,6 +233,20 @@ function handleStatusSubmit(e) {
     updateOrderStatus(currentOrder.id || currentOrder.orderId, newStatus, notes);
 }
 
+function openStatusModal() {
+    if (!currentOrder) return;
+    document.getElementById('statusSelect').value = normalizeStatus(currentOrder.status);
+    document.getElementById('statusNotes').value = '';
+    closeDetailsModal();
+    document.getElementById('statusModal').classList.add('show');
+}
+
+function quickUpdateStatus(orderId, newStatus) {
+    const confirmed = confirm(`Xác nhận chuyển đơn sang trạng thái "${getStatusLabel(newStatus)}"?`);
+    if (!confirmed) return;
+    updateOrderStatus(orderId, newStatus, '');
+}
+
 async function updateOrderStatus(orderId, status, notes) {
     try {
         const token = localStorage.getItem('authToken');
@@ -233,13 +276,57 @@ function closeStatusModal() {
     document.getElementById('statusForm').reset();
 }
 
-// Make update status button open modal
-document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('btnUpdateStatus')?.addEventListener('click', () => {
-        closeDetailsModal();
-        document.getElementById('statusModal').classList.add('show');
-    });
-});
+// ========== INVOICE ==========
+function printOrder(orderId) {
+    const order = allOrders.find(o => String(o.id || o.orderId) === String(orderId));
+    if (!order) return;
+
+    currentInvoiceOrder = order;
+
+    const body = document.getElementById('invoiceBody');
+    if (!body) return;
+
+    const items = Array.isArray(order.items) ? order.items : [];
+    const subtotal = items.reduce((sum, item) => sum + (Number(item.quantity || 0) * Number(item.price || 0)), 0);
+    const discount = Number(order.discountAmount || 0);
+    const total = Number(order.totalAmount || (subtotal - discount));
+
+    const itemHtml = items.length > 0
+        ? items.map((item) => `
+            <div class="invoice-item">
+                <div class="invoice-item-name">${escapeHtml(item.productName || 'Sản phẩm')}</div>
+                <div class="invoice-item-detail">
+                    <span>${item.quantity || 0} x ${formatCurrency(item.price || 0)}</span>
+                    <span>${formatCurrency((item.quantity || 0) * (item.price || 0))}</span>
+                </div>
+            </div>
+        `).join('')
+        : '<div class="invoice-item">Không có sản phẩm</div>';
+
+    body.innerHTML = `
+        <div class="invoice-header">
+            <div class="invoice-shop-name">COFFEE HOUSE</div>
+            <div class="invoice-title">HÓA ĐƠN BÁN HÀNG</div>
+            <div class="invoice-info">Mã đơn: #${escapeHtml(order.id || order.orderId || 'N/A')}</div>
+            <div class="invoice-info">Khách hàng: ${escapeHtml(order.customerName || order.customer?.name || 'Khách lẻ')}</div>
+            <div class="invoice-info">Thời gian: ${new Date(order.createdAt || Date.now()).toLocaleString('vi-VN')}</div>
+        </div>
+        <div class="invoice-items">${itemHtml}</div>
+        <div class="invoice-summary">
+            <div class="invoice-row"><span>Tạm tính</span><span>${formatCurrency(subtotal)}</span></div>
+            <div class="invoice-row"><span>Giảm giá</span><span>${formatCurrency(discount)}</span></div>
+            <div class="invoice-row total"><span>Tổng cộng</span><span>${formatCurrency(total)}</span></div>
+        </div>
+        <div class="invoice-footer">Cảm ơn quý khách và hẹn gặp lại</div>
+    `;
+
+    document.getElementById('invoiceModal')?.classList.add('show');
+}
+
+function closeInvoiceModal() {
+    document.getElementById('invoiceModal')?.classList.remove('show');
+    currentInvoiceOrder = null;
+}
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
@@ -253,7 +340,7 @@ function handleExportExcel() {
 
     const filtered = currentFilter === 'all'
         ? allOrders
-        : allOrders.filter(o => o.status === currentFilter);
+        : allOrders.filter(o => normalizeStatus(o.status) === currentFilter);
 
     filtered.forEach(order => {
         csv += `"${order.id || order.orderId}","${order.customerName || 'Khách lẻ'}","${getOrderTypeLabel(order.orderType)}","${order.tableNumber || '-'}","${order.totalAmount || 0}","${order.paymentStatus}","${getStatusLabel(order.status)}"\n`;
@@ -267,6 +354,12 @@ function handleExportExcel() {
 }
 
 // ========== HELPER FUNCTIONS ==========
+function normalizeStatus(status) {
+    const value = String(status || '').toUpperCase();
+    if (value === 'PROCESSING') return 'PREPARING';
+    return value || 'PENDING';
+}
+
 function getStatusLabel(status) {
     const labels = {
         'PENDING': 'Chờ xác nhận',
@@ -282,7 +375,9 @@ function getOrderTypeLabel(type) {
     const labels = {
         'DELIVERY': 'Giao hàng',
         'PICKUP': 'Lấy tại quán',
-        'DINE_IN': 'Tại bàn'
+        'DINE_IN': 'Tại bàn',
+        'AT_COUNTER': 'Tại quầy',
+        'TAKEAWAY': 'Mang về'
     };
     return labels[type] || type || 'Tại bàn';
 }
@@ -317,3 +412,7 @@ function showTableEmpty() {
         </tr>
     `;
 }
+
+window.showDetails = showDetails;
+window.quickUpdateStatus = quickUpdateStatus;
+window.printOrder = printOrder;
