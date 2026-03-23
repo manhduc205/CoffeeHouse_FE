@@ -3,17 +3,16 @@
  * Handles login/signup navigation, form validation, and API integration
  */
 
-// ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const LOGIN_ENDPOINT = `${API_BASE_URL}/auth/login`;
+import { loginApi } from '../../utils/api.js';
 
 // ========== DOM ELEMENTS ==========
 const loginForm = document.getElementById('loginForm');
 const usernameInput = document.getElementById('username');
 const passwordInput = document.getElementById('password');
-const userTypeInput = document.getElementById('userType');
 const togglePasswordBtn = document.getElementById('togglePassword');
 const rememberCheckbox = document.getElementById('remember');
+const loginBtn = document.getElementById('loginBtn');
+const registerBtn = document.getElementById('registerBtn');
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -29,11 +28,23 @@ function initializeEventListeners() {
         togglePasswordBtn.addEventListener('click', togglePasswordVisibility);
     }
 
+    if (loginBtn) {
+        loginBtn.addEventListener('click', loginAs);
+    }
+
+    if (registerBtn) {
+        registerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleRegister();
+        });
+    }
+
     // Enter key to submit
     if (loginForm) {
         loginForm.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
+                loginAs();
             }
         });
     }
@@ -57,7 +68,7 @@ function togglePasswordVisibility() {
 }
 
 // ========== LOGIN HANDLER ==========
-async function loginAs(userType) {
+async function loginAs() {
     // Validate form
     if (!usernameInput.value.trim()) {
         showAlert('Vui lòng nhập tên đăng nhập', 'error');
@@ -71,9 +82,6 @@ async function loginAs(userType) {
         return;
     }
 
-    // Set user type
-    userTypeInput.value = userType;
-
     try {
         // Set loading state
         const buttons = document.querySelectorAll('.btn-login');
@@ -83,30 +91,39 @@ async function loginAs(userType) {
         });
 
         // Make API call
-        const response = await fetch(LOGIN_ENDPOINT, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                username: usernameInput.value.trim(),
-                password: passwordInput.value,
-                userType: userType
-            })
+        const responseData = await loginApi({
+            username: usernameInput.value.trim(),
+            password: passwordInput.value
         });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-
         // Store auth token and user data
-        if (data.token) {
-            localStorage.setItem('authToken', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user || { userType }));
-            localStorage.setItem('userType', userType);
+        if (responseData.success && responseData.data) {
+            const token = responseData.data;
+            localStorage.setItem('authToken', token);
+
+            // Giải mã JWT để lấy authorities
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            const decodedToken = JSON.parse(jsonPayload);
+
+            const authorities = decodedToken.authorities || [];
+            let determinedUserType = 'customer'; // mặc định
+
+            if (authorities.includes('ADMIN')) {
+                determinedUserType = 'admin';
+            } else if (authorities.includes('USER')) {
+                determinedUserType = 'customer'; // Hoặc 'user' tùy bạn map ở hàm chuyển hướng
+            }
+
+            localStorage.setItem('user', JSON.stringify({ 
+                username: decodedToken.sub, 
+                id: decodedToken.id, 
+                role: determinedUserType 
+            }));
+            localStorage.setItem('userType', determinedUserType);
 
             // Remember username if checkbox is checked
             if (rememberCheckbox.checked) {
@@ -115,14 +132,14 @@ async function loginAs(userType) {
                 localStorage.removeItem('rememberedUsername');
             }
 
-            showAlert('Đăng nhập thành công! Đang chuyển hướng...', 'success');
+            showAlert(responseData.message || 'Đăng nhập thành công! Đang chuyển hướng...', 'success');
 
             // Redirect based on user type
             setTimeout(() => {
-                redirectToAppropriatePages(userType);
+                redirectToAppropriatePages(determinedUserType);
             }, 500);
         } else {
-            throw new Error('No token received from server');
+            throw new Error(responseData.message || 'Đăng nhập thất bại.');
         }
     } catch (error) {
         console.error('Login error:', error);

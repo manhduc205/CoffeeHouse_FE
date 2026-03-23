@@ -14,7 +14,7 @@ let selectedOrder = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthToken();
+    // checkAuthToken();
     initializeEventListeners();
     loadUserProfile();
     fetchAndRenderOrders();

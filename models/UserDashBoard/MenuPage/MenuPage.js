@@ -1,67 +1,16 @@
 /**
- * MenuPage.js - Curated static menu cards for quick browsing
+ * MenuPage.js – Menu Page Logic
+ * Tự gọi API /categories và /products qua window.fetchWithoutAuth
  */
 
-const FEATURED_PRODUCTS = [
-    {
-        id: 'matcha-latte-kyoto',
-        name: 'Matcha Latte Kyoto',
-        categoryName: 'Matcha Latte',
-        description: 'Matcha hảo hạng khuấy cùng sữa hạnh nhân, cân bằng giữa vị đăng và béo.',
-        price: 55000,
-        tags: ['Best-seller', 'Ít đường'],
-        imageUrl: 'https://images.unsplash.com/photo-1596803244618-8dcee441f327?auto=format&fit=crop&q=80&w=600'
-    },
-    {
-        id: 'hojicha-cloud',
-        name: 'Hojicha Cloud',
-        categoryName: 'Roasted Tea',
-        description: 'Vị trà rang thơm caramel với lớp foam vanilla nhẹ nhàng.',
-        price: 59000,
-        tags: ['Foam', 'Caramel'],
-        imageUrl: 'https://images.unsplash.com/photo-1576092762791-dd9e2220c4c4?auto=format&fit=crop&q=80&w=600'
-    },
-    {
-        id: 'espresso-matcha-tonic',
-        name: 'Espresso Matcha Tonic',
-        categoryName: 'Signature',
-        description: 'Sự kết hợp giữa espresso, matcha và tonic mát lạnh.',
-        price: 62000,
-        tags: ['Năng lượng', 'Sparkling'],
-        imageUrl: 'https://images.unsplash.com/photo-1627916564032-6aed3ecfef21?auto=format&fit=crop&q=80&w=600'
-    },
-    {
-        id: 'coconut-matcha-coldbrew',
-        name: 'Coconut Matcha Cold Brew',
-        categoryName: 'Cold Brew',
-        description: 'Cold brew matcha ủ lạnh cùng sữa dừa nướng thơm.',
-        price: 60000,
-        tags: ['Không đường', 'Cold Brew'],
-        imageUrl: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&q=80&w=600'
-    },
-    {
-        id: 'genmaicha-cream',
-        name: 'Genmaicha Cream',
-        categoryName: 'Tea Latte',
-        description: 'Trà gạo rang hòa cùng kem phô mai mặn nhẹ.',
-        price: 57000,
-        tags: ['Mặn ngọt', 'Tea latte'],
-        imageUrl: 'https://images.unsplash.com/photo-1544787219-7f47ccb7fae5?auto=format&fit=crop&q=80&w=600'
-    },
-    {
-        id: 'yuzu-matcha-fizz',
-        name: 'Yuzu Matcha Fizz',
-        categoryName: 'Refresh',
-        description: 'Matcha pha yuzu Nhật và soda cho ngày oi bức.',
-        price: 65000,
-        tags: ['Yuzu', 'Có gas'],
-        imageUrl: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=600'
-    }
-];
+let allProducts   = [];
+let allCategories = [];
+let filteredProducts = [];
+let activeCategory   = null;
 
+// ========== INIT ==========
 function initMenuPage() {
-    renderFeaturedProducts();
-    updateCartBadgeSafe();
+    loadMenuData();
 }
 
 if (document.readyState === 'loading') {
@@ -70,138 +19,195 @@ if (document.readyState === 'loading') {
     initMenuPage();
 }
 
-function renderFeaturedProducts() {
+// ========== LOAD DATA ==========
+async function loadMenuData() {
+    showMenuSkeleton();
+    try {
+        // Mỗi page tự gọi endpoint của mình
+        const [catRes, prodRes] = await Promise.all([
+            window.fetchWithoutAuth('/categories'),
+            window.fetchWithoutAuth('/products'),
+        ]);
+
+        allCategories = (catRes?.data) ? catRes.data : [];
+        allProducts   = (prodRes?.data) ? prodRes.data : [];
+        allProducts   = allProducts.filter(p => p.isActive !== false);
+        filteredProducts = [...allProducts];
+
+        renderCategoryTabs();
+        renderProducts(filteredProducts);
+    } catch (error) {
+        console.error('[MenuPage] loadMenuData:', error);
+        showMenuError();
+    }
+}
+
+// ========== CATEGORY TABS ==========
+function renderCategoryTabs() {
+    const container = document.getElementById('categoryTabs');
+    if (!container) return;
+
+    const allTab = `<button class="category-tab active" id="cat-tab-all" onclick="filterByCategory(null)">Tất cả</button>`;
+    const tabs   = allCategories.map(cat =>
+        `<button class="category-tab" id="cat-tab-${cat.id}" onclick="filterByCategory(${cat.id})">${escapeHtml(cat.name)}</button>`
+    ).join('');
+
+    container.innerHTML = allTab + tabs;
+}
+
+// ========== FILTER ==========
+function filterByCategory(categoryId) {
+    activeCategory = categoryId;
+    document.querySelectorAll('.category-tab').forEach(b => b.classList.remove('active'));
+    const tab = document.getElementById(categoryId ? `cat-tab-${categoryId}` : 'cat-tab-all');
+    if (tab) tab.classList.add('active');
+
+    filteredProducts = categoryId
+        ? allProducts.filter(p => p.categoryId === categoryId)
+        : [...allProducts];
+
+    renderProducts(filteredProducts);
+}
+
+// ========== SEARCH ==========
+function searchProducts(keyword) {
+    const q = keyword.toLowerCase().trim();
+    const base = activeCategory
+        ? allProducts.filter(p => p.categoryId === activeCategory)
+        : [...allProducts];
+
+    filteredProducts = q
+        ? base.filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q))
+        : base;
+
+    renderProducts(filteredProducts);
+}
+
+// ========== RENDER PRODUCTS ==========
+function renderProducts(products) {
     const container = document.getElementById('menuShowcase');
     if (!container) return;
 
-    container.innerHTML = FEATURED_PRODUCTS.map(product => `
-        <article class="product-card" onclick="viewProductDetail('${product.id}')">
+    if (!products || products.length === 0) {
+        container.innerHTML = `
+            <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:#9ca3af;">
+                <div style="font-size:3rem;margin-bottom:12px;">🔍</div>
+                <p style="font-weight:600;">Không tìm thấy sản phẩm</p>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = products.map(product => {
+        const minPrice     = getMenuMinPrice(product);
+        const categoryName = getCategoryName(product.categoryId);
+        return `
+        <article class="product-card" onclick="menuViewDetail(${product.id})">
             <div class="product-figure">
-                <img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" loading="lazy" />
+                ${product.imageUrl
+                    ? `<img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" loading="lazy" />`
+                    : `<div class="product-figure-placeholder">☕</div>`
+                }
             </div>
             <div class="product-body">
-                <div class="product-category">${escapeHtml(product.categoryName)}</div>
+                <div class="product-category">${escapeHtml(categoryName)}</div>
                 <div class="product-name">${escapeHtml(product.name)}</div>
-                <p class="product-description">${escapeHtml(product.description)}</p>
-                <div class="product-tags">
-                    ${(product.tags || []).map(tag => `<span class="product-tag">${escapeHtml(tag)}</span>`).join('')}
-                </div>
+                <p class="product-description">${escapeHtml(product.description || '')}</p>
                 <div class="product-footer">
-                    <div class="product-price">${formatCurrency(product.price)}</div>
+                    <div class="product-price">${minPrice > 0 ? 'Từ ' + formatCurrency(minPrice) : 'Liên hệ'}</div>
                     <div class="product-actions" onclick="event.stopPropagation()">
-                        <button class="btn-outline" onclick="viewProductDetail('${product.id}')">Chi tiết</button>
-                        <button class="btn-solid" onclick="addSampleToCart('${product.id}')">+ Thêm</button>
+                        <button class="btn-outline" onclick="menuViewDetail(${product.id})">Chi tiết</button>
+                        <button class="btn-solid"   onclick="menuQuickAdd(${product.id})">+ Thêm</button>
                     </div>
                 </div>
             </div>
-        </article>
-    `).join('');
+        </article>`;
+    }).join('');
 }
 
-function viewProductDetail(productId) {
-    const product = FEATURED_PRODUCTS.find(item => item.id === productId);
+// ========== VIEW DETAIL ==========
+function menuViewDetail(productId) {
+    const product = allProducts.find(p => p.id === productId);
     if (!product) return;
-
-    localStorage.setItem('selectedProductId', product.id);
+    localStorage.setItem('selectedProductId', String(productId));
     localStorage.setItem('selectedProductData', JSON.stringify(product));
-
-    if (typeof window.navigateTo === 'function') {
-        window.navigateTo('productDetail');
-    } else {
-        window.location.href = '../ProductDetail/ProductDetail.html';
-    }
+    if (typeof window.navigateTo === 'function') window.navigateTo('productDetail');
 }
 
-function addSampleToCart(productId) {
-    const product = FEATURED_PRODUCTS.find(item => item.id === productId);
+// ========== QUICK ADD ==========
+function menuQuickAdd(productId) {
+    const product = allProducts.find(p => p.id === productId);
     if (!product) return;
 
-    try {
-        const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-        const existingItem = cart.find(item => item.id === product.id && item.size === 'M');
+    if (!product.sizes || product.sizes.length === 0) {
+        window.showNotification?.('Sản phẩm chưa có kích cỡ!', 'error');
+        return;
+    }
+    // Size có giá thấp nhất làm mặc định
+    const defaultSize = product.sizes.reduce(
+        (min, s) => s.price < min.price ? s : min,
+        product.sizes[0]
+    );
 
-        if (existingItem) {
-            existingItem.quantity += 1;
-        } else {
-            cart.push({
-                id: product.id,
-                productName: product.name,
-                price: product.price,
-                size: 'M',
-                quantity: 1,
-                productImage: product.emoji || '☕'
-            });
-        }
-
-        localStorage.setItem('cart', JSON.stringify(cart));
-        updateCartBadgeSafe();
-        showToast('Đã thêm vào giỏ hàng!');
-    } catch (error) {
-        console.error('Error adding sample to cart:', error);
-        showToast('Không thể thêm vào giỏ hàng', 'error');
+    if (typeof window.addToCart === 'function') {
+        window.addToCart(product, defaultSize, 1);
     }
 }
 
-function updateCartBadgeSafe() {
-    if (typeof window.updateCartBadge === 'function') {
-        window.updateCartBadge();
-    } else {
-        try {
-            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-            const badge = document.getElementById('cartBadge');
-            if (badge) {
-                const total = cart.reduce((sum, item) => sum + item.quantity, 0);
-                badge.textContent = total;
-            }
-        } catch (error) {
-            console.error('Error updating badge:', error);
-        }
-    }
+// ========== SKELETON & ERROR ==========
+function showMenuSkeleton() {
+    const c = document.getElementById('menuShowcase');
+    if (!c) return;
+    c.innerHTML = Array(6).fill(0).map(() => `
+        <div class="product-card" style="opacity:.5;pointer-events:none;">
+            <div style="width:100%;aspect-ratio:4/3;background:#e5e7eb;border-radius:12px 12px 0 0;"></div>
+            <div style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+                <div style="width:50%;height:12px;background:#e5e7eb;border-radius:6px;"></div>
+                <div style="width:80%;height:16px;background:#e5e7eb;border-radius:6px;"></div>
+            </div>
+        </div>`).join('');
 }
 
-function showToast(message, type = 'success') {
-    const colors = {
-        success: 'linear-gradient(135deg, #B6DA9F, #9FC885)',
-        error: 'linear-gradient(135deg, #f56565, #e53e3e)'
-    };
-    const toast = document.createElement('div');
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${colors[type] || colors.success};
-        color: ${type === 'error' ? '#fff' : '#1f2a24'};
-        padding: 14px 20px;
-        border-radius: 12px;
-        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
-        font-weight: 600;
-        z-index: 4000;
-    `;
-    toast.textContent = message;
-    document.body.appendChild(toast);
+function showMenuError() {
+    const c = document.getElementById('menuShowcase');
+    if (!c) return;
+    c.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:#9ca3af;">
+            <div style="font-size:3rem;margin-bottom:12px;">⚠️</div>
+            <p style="font-weight:600;color:#374151;">Không thể tải thực đơn</p>
+            <button onclick="loadMenuData()" style="margin-top:16px;padding:10px 24px;background:#3d2b1f;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Thử lại</button>
+        </div>`;
+}
 
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.3s ease';
-        setTimeout(() => toast.remove(), 300);
-    }, 2000);
+// ========== HELPERS ==========
+function getMenuMinPrice(product) {
+    if (!product.sizes || product.sizes.length === 0) return 0;
+    return Math.min(...product.sizes.map(s => s.price || 0));
+}
+
+function getCategoryName(categoryId) {
+    const cat = allCategories.find(c => c.id === categoryId);
+    return cat ? cat.name : 'Khác';
 }
 
 function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    if (!text) return '';
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
 }
 
 function formatCurrency(amount) {
     return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        style: 'currency', currency: 'VND',
+        minimumFractionDigits: 0, maximumFractionDigits: 0
     }).format(amount);
 }
 
-window.viewProductDetail = viewProductDetail;
-window.addSampleToCart = addSampleToCart;
+// ========== EXPOSE ==========
+window.menuViewDetail   = menuViewDetail;
+window.menuQuickAdd     = menuQuickAdd;
+window.filterByCategory = filterByCategory;
+window.searchProducts   = searchProducts;
+window.loadMenuData     = loadMenuData;
