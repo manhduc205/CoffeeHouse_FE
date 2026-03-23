@@ -10,7 +10,12 @@
         <div class="menu-topbar__right">
             <div class="menu-search-box">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="search" id="menuSearch" placeholder="Tìm tên món...">
+                <input
+                    type="search"
+                    id="menuSearch"
+                    placeholder="Tìm tên món..."
+                    oninput="searchProducts(this.value)"
+                >
             </div>
             <button class="btn btn-primary" data-route="cart" style="gap:6px;">
                 <i class="fa-solid fa-bag-shopping"></i>
@@ -19,14 +24,10 @@
         </div>
     </div>
 
-    <!-- ===== CATEGORY FILTERS ===== -->
-    <div class="menu-filters" id="menuFilters">
-        <button class="mf-pill active" data-filter="all">Tất cả</button>
-        <button class="mf-pill" data-filter="matcha">🍵 Matcha</button>
-        <button class="mf-pill" data-filter="coffee">☕ Cà phê</button>
-        <button class="mf-pill" data-filter="cold-brew">🧊 Cold Brew</button>
-        <button class="mf-pill" data-filter="milk-tea">🧋 Trà sữa</button>
-        <button class="mf-pill" data-filter="cake">🥐 Bánh</button>
+    <!-- ===== CATEGORY TABS (dynamic từ API) ===== -->
+    <div class="menu-filters" id="categoryTabs">
+        <!-- Render bởi JS từ API /categories -->
+        <button class="category-tab active" onclick="filterByCategory(null)" id="cat-tab-all">Tất cả</button>
     </div>
 
     <!-- ===== PRODUCT GRID ===== -->
