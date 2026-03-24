@@ -41,7 +41,7 @@
                                     <th>Giá Trị</th>
                                     <th>Đơn Tối Thiểu</th>
                                     <th>Số Lượng / Đã Dùng</th>
-                                    <th>Hạn Dùng</th>
+                                    <th>Thời Gian Áp Dụng</th>
                                     <th>Trạng Thái</th>
                                     <th>Thao tác</th>
                                 </tr>
@@ -93,12 +93,27 @@
                             <option value="FIXED">Cố định (VNĐ)</option>
                             <option value="PERCENTAGE">Phần trăm (%)</option>
                         </select>
+                        <small style="color: #718096; font-size: 12px; margin-top: 4px; display: block;">
+                            💡 Chọn loại giảm trước khi nhập giá trị
+                        </small>
                     </div>
 
                     <!-- Giá Trị Giảm -->
                     <div class="form-group">
                         <label><span class="label-icon">💰</span> Giá Trị Giảm *</label>
                         <input type="number" id="discountValue" name="discountValue" required min="0" step="0.01" placeholder="Nhập giá trị giảm">
+                        <small style="color: #718096; font-size: 12px; margin-top: 4px; display: block;" id="discountValueHint">
+                            📌 Nhập số tiền (VNĐ) hoặc phần trăm (0-100%)
+                        </small>
+                    </div>
+
+                    <!-- Mức giảm tối đa -->
+                    <div class="form-group">
+                        <label><span class="label-icon">🧾</span> Giảm Tối Đa (VNĐ)</label>
+                        <input type="number" id="maxDiscountValue" name="maxDiscountValue" min="0" step="1000" placeholder="Bắt buộc cho voucher phần trăm" disabled>
+                        <small style="color: #718096; font-size: 12px; margin-top: 4px; display: block;">
+                            ⚡ Chỉ áp dụng cho voucher phần trăm
+                        </small>
                     </div>
 
                     <!-- Đơn Tối Thiểu -->
@@ -113,10 +128,16 @@
                         <input type="number" id="quantity" name="quantity" required min="1" placeholder="Nhập số lượng voucher">
                     </div>
 
-                    <!-- Hạn Dùng -->
+                    <!-- Ngày Bắt Đầu -->
                     <div class="form-group">
-                        <label><span class="label-icon">📅</span> Hạn Dùng *</label>
-                        <input type="datetime-local" id="expiryDate" name="expiryDate" required>
+                        <label><span class="label-icon">📅</span> Ngày Bắt Đầu *</label>
+                        <input type="datetime-local" id="startDate" name="startDate" required>
+                    </div>
+
+                    <!-- Ngày Kết Thúc -->
+                    <div class="form-group">
+                        <label><span class="label-icon">⏳</span> Ngày Kết Thúc *</label>
+                        <input type="datetime-local" id="endDate" name="endDate" required>
                     </div>
 
                     <!-- Trạng Thái -->

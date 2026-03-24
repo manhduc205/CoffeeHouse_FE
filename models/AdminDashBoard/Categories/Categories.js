@@ -4,7 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api'; // Spring Boot API endpoint
+const API_BASE_URL = 'http://localhost:8080'; // Spring Boot API endpoint
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
 
 // ========== STATE ==========
