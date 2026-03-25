@@ -1,8 +1,10 @@
 package com.example.COFFEEHOUSE.Controller;
 
 import com.example.COFFEEHOUSE.DTO.Request.CartItemReq;
+import com.example.COFFEEHOUSE.DTO.Request.CartItemUpdateQuantityReq;
 import com.example.COFFEEHOUSE.DTO.ResponseData;
 import com.example.COFFEEHOUSE.Service.CartItemService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +17,7 @@ public class CartItemController {
     private final CartItemService cartItemService;
 
     @PostMapping
-    public ResponseEntity<ResponseData> addToCart(@RequestBody CartItemReq request) {
+    public ResponseEntity<ResponseData> addToCart(@Valid @RequestBody CartItemReq request) {
         cartItemService.addToCart(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ResponseData.builder()
@@ -25,7 +27,7 @@ public class CartItemController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ResponseData> updateCartItem(@PathVariable Long id, @RequestBody CartItemReq request) {
+    public ResponseEntity<ResponseData> updateCartItem(@PathVariable Long id,@Valid @RequestBody CartItemUpdateQuantityReq request) {
         cartItemService.updateCartItem(id, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .success(true)
@@ -42,9 +44,9 @@ public class CartItemController {
                 .build());
     }
 
-    @DeleteMapping("/user/{userId}")
-    public ResponseEntity<ResponseData> clearCart(@PathVariable Long userId) {
-        cartItemService.clearCart(userId);
+    @DeleteMapping("/clearCart")
+    public ResponseEntity<ResponseData> clearCart() {
+        cartItemService.clearCart();
         return ResponseEntity.ok(ResponseData.builder()
                 .success(true)
                 .message("Cart cleared successfully")
@@ -68,5 +70,7 @@ public class CartItemController {
                 .data(cartItemService.getCart())
                 .build());
     }
+
+
 }
 

@@ -4,7 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080'; // Spring Boot API endpoint
+const API_BASE_URL = 'http://localhost:8080';
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
 
 // ========== STATE ==========
@@ -53,13 +53,15 @@ async function fetchAndRenderCategories(keyword = '') {
     try {
         let url = CATEGORIES_ENDPOINT;
         if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
+            url = `${CATEGORIES_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
         }
 
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        allCategories = await response.json();
+        const data = await response.json();
+        // Handle both direct array and wrapped response (ResponseData.data)
+        allCategories = Array.isArray(data) ? data : (data.data || data.content || []);
         renderTable(allCategories);
         updateTotalCount(allCategories.length);
     } catch (error) {
@@ -71,7 +73,6 @@ async function fetchAndRenderCategories(keyword = '') {
 
 function renderTable(categories) {
     const tbody = document.getElementById('categoriesTableBody');
-    const emptyState = document.getElementById('emptyState');
 
     if (!categories || categories.length === 0) {
         tbody.innerHTML = `
@@ -87,19 +88,10 @@ function renderTable(categories) {
     tbody.innerHTML = categories.map((category, index) => `
         <tr>
             <td>${index + 1}</td>
+            <td><strong>${escapeHtml(category.name || '-')}</strong></td>
+            <td>${escapeHtml(category.description || '-')}</td>
             <td>
-                <div class="category-name">
-                    <span class="category-icon">🏷️</span>
-                    <strong>${escapeHtml(category.name)}</strong>
-                </div>
-            </td>
-            <td>
-                <div class="category-description">
-                    ${escapeHtml(category.description || '-')}
-                </div>
-            </td>
-            <td>
-                <button class="btn-edit" onclick="openCategoryModal('edit', ${escapeHtml(JSON.stringify(category))})" title="Sửa">
+                <button class="btn-edit" onclick="openCategoryModal('edit', ${escapeJson(category)})" title="Sửa">
                     ✏️ Sửa
                 </button>
                 <button class="btn-delete" onclick="handleDeleteCategory(${category.id})" title="Xóa">
@@ -140,7 +132,7 @@ function openCategoryModal(mode, category = null) {
         document.getElementById('categoryId').value = '';
         currentCategoryId = null;
     } else if (mode === 'edit' && category) {
-        modalTitle.textContent = 'Sửa danh mục';
+        modalTitle.textContent = 'Sửa thông tin danh mục';
         document.getElementById('categoryId').value = category.id || '';
         document.getElementById('categoryName').value = category.name || '';
         document.getElementById('categoryDescription').value = category.description || '';
@@ -161,17 +153,18 @@ async function handleFormSubmit(e) {
     e.preventDefault();
 
     const categoryId = document.getElementById('categoryId').value;
-    const categoryName = document.getElementById('categoryName').value.trim();
-    const categoryDescription = document.getElementById('categoryDescription').value.trim();
+    const name = document.getElementById('categoryName').value.trim();
+    const description = document.getElementById('categoryDescription').value.trim();
 
-    if (!categoryName) {
+    // Validation
+    if (!name) {
         alert('Tên danh mục không được để trống!');
         return;
     }
 
     const payload = {
-        name: categoryName,
-        description: categoryDescription
+        name: name,
+        description: description
     };
 
     try {
@@ -191,16 +184,18 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
-        const result = await response.json();
         alert(currentMode === 'add' ? 'Thêm danh mục thành công!' : 'Cập nhật danh mục thành công!');
 
         closeCategoryModal();
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
     }
 }
 
@@ -215,13 +210,16 @@ async function handleDeleteCategory(categoryId) {
             method: 'DELETE'
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
         alert('Xóa danh mục thành công!');
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error deleting category:', error);
-        alert('Có lỗi xảy ra khi xóa danh mục!');
+        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
     }
 }
 
@@ -233,9 +231,37 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    // Placeholder for Excel export functionality
-    // Build a CSV or use a library like SheetJS to export data
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (allCategories.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    // Prepare CSV data
+    const headers = ['STT', 'Tên danh mục', 'Mô tả'];
+    const rows = allCategories.map((cat, idx) => [
+        idx + 1,
+        cat.name || '-',
+        cat.description || '-'
+    ]);
+
+    // Create CSV
+    let csv = headers.join(',') + '\n';
+    rows.forEach(row => {
+        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+    });
+
+    // Download CSV
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `categories_${new Date().getTime()}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    alert('Xuất Excel thành công!');
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -250,4 +276,12 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function escapeJson(obj) {
+    try {
+        return JSON.stringify(obj).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    } catch {
+        return '{}';
+    }
 }

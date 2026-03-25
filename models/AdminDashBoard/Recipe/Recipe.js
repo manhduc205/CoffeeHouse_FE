@@ -1,299 +1,352 @@
 /**
- * Recipe.js - Frontend Logic for Recipe Management
- * Handles CRUD operations, modal management, search, and API integration
+ * Recipe.js - Refactored Frontend Logic for Recipe Management
  */
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = 'http://localhost:8080';
 const RECIPES_ENDPOINT = `${API_BASE_URL}/recipes`;
 const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
 const INGREDIENTS_ENDPOINT = `${API_BASE_URL}/ingredients`;
 
 let currentMode = 'add';
-let currentRecipeId = null;
 let allRecipes = [];
-let products = [];
-let ingredients = [];
-let currentIngredients = [];
+let allProducts = [];
+let allIngredients = [];
 
-document.addEventListener('DOMContentLoaded', () => {
-    initializeEventListeners();
-    loadProducts();
-    loadIngredients();
+document.addEventListener('DOMContentLoaded', async () => {
+    initEvents();
+    await Promise.all([loadProducts(), loadIngredients()]);
     fetchAndRenderRecipes();
 });
 
-function initializeEventListeners() {
-    document.getElementById('btnAddRecipe')?.addEventListener('click', () => openRecipeModal('add'));
-    document.getElementById('btnCloseModal')?.addEventListener('click', closeRecipeModal);
-    document.getElementById('btnCancelModal')?.addEventListener('click', closeRecipeModal);
-    document.getElementById('recipeForm')?.addEventListener('submit', handleFormSubmit);
-    document.getElementById('btnSearch')?.addEventListener('click', handleSearch);
-    document.getElementById('searchInput')?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') handleSearch();
-    });
-    document.getElementById('btnExportExcel')?.addEventListener('click', handleExportExcel);
-    document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
-    document.getElementById('recipeModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'recipeModal') closeRecipeModal();
-    });
-    document.getElementById('btnAddIngredient')?.addEventListener('click', addIngredientRow);
+function initEvents() {
+    document.getElementById('recipeForm').addEventListener('submit', handleFormSubmit);
+    document.getElementById('btnCancelForm').addEventListener('click', resetForm);
+    document.getElementById('btnSearch').addEventListener('click', handleSearch);
+    document.getElementById('searchInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSearch(); });
+    document.getElementById('btnExportExcel').addEventListener('click', handleExportExcel);
+    document.getElementById('btnAddIngredientRow').addEventListener('click', () => addIngredientRow());
+    
+    const productSelect = document.getElementById('productId');
+    if (productSelect) {
+        productSelect.addEventListener('change', clearProductError);
+    }
 }
 
+// ========== DATA LOADING ==========
 async function loadProducts() {
     try {
-        const response = await fetch(PRODUCTS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        products = await response.json();
-        populateProductSelect();
-    } catch (error) {
-        console.error('Error loading products:', error);
-    }
+        const res = await fetch(PRODUCTS_ENDPOINT);
+        const data = await res.json();
+        allProducts = Array.isArray(data) ? data : (data.data || []);
+        populateSelect('productId', allProducts, '-- Chọn sản phẩm --');
+    } catch (e) { console.error('Error loading products', e); }
 }
 
 async function loadIngredients() {
     try {
-        const response = await fetch(INGREDIENTS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        ingredients = await response.json();
-    } catch (error) {
-        console.error('Error loading ingredients:', error);
-    }
+        const res = await fetch(INGREDIENTS_ENDPOINT);
+        const data = await res.json();
+        allIngredients = Array.isArray(data) ? data : (data.data || []);
+    } catch (e) { console.error('Error loading ingredients', e); }
 }
 
-function populateProductSelect() {
-    const select = document.getElementById('productId');
-    if (select) {
-        select.innerHTML = '<option value="">-- Chọn sản phẩm --</option>' +
-            products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-    }
-}
-
-function addIngredientRow() {
-    const list = document.getElementById('ingredientsList');
-    const row = document.createElement('div');
-    row.className = 'ingredient-item';
-    row.innerHTML = `
-        <select class="ingredient-select" required>
-            <option value="">-- Chọn nguyên liệu --</option>
-            ${ingredients.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('')}
-        </select>
-        <input type="number" class="ingredient-quantity" placeholder="Số lượng" min="0" step="0.01" required>
-        <button type="button" class="btn-remove-ingredient">🗑️ Xóa</button>
-    `;
-    row.querySelector('.btn-remove-ingredient').addEventListener('click', (e) => {
-        e.preventDefault();
-        row.remove();
+function populateSelect(selectId, items, defaultText) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    select.innerHTML = `<option value="">${defaultText}</option>`;
+    items.forEach(i => {
+        select.innerHTML += `<option value="${i.id}">${escapeHtml(i.name || i.id)}</option>`;
     });
-    list.insertBefore(row, document.getElementById('btnAddIngredient'));
 }
 
-async function fetchAndRenderRecipes(keyword = '') {
+// ========== RECIPES TABLE ==========
+async function fetchAndRenderRecipes(productId = '') {
     try {
-        let url = RECIPES_ENDPOINT;
-        if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
-        }
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        allRecipes = await response.json();
+        const url = productId ? `${RECIPES_ENDPOINT}/product/${encodeURIComponent(productId)}` : RECIPES_ENDPOINT;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        allRecipes = Array.isArray(data) ? data : (data.data || []);
         renderTable(allRecipes);
-        updateTotalCount(allRecipes.length);
-    } catch (error) {
-        console.error('Error fetching recipes:', error);
-        showTableEmpty();
-        updateTotalCount(0);
+    } catch (e) {
+        document.getElementById('recipesTableBody').innerHTML = `<tr id="emptyState"><td colspan="4" class="empty-state">Lỗi kết nối hoặc không có dữ liệu.</td></tr>`;
+        document.getElementById('totalRecipes').textContent = 0;
     }
 }
 
-function renderTable(recipes) {
+function renderTable(flatRecipes) {
     const tbody = document.getElementById('recipesTableBody');
-    if (!recipes || recipes.length === 0) {
-        tbody.innerHTML = `
-            <tr id="emptyState">
-                <td colspan="7" style="padding: 40px; text-align: center; color: #999;">
-                    📭 Không có công thức nào!
-                </td>
-            </tr>
-        `;
+    if (!flatRecipes.length) {
+        tbody.innerHTML = `<tr id="emptyState"><td colspan="4" class="empty-state"><div class="empty-content"><span class="empty-icon">📭</span><p>Không có công thức nào!</p></div></td></tr>`;
+        document.getElementById('totalRecipes').textContent = 0;
         return;
     }
 
-    tbody.innerHTML = recipes.map((recipe, index) => {
-        const product = products.find(p => p.id === recipe.productId);
-        const status = recipe.status === 'active' ? 'Hoạt động' : 'Không hoạt động';
-        const statusClass = recipe.status === 'active' ? 'status-active' : 'status-inactive';
-        return `
+    // Group logic
+    const groups = {};
+    flatRecipes.forEach(r => {
+        if (!groups[r.productId]) groups[r.productId] = [];
+        groups[r.productId].push(r);
+    });
+
+    const entries = Object.entries(groups);
+    document.getElementById('totalRecipes').textContent = entries.length;
+
+    let html = '';
+    entries.forEach(([prodId, list], idx) => {
+        const product = allProducts.find(p => p.id === parseInt(prodId));
+        
+        const ingredientsRows = list.map(r => {
+            const ing = allIngredients.find(i => i.id === r.ingredientId);
+            return `<div class="ingredient-row">
+                      <span class="name">${escapeHtml(ing?.name || r.ingredientId)}</span>
+                      <span class="quantity">${formatNumber(r.baseAmount)} ${ing?.unit || ''}</span>
+                    </div>`;
+        }).join('');
+        
+        const ingredientsHtml = `<div class="ingredient-list">${ingredientsRows}</div>`;
+
+        html += `
             <tr>
-                <td>${index + 1}</td>
-                <td><strong>${escapeHtml(recipe.name)}</strong></td>
-                <td>${escapeHtml(product?.name || '-')}</td>
-                <td>${recipe.ingredients?.length || 0}</td>
-                <td><span class="status-badge ${statusClass}">${status}</span></td>
-                <td>${formatDate(recipe.createdAt)}</td>
-                <td>
-                    <button class="btn-edit" onclick="openRecipeModal('edit', ${escapeHtml(JSON.stringify(recipe))})" title="Sửa">✏️ Sửa</button>
-                    <button class="btn-delete" onclick="handleDeleteRecipe(${recipe.id})" title="Xóa">🗑️ Xóa</button>
+                <td class="text-center">${idx + 1}</td>
+                <td><strong>${escapeHtml(product?.name || prodId)}</strong></td>
+                <td>${ingredientsHtml}</td>
+                <td class="text-center">
+                    <button class="btn-edit-row" onclick="editRecipeGroup(${prodId})">Sửa</button>
+                    <button class="btn-delete-row" onclick="deleteRecipeGroup(${prodId})">Xóa</button>
                 </td>
             </tr>
         `;
-    }).join('');
+    });
+
+    tbody.innerHTML = html;
 }
 
-function showTableEmpty() {
-    document.getElementById('recipesTableBody').innerHTML = `
-        <tr id="emptyState">
-            <td colspan="7" style="padding: 40px; text-align: center; color: #999;">
-                📭 Không có công thức nào!
-            </td>
-        </tr>
-    `;
-}
-
-function updateTotalCount(count) {
-    document.getElementById('totalRecipes').textContent = count;
-}
-
-function openRecipeModal(mode, recipe = null) {
-    currentMode = mode;
-    const modal = document.getElementById('recipeModal');
-    const modalTitle = document.getElementById('modalTitle');
-    const form = document.getElementById('recipeForm');
-
-    form.reset();
-    currentIngredients = [];
-    document.getElementById('ingredientsList').innerHTML = '<button type="button" id="btnAddIngredient" class="btn-add-ingredient">+ Thêm nguyên liệu</button>';
-    document.getElementById('btnAddIngredient').addEventListener('click', addIngredientRow);
-
-    if (mode === 'add') {
-        modalTitle.textContent = 'Thêm công thức mới';
-        document.getElementById('recipeId').value = '';
-        currentRecipeId = null;
-    } else if (mode === 'edit' && recipe) {
-        modalTitle.textContent = 'Sửa công thức';
-        document.getElementById('recipeId').value = recipe.id || '';
-        document.getElementById('recipeName').value = recipe.name || '';
-        document.getElementById('productId').value = recipe.productId || '';
-        document.getElementById('recipeNotes').value = recipe.notes || '';
-        document.getElementById('recipeStatus').value = recipe.status || 'active';
-        currentRecipeId = recipe.id;
-
-        if (recipe.ingredients && recipe.ingredients.length > 0) {
-            recipe.ingredients.forEach(ing => {
-                addIngredientRow();
-                const rows = document.querySelectorAll('.ingredient-item');
-                const lastRow = rows[rows.length - 1];
-                lastRow.querySelector('.ingredient-select').value = ing.ingredientId;
-                lastRow.querySelector('.ingredient-quantity').value = ing.quantity;
-            });
-        }
-    }
-
-    modal.classList.add('active');
-}
-
-function closeRecipeModal() {
-    document.getElementById('recipeModal').classList.remove('active');
+// ========== FORM & EDIT LOGIC ==========
+function resetForm() {
+    currentMode = 'add';
+    document.getElementById('formTitle').textContent = 'Tạo Công Thức Mới';
     document.getElementById('recipeForm').reset();
+    document.getElementById('productId').disabled = false;
+    document.getElementById('ingredientsList').innerHTML = '';
+    clearProductError();
+    // default 1 empty row
+    addIngredientRow();
 }
 
+function clearProductError() {
+    const errorEl = document.getElementById('productError');
+    if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.textContent = '';
+    }
+    const productSelect = document.getElementById('productId');
+    if (productSelect) {
+        productSelect.style.borderColor = '';
+    }
+}
+
+function editRecipeGroup(productId) {
+    resetForm();
+    currentMode = 'edit';
+    document.getElementById('formTitle').textContent = 'Cập Nhật Công Thức';
+    document.getElementById('productId').value = productId;
+    document.getElementById('productId').disabled = true; // Lock product
+
+    const group = allRecipes.filter(r => r.productId === parseInt(productId));
+    document.getElementById('ingredientsList').innerHTML = ''; // clear default row
+    
+    group.forEach(r => {
+        const row = addIngredientRow(r.ingredientId, r.baseAmount);
+        row.dataset.recipeId = r.id; // Store ID for PUT reference if needed
+    });
+}
+
+// ========== DYNAMIC INGREDIENT ROWS ==========
+function addIngredientRow(ingredientId = '', amount = '') {
+    const list = document.getElementById('ingredientsList');
+    const rowId = `ing_row_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    const div = document.createElement('div');
+    div.className = 'ingredient-item';
+    div.id = rowId;
+
+    let options = `<option value="">-- Chọn nguyên liệu --</option>`;
+    allIngredients.forEach(i => {
+        options += `<option value="${i.id}">${escapeHtml(i.name)} (${i.unit || 'đv'})</option>`;
+    });
+
+    div.innerHTML = `
+        <select class="form-control ing-select" required>
+            ${options}
+        </select>
+        <input type="number" class="form-control ing-amount" placeholder="Số lượng" min="0" step="0.01" value="${amount}" required>
+        <button type="button" class="btn-remove" onclick="removeIngredientRow('${rowId}')">✕</button>
+    `;
+
+    list.appendChild(div);
+    if (ingredientId) {
+        div.querySelector('.ing-select').value = ingredientId;
+    }
+    
+    // Controlled: Prevent duplicate selection automatically
+    const select = div.querySelector('.ing-select');
+    select.addEventListener('change', checkDuplicates);
+
+    return div;
+}
+
+function removeIngredientRow(rowId) {
+    document.getElementById(rowId)?.remove();
+    checkDuplicates();
+}
+
+function checkDuplicates() {
+    const selects = Array.from(document.querySelectorAll('.ing-select'));
+    const vals = selects.map(s => s.value).filter(v => v);
+    const hasDuplicates = new Set(vals).size !== vals.length;
+    
+    if (hasDuplicates) {
+        selects.forEach(s => s.style.borderColor = 'var(--danger)');
+    } else {
+        selects.forEach(s => s.style.borderColor = 'var(--border-color)');
+    }
+    return hasDuplicates;
+}
+
+// ========== FORM SUBMIT ==========
 async function handleFormSubmit(e) {
     e.preventDefault();
 
-    const recipeId = document.getElementById('recipeId').value;
-    const recipeName = document.getElementById('recipeName').value.trim();
-    const productId = document.getElementById('productId').value;
-    const notes = document.getElementById('recipeNotes').value.trim();
-    const status = document.getElementById('recipeStatus').value;
+    const productIdElement = document.getElementById('productId');
+    const productId = parseInt(productIdElement.value);
+    
+    if (currentMode === 'add') {
+        const selectedProduct = allProducts.find(p => p.id === productId);
+        const selectedProductName = selectedProduct ? selectedProduct.name.toLowerCase().trim() : '';
 
-    if (!recipeName || !productId) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc!');
+        const existingProductIds = [...new Set(allRecipes.map(r => r.productId))];
+        const existingProductNames = existingProductIds.map(id => {
+            const p = allProducts.find(x => x.id === id);
+            return p ? p.name.toLowerCase().trim() : '';
+        });
+
+        if (existingProductNames.includes(selectedProductName)) {
+            const errorEl = document.getElementById('productError');
+            if (errorEl) {
+                errorEl.textContent = 'Sản phẩm này đã có công thức. Vui lòng cập nhật thay vì thêm mới.';
+                errorEl.style.display = 'block';
+            }
+            productIdElement.style.borderColor = 'var(--danger, red)';
+            return;
+        }
+    }
+
+    if (checkDuplicates()) {
+        alert('Có nguyên liệu bị trùng lặp. Vui lòng kiểm tra lại!');
         return;
     }
 
-    const ingredientItems = [];
-    document.querySelectorAll('.ingredient-item').forEach(row => {
-        const ingSelect = row.querySelector('.ingredient-select').value;
-        const quantity = row.querySelector('.ingredient-quantity').value;
-        if (ingSelect && quantity) {
-            ingredientItems.push({
-                ingredientId: parseInt(ingSelect),
-                quantity: parseFloat(quantity)
-            });
+    const rows = document.querySelectorAll('.ingredient-item');
+    const ingredientsList = [];
+    
+    rows.forEach(row => {
+        const iId = parseInt(row.querySelector('.ing-select').value);
+        const amnt = parseFloat(row.querySelector('.ing-amount').value);
+        if (iId && !isNaN(amnt)) {
+            ingredientsList.push({ ingredientId: iId, baseAmount: amnt });
         }
     });
 
-    const payload = {
-        name: recipeName,
-        productId: parseInt(productId),
-        notes: notes,
-        status: status,
-        ingredients: ingredientItems
+    if (!ingredientsList.length) {
+        alert('Phải có ít nhất 1 nguyên liệu!');
+        return;
+    }
+
+    const payload = { 
+        productId, 
+        ingredientsList 
     };
 
     try {
         let url = RECIPES_ENDPOINT;
         let method = 'POST';
 
-        if (currentMode === 'edit' && recipeId) {
-            url += `/${recipeId}`;
+        // The Backend uses updateRecipe(Long productId, RecipeReq request)
+        // so the path variable MUST be the productId, not a flat recipeId.
+        if (currentMode === 'edit') {
+            url = `${RECIPES_ENDPOINT}/${productId}`;
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
-            method: method,
+        const res = await fetch(url, {
+            method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        alert(currentMode === 'add' ? 'Thêm công thức thành công!' : 'Cập nhật công thức thành công!');
-        closeRecipeModal();
+        if (!res.ok) throw new Error('API Error');
+        
+        resetForm();
         fetchAndRenderRecipes();
+        alert('Thành công!');
     } catch (error) {
-        console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        alert('Lưu thất bại. Hãy kiểm tra lại backend.');
     }
 }
 
-async function handleDeleteRecipe(recipeId) {
-    if (!confirm('Bạn có chắc chắn muốn xóa công thức này không?')) return;
-
+// ========== DELETE ==========
+async function deleteRecipeGroup(productId) {
+    if (!confirm('Xóa toàn bộ công thức của sản phẩm này?')) return;
     try {
-        const response = await fetch(`${RECIPES_ENDPOINT}/${recipeId}`, {
-            method: 'DELETE'
-        });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        alert('Xóa công thức thành công!');
+        await deleteGroupSilently(productId);
         fetchAndRenderRecipes();
-    } catch (error) {
-        console.error('Error deleting recipe:', error);
-        alert('Có lỗi xảy ra khi xóa công thức!');
+        alert('Đã xóa!');
+    } catch (e) {
+        alert('Lỗi xóa!');
     }
 }
 
+async function deleteGroupSilently(productId) {
+    const group = allRecipes.filter(r => r.productId === parseInt(productId));
+    for (const r of group) {
+        await fetch(`${RECIPES_ENDPOINT}/${r.id}`, { method: 'DELETE' });
+    }
+}
+
+// ========== SEARCH & EXPORT ==========
 function handleSearch() {
-    const keyword = document.getElementById('searchInput').value.trim();
-    fetchAndRenderRecipes(keyword);
+    const kw = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = allRecipes.filter(r => {
+        const prod = allProducts.find(p => p.id === r.productId);
+        return (prod?.name || '').toLowerCase().includes(kw);
+    });
+    renderTable(filtered);
 }
 
 function handleExportExcel() {
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
-}
+    if (!allRecipes.length) return alert('Không có dữ liệu');
+    const headers = ['Mã sản phẩm', 'Tên sản phẩm', 'Mã nguyên liệu', 'Tên nguyên liệu', 'Số lượng'];
+    let csv = headers.join(',') + '\n';
+    
+    allRecipes.forEach(r => {
+        const p = allProducts.find(x => x.id === r.productId);
+        const i = allIngredients.find(x => x.id === r.ingredientId);
+        csv += `"${r.productId}","${p?.name || ''}","${r.ingredientId}","${i?.name || ''}","${r.baseAmount}"\n`;
+    });
 
-function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('collapsed');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cong-thuc-${Date.now()}.csv`;
+    link.click();
 }
 
 function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
+    if (!text) return text;
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
-
-function formatDate(dateString) {
-    if (!dateString) return '-';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN');
-}
+function formatNumber(num) { return new Intl.NumberFormat('vi-VN').format(num || 0); }

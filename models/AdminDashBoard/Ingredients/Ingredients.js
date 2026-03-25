@@ -4,11 +4,11 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = 'http://localhost:8080';
 const INGREDIENTS_ENDPOINT = `${API_BASE_URL}/ingredients`;
 
 // ========== STATE ==========
-let currentMode = 'add';
+let currentMode = 'add'; // 'add' or 'edit'
 let currentIngredientId = null;
 let allIngredients = [];
 
@@ -53,13 +53,15 @@ async function fetchAndRenderIngredients(keyword = '') {
     try {
         let url = INGREDIENTS_ENDPOINT;
         if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
+            url = `${INGREDIENTS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
         }
 
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        allIngredients = await response.json();
+        const data = await response.json();
+        // Handle both direct array and wrapped response (ResponseData.data)
+        allIngredients = Array.isArray(data) ? data : (data.data || data.content || []);
         renderTable(allIngredients);
         updateTotalCount(allIngredients.length);
     } catch (error) {
@@ -75,7 +77,7 @@ function renderTable(ingredients) {
     if (!ingredients || ingredients.length === 0) {
         tbody.innerHTML = `
             <tr id="emptyState">
-                <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+                <td colspan="5" style="padding: 40px; text-align: center; color: #999;">
                     📭 Không có nguyên liệu nào!
                 </td>
             </tr>
@@ -86,17 +88,11 @@ function renderTable(ingredients) {
     tbody.innerHTML = ingredients.map((ingredient, index) => `
         <tr>
             <td>${index + 1}</td>
-            <td>
-                <div class="ingredient-name">
-                    <span style="font-size: 18px; margin-right: 8px;">📦</span>
-                    <strong>${escapeHtml(ingredient.name || 'N/A')}</strong>
-                </div>
-            </td>
+            <td><strong>${escapeHtml(ingredient.name || '-')}</strong></td>
             <td>${escapeHtml(ingredient.unit || '-')}</td>
-            <td><strong>${formatNumber(ingredient.stockQuantity || 0)}</strong></td>
-            <td>${getStatusBadge(ingredient.isActive || false)}</td>
+            <td><strong>${formatNumber(ingredient.stockQuantity)}</strong></td>
             <td>
-                <button class="btn-edit" onclick="openIngredientModal('edit', ${escapeHtml(JSON.stringify(ingredient))})" title="Sửa">
+                <button class="btn-edit" onclick="openIngredientModal('edit', ${escapeJson(ingredient)})" title="Sửa">
                     ✏️ Sửa
                 </button>
                 <button class="btn-delete" onclick="handleDeleteIngredient(${ingredient.id})" title="Xóa">
@@ -111,7 +107,7 @@ function showTableEmpty() {
     const tbody = document.getElementById('ingredientsTableBody');
     tbody.innerHTML = `
         <tr id="emptyState">
-            <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+            <td colspan="5" style="padding: 40px; text-align: center; color: #999;">
                 📭 Không có nguyên liệu nào!
             </td>
         </tr>
@@ -129,20 +125,19 @@ function openIngredientModal(mode, ingredient = null) {
     const modalTitle = document.getElementById('modalTitle');
     const form = document.getElementById('ingredientForm');
 
+    // Reset form
     form.reset();
 
     if (mode === 'add') {
         modalTitle.textContent = 'Thêm nguyên liệu mới';
         document.getElementById('ingredientId').value = '';
-        document.getElementById('statusActive').checked = true;
         currentIngredientId = null;
     } else if (mode === 'edit' && ingredient) {
-        modalTitle.textContent = 'Sửa nguyên liệu';
+        modalTitle.textContent = 'Sửa thông tin nguyên liệu';
         document.getElementById('ingredientId').value = ingredient.id || '';
         document.getElementById('ingredientName').value = ingredient.name || '';
         document.getElementById('ingredientUnit').value = ingredient.unit || '';
-        document.getElementById('stockQuantity').value = ingredient.stockQuantity || '';
-        document.getElementById('statusActive').checked = ingredient.isActive || false;
+        document.getElementById('stockQuantity').value = ingredient.stockQuantity ?? '';
         currentIngredientId = ingredient.id;
     }
 
@@ -163,18 +158,27 @@ async function handleFormSubmit(e) {
     const name = document.getElementById('ingredientName').value.trim();
     const unit = document.getElementById('ingredientUnit').value.trim();
     const stockQuantity = parseFloat(document.getElementById('stockQuantity').value);
-    const isActive = document.getElementById('statusActive').checked;
 
-    if (!name || !unit || isNaN(stockQuantity)) {
-        alert('Vui lòng điền đầy đủ thông tin!');
+    // Validation
+    if (!name) {
+        alert('Tên nguyên liệu không được để trống!');
+        return;
+    }
+
+    if (!unit) {
+        alert('Đơn vị tính không được để trống!');
+        return;
+    }
+
+    if (isNaN(stockQuantity) || stockQuantity < 0) {
+        alert('Số lượng tồn kho phải là số không âm!');
         return;
     }
 
     const payload = {
-        name: name,
-        unit: unit,
-        stockQuantity: stockQuantity,
-        isActive: isActive
+        name,
+        unit,
+        stockQuantity
     };
 
     try {
@@ -194,14 +198,18 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
         alert(currentMode === 'add' ? 'Thêm nguyên liệu thành công!' : 'Cập nhật nguyên liệu thành công!');
+
         closeIngredientModal();
-        fetchAndRenderIngredients();
+        fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
     }
 }
 
@@ -216,13 +224,16 @@ async function handleDeleteIngredient(ingredientId) {
             method: 'DELETE'
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
         alert('Xóa nguyên liệu thành công!');
-        fetchAndRenderIngredients();
+        fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error deleting ingredient:', error);
-        alert('Có lỗi xảy ra khi xóa nguyên liệu!');
+        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
     }
 }
 
@@ -234,7 +245,38 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (allIngredients.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    // Prepare CSV data
+    const headers = ['STT', 'Tên nguyên liệu', 'Đơn vị tính', 'Tồn kho'];
+    const rows = allIngredients.map((ing, idx) => [
+        idx + 1,
+        ing.name || '-',
+        ing.unit || '-',
+        ing.stockQuantity ?? 0
+    ]);
+
+    // Create CSV
+    let csv = headers.join(',') + '\n';
+    rows.forEach(row => {
+        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+    });
+
+    // Download CSV
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `ingredients_${new Date().getTime()}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    alert('Xuất Excel thành công!');
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -243,21 +285,22 @@ function toggleSidebar() {
     sidebar.classList.toggle('collapsed');
 }
 
-// ========== BADGE HELPERS ==========
-function getStatusBadge(isActive) {
-    const statusClass = isActive ? 'status-active' : 'status-inactive';
-    const statusLabel = isActive ? 'Hoạt động' : 'Không hoạt động';
-    return `<span class="status-badge ${statusClass}">${statusLabel}</span>`;
-}
-
 // ========== UTILITY FUNCTIONS ==========
-function formatNumber(num) {
-    return new Intl.NumberFormat('vi-VN').format(num || 0);
-}
-
 function escapeHtml(text) {
     if (typeof text !== 'string') return text;
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function escapeJson(obj) {
+    try {
+        return JSON.stringify(obj).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    } catch {
+        return '{}';
+    }
+}
+
+function formatNumber(num) {
+    return new Intl.NumberFormat('vi-VN').format(num ?? 0);
 }
