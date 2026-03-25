@@ -4,7 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api'; // Spring Boot API endpoint
+const API_BASE_URL = 'http://localhost:8080'; // Spring Boot API endpoint
 const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
 
@@ -57,8 +57,11 @@ async function loadCategoriesForDropdown() {
         const response = await fetch(CATEGORIES_ENDPOINT);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        allCategories = await response.json();
+        const data = await response.json();
+        allCategories = extractListData(data);
         const categorySelect = document.getElementById('productCategory');
+
+        categorySelect.innerHTML = '<option value="">-- Chọn danh mục --</option>';
 
         allCategories.forEach(cat => {
             const option = document.createElement('option');
@@ -66,6 +69,12 @@ async function loadCategoriesForDropdown() {
             option.textContent = cat.name;
             categorySelect.appendChild(option);
         });
+
+        if (allProducts.length > 0) {
+            const keyword = document.getElementById('searchInput')?.value?.trim() || '';
+            const filteredProducts = filterProductsByKeyword(allProducts, keyword);
+            renderTable(filteredProducts);
+        }
     } catch (error) {
         console.error('Error loading categories:', error);
     }
@@ -74,17 +83,15 @@ async function loadCategoriesForDropdown() {
 // ========== FETCH & RENDER PRODUCTS ==========
 async function fetchAndRenderProducts(keyword = '') {
     try {
-        let url = PRODUCTS_ENDPOINT;
-        if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
-        }
-
-        const response = await fetch(url);
+        const response = await fetch(PRODUCTS_ENDPOINT);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        allProducts = await response.json();
-        renderTable(allProducts);
-        updateTotalCount(allProducts.length);
+        const data = await response.json();
+        allProducts = extractListData(data);
+        const filteredProducts = filterProductsByKeyword(allProducts, keyword);
+
+        renderTable(filteredProducts);
+        updateTotalCount(filteredProducts.length);
     } catch (error) {
         console.error('Error fetching products:', error);
         showTableEmpty();
@@ -107,8 +114,8 @@ function renderTable(products) {
     }
 
     tbody.innerHTML = products.map((product, index) => {
-        const categoryName = getCategoryName(product.category_id);
-        const statusBadge = product.is_active
+        const categoryName = getCategoryName(product.categoryId);
+        const statusBadge = product.isActive
             ? '<span class="badge-success">Hoạt động</span>'
             : '<span class="badge-danger">Ngừng bán</span>';
 
@@ -130,10 +137,10 @@ function renderTable(products) {
                 </td>
                 <td>${statusBadge}</td>
                 <td>
-                    <button class="btn-info" onclick="openProductDetailModal(${escapeHtml(JSON.stringify(product))})" title="Xem chi tiết">
+                    <button class="btn-info" onclick='openProductDetailModal(${escapeJson(product)})' title="Xem chi tiết">
                         👁️ Xem
                     </button>
-                    <button class="btn-edit" onclick="openProductModal('edit', ${escapeHtml(JSON.stringify(product))})" title="Sửa">
+                    <button class="btn-edit" onclick='openProductModal("edit", ${escapeJson(product)})' title="Sửa">
                         ✏️ Sửa
                     </button>
                     <button class="btn-delete" onclick="handleDeleteProduct(${product.id})" title="Xóa">
@@ -165,26 +172,28 @@ function openProductDetailModal(product) {
     const modal = document.getElementById('productDetailModal');
     document.getElementById('detailName').textContent = product.name;
     document.getElementById('detailDescription').textContent = product.description || 'Không có mô tả';
-    document.getElementById('detailImage').src = product.image || 'https://via.placeholder.com/150';
+    setImageSourceWithFallback(document.getElementById('detailImage'), product.imageUrl);
 
     // Populate size select
     const sizeSelect = document.getElementById('detailSizeSelect');
     sizeSelect.innerHTML = '';
 
-    const sizes = [
-        { name: 'M', price: product.price_M },
-        { name: 'L', price: product.price_L },
-        { name: 'XL', price: product.price_XL }
-    ];
-
+    const sizes = Array.isArray(product.sizes) ? product.sizes : [];
     sizes.forEach(size => {
-        if (size.price) {
+        if (size && size.price) {
             const option = document.createElement('option');
-            option.value = size.price;
-            option.textContent = `Size ${size.name}`;
+            option.value = size.price || 0;
+            option.textContent = `Size ${size.sizeName || 'N/A'}`;
             sizeSelect.appendChild(option);
         }
     });
+
+    if (sizeSelect.options.length === 0) {
+        const option = document.createElement('option');
+        option.value = 0;
+        option.textContent = 'Không có size';
+        sizeSelect.appendChild(option);
+    }
 
     updateDetailPrice();
     modal.classList.add('active');
@@ -213,21 +222,28 @@ function openProductModal(mode, product = null) {
         modalTitle.textContent = 'Thêm sản phẩm mới';
         document.getElementById('productId').value = '';
         document.getElementById('currentImage').style.display = 'none';
+        document.getElementById('fileName').textContent = 'Chưa chọn tệp';
         currentProductId = null;
     } else if (mode === 'edit' && product) {
+        const sizes = mapSizesToForm(product.sizes);
+
         modalTitle.textContent = 'Sửa sản phẩm';
         document.getElementById('productId').value = product.id || '';
         document.getElementById('productName').value = product.name || '';
-        document.getElementById('productCategory').value = product.category_id || '';
+        document.getElementById('productCategory').value = product.categoryId || '';
         document.getElementById('productDescription').value = product.description || '';
-        document.getElementById('priceM').value = product.price_M || '';
-        document.getElementById('priceL').value = product.price_L || '';
-        document.getElementById('priceXL').value = product.price_XL || '';
-        document.getElementById('productActive').checked = product.is_active !== false;
+        document.getElementById('priceM').value = sizes.M || '';
+        document.getElementById('priceL').value = sizes.L || '';
+        document.getElementById('priceXL').value = sizes.XL || '';
+        document.getElementById('productActive').checked = product.isActive !== false;
 
-        if (product.image) {
+        if (product.imageUrl) {
             document.getElementById('currentImage').style.display = 'inline-block';
-            document.querySelector('#currentImage img').src = product.image;
+            setImageSourceWithFallback(document.querySelector('#currentImage img'), product.imageUrl);
+            document.getElementById('fileName').textContent = 'Ảnh hiện tại';
+        } else {
+            document.getElementById('currentImage').style.display = 'none';
+            document.getElementById('fileName').textContent = 'Chưa chọn tệp';
         }
 
         currentProductId = product.id;
@@ -239,6 +255,7 @@ function openProductModal(mode, product = null) {
 function closeProductModal() {
     document.getElementById('productModal').classList.remove('active');
     document.getElementById('productForm').reset();
+    document.getElementById('fileName').textContent = 'Chưa chọn tệp';
 }
 
 // ========== FORM SUBMISSION ==========
@@ -248,26 +265,31 @@ async function handleFormSubmit(e) {
     const productId = document.getElementById('productId').value;
     const productName = document.getElementById('productName').value.trim();
     const categoryId = document.getElementById('productCategory').value;
-    const priceM = document.getElementById('priceM').value;
-    const priceL = document.getElementById('priceL').value;
-    const priceXL = document.getElementById('priceXL').value;
     const description = document.getElementById('productDescription').value.trim();
     const isActive = document.getElementById('productActive').checked;
     const imageFile = document.getElementById('productImage').files[0];
+    const sizes = buildSizesPayload();
 
     if (!productName || !categoryId) {
         alert('Tên sản phẩm và danh mục không được để trống!');
         return;
     }
 
+    if (sizes.length === 0) {
+        alert('Vui lòng nhập ít nhất 1 giá size hợp lệ!');
+        return;
+    }
+
     const formData = new FormData();
-    formData.append('name', productName);
-    formData.append('category_id', categoryId);
-    formData.append('price_M', priceM || 0);
-    formData.append('price_L', priceL || 0);
-    formData.append('price_XL', priceXL || 0);
-    formData.append('description', description);
-    formData.append('is_active', isActive);
+    const productPayload = {
+        categoryId: Number(categoryId),
+        name: productName,
+        description: description,
+        isActive: isActive,
+        sizes: sizes
+    };
+
+    formData.append('product', new Blob([JSON.stringify(productPayload)], { type: 'application/json' }));
 
     if (imageFile) {
         formData.append('image', imageFile);
@@ -346,7 +368,6 @@ function previewImage(input) {
 function removeImage() {
     document.getElementById('productImage').value = '';
     document.getElementById('currentImage').style.display = 'none';
-    document.getElementById('deleteImageFlag').value = '1';
     document.getElementById('fileName').textContent = 'Chưa chọn tệp';
 }
 
@@ -358,8 +379,139 @@ function toggleSidebar() {
 
 // ========== UTILITY FUNCTIONS ==========
 function getCategoryName(categoryId) {
-    const category = allCategories.find(cat => cat.id === categoryId);
+    const category = allCategories.find(cat => Number(cat.id) === Number(categoryId));
     return category ? category.name : 'N/A';
+}
+
+function setImageSourceWithFallback(imgElement, rawImageUrl) {
+    if (!imgElement) return;
+
+    const candidates = buildImageCandidates(rawImageUrl);
+    let index = 0;
+
+    const applyNext = () => {
+        if (index >= candidates.length) {
+            imgElement.src = 'https://via.placeholder.com/150';
+            return;
+        }
+
+        imgElement.src = candidates[index];
+        index += 1;
+    };
+
+    imgElement.onerror = applyNext;
+    applyNext();
+}
+
+function buildImageCandidates(rawImageUrl) {
+    if (!rawImageUrl) return [];
+
+    const trimmed = String(rawImageUrl).trim();
+    const candidates = [];
+
+    // Already full URL
+    if (/^https?:\/\//i.test(trimmed)) {
+        candidates.push(trimmed);
+        return candidates;
+    }
+
+    // Handle file:// protocol
+    if (/^file:\/\//i.test(trimmed)) {
+        const fileName = extractFileNameFromPath(trimmed);
+        if (fileName) {
+            candidates.push(`${API_BASE_URL}/Assets/products/${fileName}`);
+            candidates.push(`${API_BASE_URL}/assets/products/${fileName}`);
+        }
+        return candidates;
+    }
+
+    // Handle Windows absolute path (C:\Users\...) or Unix absolute path (/var/...)
+    if (/^[a-zA-Z]:\\/.test(trimmed) || /^\/var\/|^\/home\/|^\/usr\//i.test(trimmed)) {
+        const fileName = extractFileNameFromPath(trimmed);
+        if (fileName) {
+            candidates.push(`${API_BASE_URL}/Assets/products/${fileName}`);
+            candidates.push(`${API_BASE_URL}/assets/products/${fileName}`);
+        }
+        return candidates;
+    }
+
+    // Handle relative paths from backend (e.g., "src/Assets/products/..." or "Assets/products/...")
+    let cleanPath = trimmed.replace(/\\/g, '/'); // Normalize backslashes
+    cleanPath = cleanPath.replace(/^src\/Assets\//i, 'Assets/'); // Strip "src/" prefix
+    cleanPath = cleanPath.replace(/^\/+/, ''); // Remove leading slashes
+
+    // Try with the cleaned path
+    candidates.push(`${API_BASE_URL}/${cleanPath}`);
+
+    // If path already starts with Assets/, also try without it
+    if (/^Assets\//i.test(cleanPath)) {
+        candidates.push(`${API_BASE_URL}/${cleanPath}`);
+        // Also try lowercase variant
+        candidates.push(`${API_BASE_URL}/${cleanPath.replace(/^Assets\//i, 'assets/')}`);
+    }
+
+    return candidates;
+}
+
+function extractFileNameFromPath(path) {
+    try {
+        const normalized = decodeURIComponent(path).replace(/\\/g, '/');
+        return normalized.split('/').pop() || '';
+    } catch (error) {
+        return '';
+    }
+}
+
+function extractListData(data) {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data?.content)) return data.content;
+    return [];
+}
+
+function filterProductsByKeyword(products, keyword) {
+    const normalized = (keyword || '').trim().toLowerCase();
+    if (!normalized) return products;
+
+    return products.filter((product) => {
+        const name = (product.name || '').toLowerCase();
+        const desc = (product.description || '').toLowerCase();
+        return name.includes(normalized) || desc.includes(normalized);
+    });
+}
+
+function mapSizesToForm(sizes) {
+    const mapped = { M: '', L: '', XL: '' };
+    if (!Array.isArray(sizes)) return mapped;
+
+    sizes.forEach((size) => {
+        const key = (size?.sizeName || '').toUpperCase();
+        if (Object.prototype.hasOwnProperty.call(mapped, key)) {
+            mapped[key] = size.price || '';
+        }
+    });
+
+    return mapped;
+}
+
+function buildSizesPayload() {
+    const candidates = [
+        { sizeName: 'M', price: document.getElementById('priceM').value },
+        { sizeName: 'L', price: document.getElementById('priceL').value },
+        { sizeName: 'XL', price: document.getElementById('priceXL').value }
+    ];
+
+    return candidates
+        .filter((item) => item.price !== '' && !Number.isNaN(Number(item.price)) && Number(item.price) > 0)
+        .map((item) => ({ sizeName: item.sizeName, price: Number(item.price) }));
+}
+
+function escapeJson(value) {
+    return JSON.stringify(value)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/'/g, '&#39;');
 }
 
 function escapeHtml(text) {
