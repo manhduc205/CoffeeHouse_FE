@@ -3,10 +3,11 @@
  * Handles CRUD operations, modal management, search, and API integration
  */
 
+import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const EMPLOYEES_ENDPOINT = `${API_BASE_URL}/employees`;
-const ROLES_ENDPOINT = `${API_BASE_URL}/employees/roles`;
+const EMPLOYEES_ENDPOINT = '/employees';
+const ROLES_ENDPOINT = '/roles';
 
 // ========== STATE ==========
 let currentMode = 'add'; // 'add' or 'edit'
@@ -54,26 +55,12 @@ function initializeEventListeners() {
 // ========== LOAD ROLES DROPDOWN ==========
 async function loadRolesForDropdown() {
     try {
-        const response = await fetch(ROLES_ENDPOINT);
-        if (!response.ok) {
-            console.warn('Could not load roles from API, using default');
-            // Use default roles if API fails
-            populateRoleDropdown(['ORDER', 'BARTENDER', 'SHIPPER']);
-            return;
-        }
-
-        const roles = await response.json();
-        // If roles is an array
-        if (Array.isArray(roles)) {
-            populateRoleDropdown(roles);
-        } else if (roles.data && Array.isArray(roles.data)) {
-            // If roles is wrapped in a data property
-            populateRoleDropdown(roles.data);
-        }
+        const responseData = await fetchWithAuth(ROLES_ENDPOINT);
+        const roles = responseData.data || responseData;
+        allRoles = Array.isArray(roles) ? roles : [];
+        populateRoleDropdown(allRoles);
     } catch (error) {
         console.error('Error loading roles:', error);
-        // Fallback to default roles
-        populateRoleDropdown(['ORDER', 'BARTENDER', 'SHIPPER']);
     }
 }
 
@@ -86,9 +73,12 @@ function populateRoleDropdown(roles) {
 
     // Add roles
     roles.forEach(role => {
+        // Assume you only want specific roles, or you can just add all that aren't CUSTOMER
         const option = document.createElement('option');
-        option.value = typeof role === 'string' ? role : role.name || role.id;
-        option.textContent = typeof role === 'string' ? role : role.name || role.id;
+        const roleId = role.id || role;
+        const roleName = role.name || role;
+        option.value = roleId;
+        option.textContent = roleName;
         roleSelect.appendChild(option);
     });
 }
@@ -101,10 +91,8 @@ async function fetchAndRenderEmployees(keyword = '') {
             url += `?search=${encodeURIComponent(keyword)}`;
         }
 
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(url);
+        
         // Handle both direct array and wrapped response
         allEmployees = Array.isArray(data) ? data : (data.data || data.content || []);
         renderTable(allEmployees);
@@ -131,9 +119,9 @@ function renderTable(employees) {
     }
 
     tbody.innerHTML = employees.map((employee, index) => {
-        const avatarLetter = (employee.fullname || employee.name || 'E').charAt(0).toUpperCase();
+        const avatarLetter = (employee.fullName || employee.fullname || employee.name || 'E').charAt(0).toUpperCase();
         const salary = employee.salary ? formatCurrency(employee.salary) : '0 VND';
-        const hireDate = employee.createdAt ? formatDate(employee.createdAt) : '-';
+        const hireDate = employee.hireDate || employee.createdAt ? formatDate(employee.hireDate || employee.createdAt) : '-';
 
         return `
             <tr>
@@ -144,12 +132,12 @@ function renderTable(employees) {
                 <td>
                     <div class="employee-name">
                         <div class="employee-avatar">${avatarLetter}</div>
-                        <span>${escapeHtml(employee.fullname || employee.name || '-')}</span>
+                        <span>${escapeHtml(employee.fullName || employee.fullname || employee.name || '-')}</span>
                     </div>
                 </td>
                 <td>
-                    <span class="role-badge ${employee.role || 'ORDER'}">
-                        ${escapeHtml(employee.role || 'N/A')}
+                    <span class="role-badge ${employee.roleName || employee.role || 'ORDER'}">
+                        ${escapeHtml(employee.roleName || employee.role || 'N/A')}
                     </span>
                 </td>
                 <td>${escapeHtml(employee.email || '-')}</td>
@@ -161,10 +149,10 @@ function renderTable(employees) {
                     <span class="date-display">${hireDate}</span>
                 </td>
                 <td>
-                    <button class="btn-edit" onclick="openEmployeeModal('edit', ${escapeJson(employee)})" title="Sửa">
+                    <button class="btn-edit" onclick="window.openEmployeeModal('edit', ${escapeJson(employee)})" title="Sửa">
                         ✏️ Sửa
                     </button>
-                    <button class="btn-delete" onclick="handleDeleteEmployee(${employee.id})" title="Xóa">
+                    <button class="btn-delete" onclick="window.handleDeleteEmployee(${employee.id})" title="Xóa">
                         🗑️ Xóa
                     </button>
                 </td>
@@ -188,6 +176,10 @@ function updateTotalCount(count) {
     document.getElementById('totalEmployees').textContent = count;
 }
 
+// ========== SUBMIT & UTILITY FUNCTIONS ==========
+window.openEmployeeModal = openEmployeeModal;
+window.handleDeleteEmployee = handleDeleteEmployee;
+
 // ========== MODAL MANAGEMENT ==========
 function openEmployeeModal(mode, employee = null) {
     currentMode = mode;
@@ -210,12 +202,12 @@ function openEmployeeModal(mode, employee = null) {
         document.getElementById('employeeId').value = employee.id || '';
         document.getElementById('username').value = employee.username || '';
         document.getElementById('password').value = ''; // Don't pre-fill password
-        document.getElementById('fullname').value = employee.fullname || employee.name || '';
+        document.getElementById('fullname').value = employee.fullName || employee.fullname || employee.name || '';
         document.getElementById('email').value = employee.email || '';
         document.getElementById('phone').value = employee.phone || '';
-        document.getElementById('role').value = employee.role || '';
+        document.getElementById('role').value = employee.roleId || employee.role || '';
         document.getElementById('salary').value = employee.salary || '';
-        document.getElementById('createdAt').value = formatDateForInput(employee.createdAt) || '';
+        document.getElementById('createdAt').value = formatDateForInput(employee.hireDate || employee.createdAt) || '';
         document.getElementById('address').value = employee.address || '';
         currentEmployeeId = employee.id;
 
@@ -244,7 +236,7 @@ async function handleFormSubmit(e) {
     const fullname = document.getElementById('fullname').value.trim();
     const email = document.getElementById('email').value.trim();
     const phone = document.getElementById('phone').value.trim();
-    const role = document.getElementById('role').value.trim();
+    const roleId = document.getElementById('role').value;
     const salary = parseFloat(document.getElementById('salary').value);
     const createdAt = document.getElementById('createdAt').value;
     const address = document.getElementById('address').value.trim();
@@ -275,7 +267,7 @@ async function handleFormSubmit(e) {
         return;
     }
 
-    if (!role) {
+    if (!roleId) {
         alert('Vai trò không được để trống!');
         return;
     }
@@ -292,12 +284,12 @@ async function handleFormSubmit(e) {
 
     const payload = {
         username,
-        fullname,
+        fullName: fullname,
         email,
         phone,
-        role,
+        idRole: parseInt(roleId), // Updated to use idRole as per request
         salary,
-        createdAt,
+        hireDate: createdAt,
         address
     };
 
@@ -315,18 +307,10 @@ async function handleFormSubmit(e) {
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
+        const data = await fetchWithAuth(url, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        }
 
         alert(currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!');
 
@@ -345,14 +329,9 @@ async function handleDeleteEmployee(employeeId) {
     }
 
     try {
-        const response = await fetch(`${EMPLOYEES_ENDPOINT}/${employeeId}`, {
+        await fetchWithAuth(`${EMPLOYEES_ENDPOINT}/${employeeId}`, {
             method: 'DELETE'
         });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        }
 
         alert('Xóa nhân viên thành công!');
         fetchAndRenderEmployees(); // Refresh list

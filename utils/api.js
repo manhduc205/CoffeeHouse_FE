@@ -76,3 +76,10 @@ export async function fetchWithAuth(endpoint, options = {}) {
         throw error;
     }
 }
+
+export async function loginApi(credentials) {
+    return fetchWithoutAuth('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+    });
+}
