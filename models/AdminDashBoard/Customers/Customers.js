@@ -3,9 +3,10 @@
  * Handles View, Edit, Delete operations with Points and Status tracking
  */
 
+    import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api'; // Spring Boot API endpoint
-const CUSTOMERS_ENDPOINT = `${API_BASE_URL}/customers`;
+const CUSTOMERS_ENDPOINT = '/users';
 
 // ========== STATE ==========
 let currentCustomerId = null;
@@ -63,10 +64,13 @@ async function fetchAndRenderCustomers(keyword = '') {
             url += `?search=${encodeURIComponent(keyword)}`;
         }
 
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        allCustomers = await response.json();
+        const data = await fetchWithAuth(url);
+        
+        allCustomers = Array.isArray(data) ? data : (data.data || data.content || []);
+        
+        // Filter users to only customers if you need, or just show all users
+        // allCustomers = allCustomers.filter(u => u.roleName === 'CUSTOMER' || !u.roleName);
+        
         renderTable(allCustomers);
         updateTotalCount(allCustomers.length);
         updateShowAllButton(keyword);
@@ -99,17 +103,17 @@ function renderTable(customers) {
         return `
             <tr>
                 <td>${customer.id}</td>
-                <td>${escapeHtml(customer.full_name)}</td>
-                <td>${escapeHtml(customer.phone)}</td>
+                <td>${escapeHtml(customer.fullName || customer.full_name)}</td>
+                <td>${escapeHtml(customer.phone || customer.username || '-')}</td>
                 <td>${escapeHtml(customer.email || '-')}</td>
                 <td><strong>${formatPoints(customer.points)}</strong> điểm</td>
                 <td>${statusBadge}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn btn-primary btn-sm" onclick="openEditModal(${escapeHtml(JSON.stringify(customer))})" title="Sửa">
+                        <button class="btn btn-primary btn-sm" onclick="window.openEditModal(${escapeHtml(JSON.stringify(customer))})" title="Sửa">
                             ✏️ Sửa
                         </button>
-                        <button class="btn btn-danger btn-sm" onclick="handleDeleteCustomer(${customer.id}, '${escapeHtml(customer.full_name)}')" title="Xóa">
+                        <button class="btn btn-danger btn-sm" onclick="window.handleDeleteCustomer(${customer.id}, '${escapeHtml(customer.fullName || customer.full_name)}')" title="Xóa">
                             🗑️ Xóa
                         </button>
                     </div>
@@ -144,14 +148,17 @@ function updateShowAllButton(keyword) {
 }
 
 // ========== MODAL MANAGEMENT ==========
+window.openEditModal = openEditModal;
+window.handleDeleteCustomer = handleDeleteCustomer;
+
 function openEditModal(customer) {
     const modal = document.getElementById('customerModal');
     const modalTitle = document.getElementById('modalTitle');
 
     modalTitle.textContent = 'Sửa Khách Hàng';
     document.getElementById('customerId').value = customer.id || '';
-    document.getElementById('txtFullName').value = customer.full_name || '';
-    document.getElementById('txtPhone').value = customer.phone || '';
+    document.getElementById('txtFullName').value = customer.fullName || customer.full_name || '';
+    document.getElementById('txtPhone').value = customer.phone || customer.username || '';
     document.getElementById('txtEmail').value = customer.email || '';
     document.getElementById('txtPoints').value = customer.points || 0;
     document.getElementById('ddlStatus').value = customer.status ? 1 : 0;
@@ -184,8 +191,8 @@ async function handleFormSubmit(e) {
     }
 
     const payload = {
-        full_name: fullName,
-        phone: phone,
+        fullName: fullName,
+        username: phone, // Assuming phone is username for users
         email: email,
         points: parseInt(points),
         status: status
@@ -197,15 +204,10 @@ async function handleFormSubmit(e) {
             return;
         }
 
-        const response = await fetch(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
+        await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         alert('Cập nhật khách hàng thành công!');
         closeCustomerModal();
@@ -223,11 +225,9 @@ async function handleDeleteCustomer(customerId, customerName) {
     }
 
     try {
-        const response = await fetch(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
+        await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
             method: 'DELETE'
         });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         alert('Xóa khách hàng thành công!');
         fetchAndRenderCustomers(currentSearchKeyword);
