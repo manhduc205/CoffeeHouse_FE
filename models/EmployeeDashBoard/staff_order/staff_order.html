@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo Đơn Hàng - Staff Dashboard</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Master Layout CSS -->
+    <link rel="stylesheet" href="../MasterLayout.css">
+
+    <!-- Staff Order CSS -->
+    <link rel="stylesheet" href="staff_order.css">
+</head>
+<body>
+    <div class="staff-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-coffee brand-icon"></i>
+                <span class="brand-name">Coffee House</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                    <li class="menu-item active" data-page="staff_order">
+                        <a href="staff_order.html" class="menu-link">
+                            <i class="fas fa-shopping-cart menu-icon"></i>
+                            <span class="menu-text">Tạo đơn hàng</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-page="order_list">
+                        <a href="../order_list/order_list.html" class="menu-link">
+                            <i class="fas fa-list menu-icon"></i>
+                            <span class="menu-text">Danh sách đơn</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link" id="logout-link">
+                    <i class="fas fa-sign-out-alt menu-icon"></i>
+                    <span class="menu-text">Đăng xuất</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- HEADER -->
+            <header class="header">
+                <div style="display: flex; align-items: center;">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Tạo Đơn Hàng - POS</h1>
+                </div>
+
+                <div class="user-profile" id="userProfile">
+                    <div class="user-avatar" id="userAvatar">NV</div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">Nhân viên</span>
+                        <span class="user-role" id="userRole">Staff</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENT WRAPPER -->
+            <div class="content-wrapper">
+                <!-- POS INTERFACE -->
+                <div class="pos-wrapper">
+                    <!-- LEFT SIDE: MENU -->
+                    <div class="menu-section">
+                        <!-- Search -->
+                        <div class="search-container">
+                            <form class="search-bar" id="search-form" onsubmit="return false;">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="search-input" placeholder="Tìm kiếm món...">
+                                <button type="submit" id="search-btn" style="padding: 6px 14px; background: #064528; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; white-space: nowrap;">Tìm</button>
+                            </form>
+                        </div>
+
+                        <!-- Categories với navigation -->
+                        <div class="categories-wrapper" style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+                            <button id="cat-prev" class="cat-nav-btn" style="padding: 8px 12px; background: #f0f0f0; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; min-width: 40px;" disabled>◀</button>
+                            <div class="categories" id="categories-container" style="display: flex; gap: 10px; overflow: hidden; flex: 1;">
+                                <!-- Categories sẽ được inject bởi JavaScript -->
+                            </div>
+                            <button id="cat-next" class="cat-nav-btn" style="padding: 8px 12px; background: #f0f0f0; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; min-width: 40px;">▶</button>
+                        </div>
+
+                        <!-- Menu Grid -->
+                        <div class="menu-grid" id="menu-grid">
+                            <!-- Items injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- RIGHT SIDE: ORDER -->
+                    <div class="order-section" style="overflow-y: auto; max-height: calc(100vh - 220px);">
+
+                        <div class="order-toggle">
+                            <button class="toggle-btn active" id="btn-dine-in">Tại Bàn</button>
+                            <button class="toggle-btn" id="btn-take-away">Mang Về</button>
+                        </div>
+
+                        <!-- Hàng 1: Tên khách và Bàn số -->
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <div style="flex: 1;">
+                                <input type="text" id="pos-customer-name" value="Khách Lẻ" placeholder="Tên Khách" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;" readonly>
+                            </div>
+                            <div id="table-box" style="flex: 1;">
+                                <select id="pos-table-select" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; background: white; cursor: pointer;">
+                                    <option value="">-- Chọn Bàn --</option>
+                                    <option value="1">Bàn 1</option>
+                                    <option value="2">Bàn 2</option>
+                                    <option value="3">Bàn 3</option>
+                                    <option value="4">Bàn 4</option>
+                                    <option value="5">Bàn 5</option>
+                                    <option value="6">Bàn 6</option>
+                                    <option value="7">Bàn 7</option>
+                                    <option value="8">Bàn 8</option>
+                                    <option value="9">Bàn 9</option>
+                                    <option value="10">Bàn 10</option>
+                                    <option value="11">Bàn 11</option>
+                                    <option value="12">Bàn 12</option>
+                                    <option value="13">Bàn 13</option>
+                                    <option value="14">Bàn 14</option>
+                                    <option value="15">Bàn 15</option>
+                                    <option value="16">Bàn 16</option>
+                                    <option value="17">Bàn 17</option>
+                                    <option value="18">Bàn 18</option>
+                                    <option value="19">Bàn 19</option>
+                                    <option value="20">Bàn 20</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Hàng 2: Buttons Chọn khách và Voucher -->
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <div style="flex: 1;">
+                                <button type="button" id="open-customer-modal" class="btn" style="width: 100%; padding: 8px; font-size: 0.85rem; border: 1px solid #064528; background: white; color: #064528; border-radius: 8px; cursor: pointer;">Chọn / Tìm Khách</button>
+                                <div id="pos-selected-customer" style="margin-top: 5px; color: #444; font-size: 0.85rem; text-align: center;">Khách lẻ</div>
+                            </div>
+                            <div style="flex: 1;">
+                                <button type="button" id="open-voucher-modal" class="btn" style="width: 100%; padding: 8px; font-size: 0.85rem; border: 1px solid #064528; background: white; color: #064528; border-radius: 8px; cursor: pointer;">Áp Voucher / Điểm</button>
+                                <div id="pos-selected-voucher" style="margin-top: 5px; color: #444; font-size: 0.85rem; text-align: center;">Không có voucher</div>
+                            </div>
+                        </div>
+
+                        <div class="order-list" id="order-list" style="max-height: 300px; overflow-y: auto;">
+                            <!-- Order Items injected by JS -->
+                        </div>
+
+                        <div class="payment-summary">
+                            <div class="summary-row">
+                                <span>Tạm tính</span>
+                                <span id="subtotal-price">0 ₫</span>
+                            </div>
+                            <div class="summary-row" id="discount-row" style="display: none; color: #28a745;">
+                                <span>Giảm (<span id="discount-voucher-name"></span>)</span>
+                                <span id="discount-price">0 ₫</span>
+                            </div>
+                            <div class="summary-row total">
+                                <span>Tổng cộng</span>
+                                <span id="total-price">0 ₫</span>
+                            </div>
+                        </div>
+
+                        <button class="place-order-btn" id="place-order-btn">
+                            <div class="btn-icon">
+                                <i class="fas fa-arrow-right"></i>
+                                <span>Thanh Toán</span>
+                            </div>
+                            <span id="btn-total">0 ₫</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PAYMENT MODAL -->
+    <div class="modal" id="payment-modal">
+        <div class="modal-content">
+            <span class="close-modal" id="close-payment-modal" style="float: right; cursor: pointer; font-size: 1.5rem;">&times;</span>
+            <h2 style="margin-bottom: 20px;">Phương Thức Thanh Toán</h2>
+            <p style="margin-bottom: 30px;">Tổng Tiền: <span id="modal-total" style="font-weight: bold; color: var(--primary-green);">0 ₫</span></p>
+
+            <div style="display: flex; gap: 20px; justify-content: center; margin-bottom: 30px;">
+                <div class="payment-option" id="pay-cash" style="border: 2px solid #eee; padding: 20px; border-radius: 15px; cursor: pointer; flex: 1; text-align: center;">
+                    <i class="fas fa-money-bill-wave fa-2x" style="margin-bottom: 10px;"></i>
+                    <p>Tiền Mặt</p>
+                </div>
+                <div class="payment-option" id="pay-card" style="border: 2px solid #eee; padding: 20px; border-radius: 15px; cursor: pointer; flex: 1; text-align: center;">
+                    <i class="fas fa-qrcode fa-2x" style="margin-bottom: 10px;"></i>
+                    <p>Thẻ / QR</p>
+                </div>
+            </div>
+
+            <button class="confirm-btn" id="confirm-payment-btn" style="background: var(--primary-green); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 1rem; cursor: pointer; width: 100%;">Xác Nhận</button>
+        </div>
+    </div>
+
+    <!-- SIZE SELECTION MODAL -->
+    <div class="modal" id="size-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); align-items: center; justify-content: center;">
+        <div class="modal-content" style="background-color: #fefefe; margin: auto; padding: 20px; border: 1px solid #888; width: 300px; border-radius: 15px; text-align: center;">
+            <span class="close-modal" id="close-size-modal" style="float: right; cursor: pointer; font-size: 1.5rem;">&times;</span>
+            <h3 id="size-modal-title" style="margin-bottom: 20px;">Chọn Size</h3>
+            <div id="size-options" style="display: flex; flex-direction: column; gap: 10px;">
+                <!-- Size options injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tìm / Tạo Khách Hàng -->
+    <div id="posCustomerModal" style="display:none; position:fixed; z-index:1200; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.4); align-items:center; justify-content:center;">
+        <div style="background:#fff; padding:20px; border-radius:12px; min-width:560px; max-width:760px; box-shadow:0 20px 60px rgba(0,0,0,0.3); max-height:90vh; overflow-y:auto;">
+
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong style="font-size:18px; color:#333;">Tìm / Tạo Khách Hàng</strong>
+                <button id="closePosCustomerBtn" type="button" style="background:none; border:none; font-size:26px; cursor:pointer; color:#999;">&times;</button>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:2px solid #f0f0f0;">
+                <button id="tabFindBtn" class="tab-btn active" style="padding:8px 16px; border:none; background:none; cursor:pointer; border-bottom:3px solid #4caf50; font-weight:bold; color:#333;">
+                    Tìm Khách
+                </button>
+                <button id="tabCreateBtn" class="tab-btn" style="padding:8px 16px; border:none; background:none; cursor:pointer; border-bottom:3px solid transparent; color:#999;">
+                    Tạo Mới
+                </button>
+            </div>
+
+            <!-- Tab Content: Find Customer -->
+            <div id="tabFindContent" style="display:block;">
+                <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+                    <input id="posPhoneFind" type="text" placeholder="Nhập SĐT để tìm" style="flex:1; padding:8px; border:1px solid #ddd; border-radius:8px;" />
+                    <button id="posFindBtnModal" class="btn" style="padding:8px 16px; border-radius:8px; border:1px solid #064528; background:#064528; color:#fff; cursor:pointer;">
+                        Tìm
+                    </button>
+                </div>
+                <div id="posCustomerList" style="max-height:300px; overflow:auto; border:1px solid #f0f0f0; padding:8px; border-radius:8px; margin-bottom:12px; background:#fafafa;">
+                    <p style="text-align:center; color:#999; padding:20px 0;">Nhập số điện thoại và bấm Tìm</p>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button id="posClearBtn" class="btn" style="padding:8px 16px; border-radius:8px; border:1px solid #ddd; background:#fff; cursor:pointer;">
+                        Bỏ chọn
+                    </button>
+                    <button id="posApplyBtn" class="btn btn-success" style="padding:8px 16px; border-radius:8px; border:none; background:#4caf50; color:#fff; cursor:pointer;">
+                        Chọn
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Content: Create Customer -->
+            <div id="tabCreateContent" style="display:none;">
+                <div style="margin-bottom:12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:500; color:#333;">
+                        Số điện thoại <span style="color:red;">*</span>
+                    </label>
+                    <input id="posPhoneCreate" type="text" placeholder="Nhập số điện thoại" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; font-size:14px;" />
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:500; color:#333;">
+                        Tên khách hàng
+                    </label>
+                    <input id="posFullnameCreate" type="text" placeholder="Khách lẻ" value="Khách lẻ" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; font-size:14px;" />
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:500; color:#333;">
+                        Email
+                    </label>
+                    <input id="posEmailCreate" type="email" placeholder="example@email.com" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; font-size:14px;" />
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button id="posCreateBtn" class="btn btn-success" style="padding:10px 24px; border-radius:8px; border:none; background:#4caf50; color:#fff; cursor:pointer; font-weight:500; font-size:14px;">
+                        Tạo Khách Hàng
+                    </button>
+                </div>
+            </div>
+
+            <!-- Message Area -->
+            <div id="posCustomerMessage" style="min-height:18px; margin-top:12px; padding:8px; border-radius:6px; font-size:14px;"></div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script type="module" src="staff_order.js"></script>
+</body>
+</html>

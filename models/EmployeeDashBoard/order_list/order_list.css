@@ -1,9 +1,14 @@
-/* Order List Page Styles */
+/* ===================================
+   FILE: order_list.css
+   DESCRIPTION: Styles specific to Order List page
+   =================================== */
+
+/* ========== ORDER LIST STYLES ========== */
 
 .order-container {
-    padding: 0;
-    max-width: 100%;
-    margin: 0;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
 }
 
 .order-header {
@@ -17,7 +22,6 @@
     font-size: 1.5rem;
     color: #064528;
     margin: 0;
-    font-weight: 700;
 }
 
 /* Filter Bar */
@@ -26,7 +30,7 @@
     padding: 20px;
     border-radius: 15px;
     margin-bottom: 20px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
 }
 
 .filter-buttons {
@@ -46,7 +50,7 @@
     font-size: 0.85rem;
     transition: all 0.3s;
     text-decoration: none;
-    color: #888888;
+    color: #666;
 }
 
 .filter-btn.active {
@@ -82,11 +86,6 @@
     cursor: pointer;
     font-weight: 600;
     font-size: 0.85rem;
-    transition: all 0.3s;
-}
-
-.search-box button:hover {
-    background: #1a5c3d;
 }
 
 /* Order Table */
@@ -94,7 +93,7 @@
     background: white;
     border-radius: 15px;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
 }
 
 .order-table {
@@ -114,7 +113,6 @@
     font-size: 0.8rem;
 }
 
-/* Đặt chiều rộng cột */
 .order-table th:nth-child(3),
 .order-table td:nth-child(3) {
     width: 100px;
@@ -234,15 +232,6 @@
     overflow: hidden;
 }
 
-.note-edit-btn {
-    color: #064528;
-    cursor: pointer;
-    font-size: 0.75rem;
-    text-decoration: underline;
-    margin-top: 3px;
-    display: inline-block;
-}
-
 /* Status Badges */
 .status-badge {
     display: inline-flex;
@@ -301,6 +290,11 @@
     transition: all 0.2s;
 }
 
+.btn-edit {
+    background: #fff3e0;
+    color: #f57c00;
+}
+
 .btn-print {
     background: #e3f2fd;
     color: #1976d2;
@@ -321,7 +315,174 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 }
 
-/* Invoice Styles */
+/* ========== MODALS ========== */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    max-width: 900px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 5px 30px rgba(0,0,0,0.3);
+    animation: modalFadeIn 0.3s;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.modal-header h3 {
+    color: #064528;
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.close-modal {
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: #666;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    line-height: 1;
+}
+
+.close-modal:hover {
+    color: #c62828;
+}
+
+.items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+}
+
+.items-table thead {
+    background: #064528;
+    color: white;
+}
+
+.items-table th, .items-table td {
+    padding: 10px;
+    text-align: left;
+}
+
+.items-table tbody tr {
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.items-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.items-table tfoot {
+    background: #f5f5f5;
+    font-weight: bold;
+}
+
+.item-image {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group select, .form-group textarea {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.modal-btn {
+    padding: 10px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.btn-save {
+    background: #064528;
+    color: white;
+}
+
+.btn-save:hover {
+    background: #053518;
+}
+
+.btn-cancel-modal {
+    background: #f0f0f0;
+    color: #666;
+}
+
+.btn-cancel-modal:hover {
+    background: #ddd;
+}
+
+.alert-text {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    padding: 12px;
+    border-radius: 8px;
+    color: #856404;
+    margin: 10px 0;
+}
+
+/* ========== INVOICE MODAL ========== */
 .invoice-modal {
     display: none;
     position: fixed;
@@ -491,226 +652,31 @@
     background: #bdbdbd;
 }
 
-/* Modals */
-.modal {
-    display: none;
-    position: fixed;
-    z-index: 9999;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0,0,0,0.5);
-    align-items: center;
-    justify-content: center;
-}
-
-.modal.show,
-.invoice-modal.show {
-    display: flex;
-}
-
-.btn {
-    padding: 10px 16px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-primary {
-    background: #064528;
-    color: #fff;
-}
-
-.btn-secondary {
-    background: #f0f0f0;
-    color: #333;
-}
-
-.btn-action {
-    padding: 6px 10px;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-action.btn-view {
-    background: #e3f2fd;
-    color: #1976d2;
-}
-
-.btn-action.btn-print {
-    background: #e8f5e9;
-    color: #2e7d32;
-}
-
-.btn-action.btn-complete {
-    background: #e8f5e9;
-    color: #2e7d32;
-}
-
-.btn-action.btn-cancel {
-    background: #ffebee;
-    color: #c62828;
-}
-
-.btn-action:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-.modal-content {
-    background: white;
-    padding: 30px;
-    border-radius: 15px;
-    max-width: 900px;
-    width: 90%;
-    max-height: 80vh;
-    overflow-y: auto;
-    box-shadow: 0 5px 30px rgba(0,0,0,0.3);
-    animation: modalFadeIn 0.3s;
-}
-
-@keyframes modalFadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-30px);
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .staff-container {
+        flex-direction: column;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+    }
+
+    .content-wrapper {
+        padding: 15px;
+    }
+
+    .order-table {
+        font-size: 0.75rem;
+    }
+
+    .modal-content {
+        width: 95%;
+        padding: 20px;
     }
 }
 
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    padding-bottom: 15px;
-    border-bottom: 2px solid #f0f0f0;
-}
-
-.modal-header h3 {
-    color: #064528;
-    margin: 0;
-    font-size: 1.3rem;
-}
-
-.close-modal {
-    background: none;
-    border: none;
-    font-size: 1.8rem;
-    cursor: pointer;
-    color: #666;
-    padding: 0;
-    width: 30px;
-    height: 30px;
-    line-height: 1;
-}
-
-.close-modal:hover {
-    color: #c62828;
-}
-
-.items-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 15px 0;
-}
-
-.items-table thead {
-    background: #064528;
-    color: white;
-}
-
-.items-table th, .items-table td {
-    padding: 10px;
-    text-align: left;
-}
-
-.items-table tbody tr {
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.items-table tbody tr:hover {
-    background: #f9f9f9;
-}
-
-.items-table tfoot {
-    background: #f5f5f5;
-    font-weight: bold;
-}
-
-.item-image {
-    width: 50px;
-    height: 50px;
-    object-fit: cover;
-    border-radius: 8px;
-}
-
-.form-group {
-    margin-bottom: 15px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
-    color: #333;
-}
-
-.form-group select, .form-group textarea {
-    width: 100%;
-    padding: 10px;
-    border: 2px solid #ddd;
-    border-radius: 8px;
-    font-size: 0.9rem;
-}
-
-.modal-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 20px;
-}
-
-.modal-btn {
-    padding: 10px 25px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.9rem;
-    transition: all 0.2s;
-}
-
-.btn-save {
-    background: #064528;
-    color: white;
-}
-
-.btn-save:hover {
-    background: #053518;
-}
-
-.btn-cancel-modal {
-    background: #f0f0f0;
-    color: #666;
-}
-
-.btn-cancel-modal:hover {
-    background: #ddd;
-}
-
-.alert-text {
-    background: #fff3cd;
-    border: 1px solid #ffc107;
-    padding: 12px;
-    border-radius: 8px;
-    color: #856404;
-    margin: 10px 0;
+.hidden {
+    display: none !important;
 }

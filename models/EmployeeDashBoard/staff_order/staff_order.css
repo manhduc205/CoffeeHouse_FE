@@ -1,0 +1,718 @@
+/* ===================================
+   FILE: staff_order.css
+   DESCRIPTION: Styles specific to POS Interface
+   =================================== */
+
+/* ===================================
+   POS WRAPPER & MAIN LAYOUT
+   =================================== */
+.pos-wrapper {
+    --bg-outer: #6B7C6B;
+    --bg-app: #F3F3E9;
+    --primary-green: #064528;
+    --primary-text: #1A1A1A;
+    --secondary-text: #888888;
+    --card-bg: #FFFFFF;
+    --border-color: #064528;
+    --accent-red: #FF6B6B;
+    --border-radius-lg: 30px;
+    --border-radius-md: 20px;
+    --border-radius-sm: 12px;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+
+    height: 100vh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.8fr 1.2fr;
+    gap: 30px;
+    overflow: hidden;
+    padding: 20px;
+}
+
+/* ================= LEFT SIDE: MENU SECTION ================= */
+.pos-wrapper .menu-section {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Search Bar */
+.pos-wrapper .search-container {
+    position: relative;
+}
+
+.pos-wrapper .search-bar {
+    width: 100%;
+    padding: 15px 20px;
+    border-radius: 15px;
+    border: 1px solid #ddd;
+    background: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pos-wrapper .search-bar input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.pos-wrapper .filter-icon {
+    color: var(--primary-green);
+    cursor: pointer;
+}
+
+/* Categories Wrapper với Navigation */
+.pos-wrapper .categories-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.pos-wrapper .cat-nav-btn {
+    padding: 8px 12px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    min-width: 40px;
+    transition: all 0.2s;
+}
+
+.pos-wrapper .cat-nav-btn:hover:not(:disabled) {
+    background: var(--primary-green);
+    color: white;
+}
+
+.pos-wrapper .cat-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* Categories Container */
+.pos-wrapper .categories {
+    display: flex;
+    gap: 10px;
+    overflow: hidden;
+    flex: 1;
+}
+
+.pos-wrapper .category-card {
+    background: white;
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    min-width: 180px;
+    flex: 0 0 auto;
+}
+
+.pos-wrapper .category-card.active {
+    background-color: var(--primary-green);
+    color: white;
+}
+
+.pos-wrapper .category-card.active h3,
+.pos-wrapper .category-card.active span {
+    color: white;
+}
+
+.pos-wrapper .category-status {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    border: 1px solid #ddd;
+    width: fit-content;
+}
+
+.pos-wrapper .category-card.active .category-status {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.pos-wrapper .category-content {
+    z-index: 2;
+}
+
+.pos-wrapper .category-content h3 {
+    font-size: 1.4rem;
+    margin-bottom: 5px;
+}
+
+.pos-wrapper .category-content span {
+    font-size: 0.9rem;
+    color: var(--secondary-text);
+}
+
+/* Menu Grid */
+.pos-wrapper .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+    overflow-y: auto;
+    padding-right: 5px;
+    padding-bottom: 20px;
+}
+
+.pos-wrapper .menu-item {
+    background: white;
+    border: 1px solid var(--primary-green);
+    border-radius: var(--border-radius-md);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    transition: transform 0.2s;
+}
+
+.pos-wrapper .menu-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.pos-wrapper .menu-item img {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 15px;
+    margin-bottom: 15px;
+}
+
+.pos-wrapper .menu-item-info {
+    width: 100%;
+    text-align: left;
+}
+
+.pos-wrapper .menu-item h4 {
+    font-size: 1rem;
+    margin-bottom: 5px;
+    color: var(--primary-text);
+}
+
+.pos-wrapper .menu-item .price {
+    font-weight: 700;
+    color: var(--secondary-text);
+    font-size: 0.95rem;
+}
+
+.pos-wrapper .add-btn {
+    position: absolute;
+    bottom: 15px;
+    right: 15px;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    border: 1px solid var(--primary-text);
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pos-wrapper .add-btn:hover {
+    background: var(--primary-text);
+    color: white;
+}
+
+/* ================= RIGHT SIDE: ORDER SECTION ================= */
+.pos-wrapper .order-section {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Order Type Toggle */
+.pos-wrapper .order-toggle {
+    display: flex;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    padding: 4px;
+    margin-bottom: 20px;
+}
+
+.pos-wrapper .toggle-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px;
+    border-radius: 25px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.pos-wrapper .toggle-btn.active {
+    background: var(--primary-green);
+    color: white;
+}
+
+/* Order List */
+.pos-wrapper .order-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 10px;
+    padding-right: 5px;
+    min-height: 150px;
+    max-height: 250px;
+}
+
+.pos-wrapper .order-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.pos-wrapper .order-item img {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.pos-wrapper .item-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pos-wrapper .item-info h4 {
+    font-size: 0.85rem;
+    margin: 0;
+    font-weight: 600;
+}
+
+.pos-wrapper .item-info .price {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary-green);
+}
+
+.pos-wrapper .item-info .notes {
+    font-size: 0.75rem;
+    color: #666;
+    font-style: italic;
+    margin-top: 2px;
+}
+
+.pos-wrapper .qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #eee;
+    padding: 2px 5px;
+    border-radius: 15px;
+}
+
+.pos-wrapper .qty-controls span {
+    color: #d32f2f;
+    font-weight: bold;
+    font-size: 1rem;
+    min-width: 20px;
+    text-align: center;
+}
+
+.pos-wrapper .qty-btn {
+    border: none;
+    background: #f5f5f5;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.8rem;
+    color: #333;
+}
+
+.pos-wrapper .qty-btn:hover {
+    background: #e0e0e0;
+}
+
+/* Note Input Style */
+.pos-wrapper .note-input {
+    width: 100%;
+    margin-top: 5px;
+    padding: 4px;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #d32f2f;
+}
+
+.pos-wrapper .note-input::placeholder {
+    color: #999;
+}
+
+/* Payment Summary */
+.pos-wrapper .payment-summary {
+    border-top: 2px dashed #ddd;
+    padding-top: 20px;
+    margin-bottom: 20px;
+}
+
+.pos-wrapper .summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    color: var(--secondary-text);
+}
+
+.pos-wrapper .summary-row.total {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--primary-text);
+    margin-top: 10px;
+}
+
+.pos-wrapper .place-order-btn {
+    background: var(--primary-green);
+    color: white;
+    border: none;
+    padding: 15px 25px;
+    border-radius: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: transform 0.2s;
+}
+
+.pos-wrapper .place-order-btn:hover {
+    transform: translateY(-2px);
+}
+
+.pos-wrapper .btn-icon {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ================= MODAL STYLES ================= */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.4);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: auto;
+    padding: 30px;
+    border: 1px solid #888;
+    width: 400px;
+    border-radius: 20px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    position: relative;
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.close-modal {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    position: absolute;
+    right: 20px;
+    top: 15px;
+}
+
+.close-modal:hover,
+.close-modal:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.payment-option {
+    transition: all 0.2s;
+    text-align: center;
+}
+
+.payment-option:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Payment Modal Fix */
+#payment-modal {
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+#payment-modal .modal-content {
+    background-color: #fff;
+    margin: auto;
+    padding: 25px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+    position: relative;
+    animation: modalFadeIn 0.3s;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ===================================================
+   VOUCHER MANAGEMENT PAGE STYLES
+   =================================================== */
+
+/* Buttons */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background: #667eea;
+    color: white;
+}
+
+.btn-success {
+    background: #48bb78;
+    color: white;
+}
+
+.btn-warning {
+    background: #f6ad55;
+    color: white;
+}
+
+.btn-danger {
+    background: #f56565;
+    color: white;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* Badge */
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-block;
+    text-transform: uppercase;
+}
+
+.badge-active {
+    background: #c6f6d5;
+    color: #22543d;
+}
+
+.badge-inactive {
+    background: #fed7d7;
+    color: #742a2a;
+}
+
+.badge-info {
+    background: #bee3f8;
+    color: #2c5282;
+}
+
+.badge-warning {
+    background: #feebc8;
+    color: #7c2d12;
+}
+
+/* POS VOUCHER MODAL STYLES */
+.pos-voucher-modal {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1100;
+}
+
+.pos-voucher-modal-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 16px;
+    min-width: 600px;
+    max-width: 600px;
+    border: 1px solid #e2e8f0;
+}
+
+.pos-voucher-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.pos-voucher-modal-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #333;
+}
+
+.pos-voucher-modal-close {
+    background: none;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #999;
+    line-height: 1;
+}
+
+.pos-voucher-list {
+    max-height: 520px;
+    overflow: auto;
+}
+
+.pos-voucher-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.pos-voucher-msg {
+    color: #c00;
+    margin-top: 8px;
+}
+
+/* Voucher Card Styles */
+.voucher-card {
+    padding: 15px;
+    margin-bottom: 10px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    background: #fff;
+    transition: all 0.2s;
+}
+
+.voucher-card:hover {
+    border-color: var(--primary-green);
+    background: #f5f5f5;
+}
+
+.voucher-card.selected {
+    border-color: var(--primary-green);
+    background: #e8f5e9;
+}
+
+/* Customer Card Styles */
+.customer-card {
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+    transition: all 0.2s;
+}
+
+.customer-card:hover {
+    border-color: var(--primary-green);
+    background: #f5f5f5;
+}
+
+.customer-card.selected {
+    border-color: var(--primary-green);
+    background: #e8f5e9;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .pos-wrapper {
+        grid-template-columns: 1fr;
+        gap: 15px;
+        padding: 10px;
+    }
+
+    .pos-wrapper .menu-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+
+    .modal-content {
+        width: 90%;
+        padding: 20px;
+    }
+}

@@ -1,0 +1,81 @@
+<!-- MasterLayout.html - Reusable Layout Component -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - Coffee House</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Master Layout CSS -->
+    <link rel="stylesheet" href="MasterLayout.css">
+</head>
+<body>
+    <div class="staff-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-coffee brand-icon"></i>
+                <span class="brand-name">Coffee House</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="menu-list">
+                
+                    <li class="menu-item" data-page="staff_order">
+                        <a href="./staff_order/staff_order.html" class="menu-link">
+                            <i class="fas fa-shopping-cart menu-icon"></i>
+                            <span class="menu-text">Tạo đơn hàng</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-page="order_list">
+                        <a href="./order_list/order_list.html" class="menu-link">
+                            <i class="fas fa-list menu-icon"></i>
+                            <span class="menu-text">Danh sách đơn</span>
+                        </a>
+                    </li>
+                
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="#" class="menu-link logout-link" id="logout-link">
+                    <i class="fas fa-sign-out-alt menu-icon"></i>
+                    <span class="menu-text">Đăng xuất</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- HEADER -->
+            <header class="header">
+                <div style="display: flex; align-items: center;">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Staff Dashboard</h1>
+                </div>
+
+                <div class="user-profile" id="userProfile">
+                    <div class="user-avatar" id="userAvatar">NV</div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">Nhân viên</span>
+                        <span class="user-role" id="userRole">Staff</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENT WRAPPER -->
+            <div class="content-wrapper" id="contentWrapper">
+                <!-- Page content will be loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Master Layout JavaScript -->
+    <script type="module" src="MasterLayout.js"></script>
+</body>
+</html>
