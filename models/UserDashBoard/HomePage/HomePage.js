@@ -1,19 +1,85 @@
 /**
  * HomePage.js – Home Page Logic
- * Tự gọi API /products qua window.fetchWithoutAuth
+ * Handles dynamic category fetching, product rendering, and client-side filtering.
  */
 
-let hpProducts = [];
+let hpAllProducts = [];
+let hpCategories = [];
+let activeHpCategoryId = null;
 
-// ========== INIT ==========
+// ========== INITIALIZATION ==========
 function initHomePage() {
+    loadHpCategories();
     loadHpProducts();
 }
 
+// Auto-init on load
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initHomePage);
 } else {
     initHomePage();
+}
+
+// ========== LOAD CATEGORIES ==========
+async function loadHpCategories() {
+    const strip = document.getElementById('hpCategoryStrip');
+    if (!strip) return;
+
+    try {
+        const res = await window.fetchWithoutAuth('/categories');
+        // Robust extraction (handles ResponseData.data, content[], or raw array)
+        hpCategories = Array.isArray(res) ? res : (res?.data || res?.content || []);
+        renderHpCategoryStrip();
+    } catch (err) {
+        console.error('[HomePage] Failed to load categories:', err);
+    }
+}
+
+// ========== RENDER CATEGORY STRIP ==========
+function renderHpCategoryStrip() {
+    const strip = document.getElementById('hpCategoryStrip');
+    if (!strip) return;
+
+    const icons = {
+        'Matcha': '🍵',
+        'Cà phê': '☕',
+        'Coffee': '☕',
+        'Cold Brew': '🧊',
+        'Trà sữa': '🧋',
+        'Milk Tea': '🧋',
+        'Bánh ngọt': '🥐',
+        'Cake': '🥐',
+        'Thức uống': '🥤',
+        'Đồ ăn': '🍰'
+    };
+
+    const allBtn = `
+        <button class="cat-pill ${!activeHpCategoryId ? 'active' : ''}" onclick="hpFilterByCategory(null)">
+            <span>🌟</span> Tất cả
+        </button>`;
+
+    const btns = hpCategories.map(cat => {
+        const icon = icons[cat.name] || '☕';
+        const isActive = activeHpCategoryId === cat.id;
+        return `
+            <button class="cat-pill ${isActive ? 'active' : ''}" onclick="hpFilterByCategory(${cat.id})">
+                <span>${icon}</span> ${hpEsc(cat.name)}
+            </button>`;
+    }).join('');
+
+    strip.innerHTML = allBtn + btns;
+}
+
+// ========== FILTER BY CATEGORY ==========
+function hpFilterByCategory(categoryId) {
+    activeHpCategoryId = categoryId;
+    renderHpCategoryStrip();
+
+    const filtered = categoryId 
+        ? hpAllProducts.filter(p => p.categoryId === categoryId)
+        : hpAllProducts;
+
+    renderHpProductsGrid(filtered);
 }
 
 // ========== LOAD PRODUCTS ==========
@@ -21,70 +87,68 @@ async function loadHpProducts() {
     const container = document.getElementById('featuredProducts');
     if (!container) return;
 
-    // Skeleton
-    container.innerHTML = Array(4).fill(0).map(() => `
-        <div class="product-card" style="opacity:.5;pointer-events:none;">
-            <div class="product-image" style="display:flex;align-items:center;justify-content:center;background:#e5e7eb;border-radius:12px;">
-                <i class="fa-solid fa-spinner fa-spin" style="color:#9ca3af;"></i>
-            </div>
-            <div class="product-content">
-                <div style="width:70%;height:12px;background:#e5e7eb;border-radius:6px;margin-bottom:8px;"></div>
-                <div style="width:40%;height:16px;background:#e5e7eb;border-radius:6px;"></div>
-            </div>
-        </div>`).join('');
+    // Show skeletons while loading
+    renderHpSkeletons(container);
 
     try {
-        // Tự gọi endpoint /products
         const res = await window.fetchWithoutAuth('/products');
-        const products = res?.data ?? (Array.isArray(res) ? res : []);
+        const products = Array.isArray(res) ? res : (res?.data || res?.content || []);
 
-        hpProducts = products.filter(p => p.isActive !== false).slice(0, 8);
-
-        hpProducts.length > 0 ? renderHpProducts() : showHpEmpty();
+        hpAllProducts = products.filter(p => p.isActive !== false);
+        
+        // Initial render with current filter
+        hpFilterByCategory(activeHpCategoryId);
     } catch (err) {
-        console.error('[HomePage] loadHpProducts:', err);
-        showHpEmpty();
+        console.error('[HomePage] Failed to load products:', err);
+        showHpEmptyState();
     }
 }
 
-// ========== RENDER ==========
-function renderHpProducts() {
+// ========== RENDER PRODUCTS GRID ==========
+function renderHpProductsGrid(products) {
     const container = document.getElementById('featuredProducts');
     if (!container) return;
 
-    container.innerHTML = hpProducts.map(product => {
-        const minPrice = hpMinPrice(product);
+    if (!products || products.length === 0) {
+        showHpEmptyState();
+        return;
+    }
+
+    // Display max 8 items on home
+    const displayList = products.slice(0, 8);
+
+    container.innerHTML = displayList.map(product => {
+        const minPrice = hpGetMinPrice(product);
         return `
-        <div class="product-card" onclick="hpViewProduct(${product.id})" style="cursor:pointer;">
-            <div class="product-image">
+        <div class="hp-product-card" onclick="hpViewProductDetail(${product.id})">
+            <div class="hp-product-img">
                 ${product.imageUrl
-                    ? `<img src="${product.imageUrl}" alt="${hpEsc(product.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" loading="lazy">`
-                    : '☕'
+                    ? `<img src="${product.imageUrl}" alt="${hpEsc(product.name)}" loading="lazy">`
+                    : `<div class="hp-product-placeholder">☕</div>`
                 }
-            </div>
-            <div class="product-content">
-                <div class="product-name">${hpEsc(product.name)}</div>
-                <div class="product-price">${minPrice > 0 ? 'Từ ' + hpFmt(minPrice) : 'Liên hệ'}</div>
-                <button class="btn-product" onclick="event.stopPropagation(); hpQuickAdd(${product.id})">
-                    Thêm vào giỏ
+                <button class="hp-quick-add" onclick="event.stopPropagation(); hpQuickAddToCart(${product.id})">
+                    <i class="fa-solid fa-plus"></i>
                 </button>
+            </div>
+            <div class="hp-product-body">
+                <div class="hp-product-name">${hpEsc(product.name)}</div>
+                <div class="hp-product-price">${minPrice > 0 ? hpFormatVND(minPrice) : 'Liên hệ'}</div>
             </div>
         </div>`;
     }).join('');
 }
 
-// ========== VIEW DETAIL ==========
-function hpViewProduct(productId) {
-    const product = hpProducts.find(p => p.id === productId);
+// ========== ACTIONS ==========
+function hpViewProductDetail(productId) {
+    const product = hpAllProducts.find(p => p.id === productId);
     if (!product) return;
     localStorage.setItem('selectedProductId', String(productId));
     localStorage.setItem('selectedProductData', JSON.stringify(product));
     window.navigateTo?.('productDetail');
 }
 
-// ========== QUICK ADD ==========
-function hpQuickAdd(productId) {
-    const product = hpProducts.find(p => p.id === productId);
+function hpQuickAddToCart(productId) {
+    const product = hpAllProducts.find(p => p.id === productId);
     if (!product) return;
 
     if (!product.sizes || product.sizes.length === 0) {
@@ -92,48 +156,62 @@ function hpQuickAdd(productId) {
         return;
     }
 
-    // Size giá thấp nhất làm mặc định
+    // Pick cheapest size as default
     const defaultSize = product.sizes.reduce(
         (min, s) => s.price < min.price ? s : min,
         product.sizes[0]
     );
 
-    // Gọi window.addToCart từ index.js (truyền ProductSizeResp đúng format)
     window.addToCart?.(product, defaultSize, 1);
 }
 
-// ========== EMPTY STATE ==========
-function showHpEmpty() {
+// ========== UI HELPERS ==========
+function renderHpSkeletons(container) {
+    container.innerHTML = Array(4).fill(0).map(() => `
+        <div class="hp-product-card" style="opacity:0.6; pointer-events:none;">
+            <div class="hp-product-img" style="background:#f3f4f6; display:flex; align-items:center; justify-content:center;">
+                <i class="fa-solid fa-spinner fa-spin" style="color:#d1d5db; font-size:1.4rem;"></i>
+            </div>
+            <div class="hp-product-body">
+                <div style="width:70%; height:12px; background:#f3f4f6; border-radius:4px; margin-bottom:8px;"></div>
+                <div style="width:40%; height:12px; background:#f3f4f6; border-radius:4px;"></div>
+            </div>
+        </div>`).join('');
+}
+
+function showHpEmptyState() {
     const container = document.getElementById('featuredProducts');
     if (!container) return;
     container.innerHTML = `
-        <div class="empty-state" style="grid-column:1/-1;text-align:center;padding:60px 20px;">
-            <span class="empty-icon">📭</span>
-            <div class="empty-title">Chưa có sản phẩm</div>
-            <div class="empty-desc">Vui lòng quay lại sau</div>
+        <div style="grid-column: 1/-1; padding: 60px 20px; text-align: center; color: #9ca3af;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">☕</div>
+            <p style="font-weight: 500;">Chưa có sản phẩm nào trong danh mục này.</p>
         </div>`;
 }
 
-// ========== HELPERS ==========
-function hpMinPrice(product) {
+// ========== UTILS ==========
+function hpGetMinPrice(product) {
     if (!product.sizes || product.sizes.length === 0) return 0;
     return Math.min(...product.sizes.map(s => s.price || 0));
 }
 
 function hpEsc(text) {
     if (!text) return '';
-    const d = document.createElement('div');
-    d.textContent = text;
-    return d.innerHTML;
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
-function hpFmt(amount) {
+function hpFormatVND(amount) {
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency', currency: 'VND',
         minimumFractionDigits: 0, maximumFractionDigits: 0
     }).format(amount);
 }
 
-// ========== EXPOSE ==========
-window.hpViewProduct = hpViewProduct;
-window.hpQuickAdd    = hpQuickAdd;
+// ========== GLOBAL EXPOSE ==========
+window.loadHpProducts      = loadHpProducts;
+window.loadHpCategories    = loadHpCategories;
+window.hpFilterByCategory = hpFilterByCategory;
+window.hpViewProductDetail = hpViewProductDetail;
+window.hpQuickAddToCart   = hpQuickAddToCart;

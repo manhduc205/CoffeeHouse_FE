@@ -24,13 +24,9 @@
     </div>
 
     <!-- ======= CATEGORY QUICK-PICK ======= -->
-    <div class="category-strip">
-        <button class="cat-pill active" data-cat="all"><span>🌟</span> Tất cả</button>
-        <button class="cat-pill" data-cat="matcha"><span>🍵</span> Matcha</button>
-        <button class="cat-pill" data-cat="coffee"><span>☕</span> Cà phê</button>
-        <button class="cat-pill" data-cat="coldbrew"><span>🧊</span> Cold Brew</button>
-        <button class="cat-pill" data-cat="milk-tea"><span>🧋</span> Trà sữa</button>
-        <button class="cat-pill" data-cat="cake"><span>🥐</span> Bánh ngọt</button>
+    <div class="category-strip" id="hpCategoryStrip">
+        <!-- Rendered by HomePage.js from /categories -->
+        <button class="cat-pill active" onclick="hpFilterByCategory(null)"><span>🌟</span> Tất cả</button>
     </div>
 
     <!-- ======= FEATURED PRODUCTS ======= -->
@@ -82,82 +78,6 @@
         </div>
     </section>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', loadFeaturedProducts);
-
-        // Category filter
-        document.querySelectorAll('.cat-pill').forEach(pill => {
-            pill.addEventListener('click', function() {
-                document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
-                this.classList.add('active');
-                // could filter by category in future
-            });
-        });
-
-        async function loadFeaturedProducts() {
-            const container = document.getElementById('featuredProducts');
-            try {
-                const response = await fetch('http://localhost:8080/api/products?limit=8');
-                if (!response.ok) throw new Error('API error');
-
-                const products = await response.json();
-                renderProducts(products.slice(0, 8), container);
-            } catch (error) {
-                // Render placeholder cards for preview
-                renderPlaceholders(container);
-            }
-        }
-
-        function renderProducts(products, container) {
-            container.innerHTML = products.map(p => `
-                <div class="hp-product-card" onclick="navigateTo('productDetail'); window.currentProductId = '${p.id}';">
-                    <div class="hp-product-img">
-                        <span>${p.image || '☕'}</span>
-                        <button class="hp-quick-add btn btn-primary" onclick="event.stopPropagation(); quickAdd('${JSON.stringify(p).replace(/'/g,"\\'")}')">
-                            <i class="fa-solid fa-plus"></i>
-                        </button>
-                    </div>
-                    <div class="hp-product-body">
-                        <div class="hp-product-name">${escapeHtml(p.name)}</div>
-                        <div class="hp-product-price">${formatCurrency(p.price || 0)}</div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function renderPlaceholders(container) {
-            const placeholders = [
-                { name: 'Matcha Latte', price: 55000, emoji: '🍵' },
-                { name: 'Cold Brew', price: 59000, emoji: '🧊' },
-                { name: 'Cà phê sữa đá', price: 45000, emoji: '☕' },
-                { name: 'Trà sữa matcha', price: 65000, emoji: '🧋' },
-                { name: 'Bánh croissant', price: 35000, emoji: '🥐' },
-                { name: 'Espresso', price: 39000, emoji: '☕' },
-                { name: 'Matcha đá xay', price: 69000, emoji: '🍵' },
-                { name: 'Caramel latte', price: 55000, emoji: '🥛' },
-            ];
-            container.innerHTML = placeholders.map((p, i) => `
-                <div class="hp-product-card" onclick="navigateTo('menu')">
-                    <div class="hp-product-img">
-                        <span>${p.emoji}</span>
-                        <button class="hp-quick-add btn btn-primary" onclick="event.stopPropagation(); navigateTo('menu')">
-                            <i class="fa-solid fa-plus"></i>
-                        </button>
-                    </div>
-                    <div class="hp-product-body">
-                        <div class="hp-product-name">${p.name}</div>
-                        <div class="hp-product-price">${formatCurrency(p.price)}</div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function quickAdd(productJson) {
-            try {
-                const p = JSON.parse(productJson);
-                addToCart(p, { size: 'M', price: p.price }, 1);
-            } catch(e) { console.error(e); }
-        }
-    </script>
+    <script src="./HomePage/HomePage.js"></script>
 </body>
 </html>
