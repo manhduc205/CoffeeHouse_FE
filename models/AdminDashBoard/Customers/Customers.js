@@ -3,7 +3,7 @@
  * Handles View, Edit, Delete operations with Points and Status tracking
  */
 
-import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+    import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
 
 // ========== API CONFIGURATION ==========
 const CUSTOMERS_ENDPOINT = '/users';

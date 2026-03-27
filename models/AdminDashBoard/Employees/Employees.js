@@ -287,7 +287,7 @@ async function handleFormSubmit(e) {
         fullName: fullname,
         email,
         phone,
-        roleId: parseInt(roleId), // Updated to use idRole as per request
+        idRole: parseInt(roleId), // Updated to use idRole as per request
         salary,
         hireDate: createdAt,
         address
