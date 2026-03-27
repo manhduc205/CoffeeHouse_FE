@@ -116,15 +116,26 @@ async function loadPage(pagePath) {
         const html = await response.text();
         container.innerHTML = html;
 
-        container.querySelectorAll('script').forEach(script => {
+        // Xử lý script trong trang được load
+        const scripts = container.querySelectorAll('script');
+        for (const script of scripts) {
             if (script.src) {
-                const s = document.createElement('script');
-                s.src = script.src;
-                document.body.appendChild(s);
+                // Kiểm tra xem script đã tồn tại chưa để tránh load lại nhiều lần
+                const existing = document.querySelector(`script[src="${script.src}"]`);
+                if (!existing) {
+                    const s = document.createElement('script');
+                    s.src = script.src;
+                    s.async = false; // Đảm bảo thứ tự thực thi
+                    document.body.appendChild(s);
+                    // Đợi script load xong mới chạy tiếp (nếu cần)
+                } else {
+                    // Nếu đã có script, ta cần gọi lại hàm init của trang đó
+                    triggerPageInit(script.src);
+                }
             } else {
                 try { eval(script.textContent); } catch(e) { console.error('Script eval error:', e); }
             }
-        });
+        }
     } catch (error) {
         console.error('Error loading page:', error);
         container.innerHTML = `
@@ -133,6 +144,30 @@ async function loadPage(pagePath) {
                 <p style="font-weight:600;color:#374151;margin-bottom:6px;">Không thể tải trang</p>
                 <p style="font-size:0.88rem;">Vui lòng thử lại sau.</p>
             </div>`;
+    }
+}
+
+/**
+ * Thủ công gọi lại hàm khởi tạo của các trang khi điều hướng SPA
+ */
+function triggerPageInit(scriptSrc) {
+    if (scriptSrc.includes('HomePage.js')) {
+        if (typeof window.loadHpProducts === 'function') {
+            window.loadHpProducts();
+            if (typeof window.loadHpCategories === 'function') window.loadHpCategories();
+        }
+    } else if (scriptSrc.includes('MenuPage.js')) {
+        if (typeof window.loadMenuData === 'function') {
+            window.loadMenuData();
+        }
+    } else if (scriptSrc.includes('MyOrders.js')) {
+        if (typeof window.loadUserOrders === 'function') {
+            window.loadUserOrders();
+        }
+    } else if (scriptSrc.includes('ProductDetail.js')) {
+        if (typeof window.initProductDetailPage === 'function') {
+            window.initProductDetailPage();
+        }
     }
 }
 

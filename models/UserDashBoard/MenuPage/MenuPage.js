@@ -47,10 +47,25 @@ function renderCategoryTabs() {
     const container = document.getElementById('categoryTabs');
     if (!container) return;
 
-    const allTab = `<button class="category-tab active" id="cat-tab-all" onclick="filterByCategory(null)">Tất cả</button>`;
-    const tabs   = allCategories.map(cat =>
-        `<button class="category-tab" id="cat-tab-${cat.id}" onclick="filterByCategory(${cat.id})">${escapeHtml(cat.name)}</button>`
-    ).join('');
+    const icons = {
+        'Matcha': '🍵',
+        'Cà phê': '☕',
+        'Coffee': '☕',
+        'Cold Brew': '🧊',
+        'Trà sữa': '🧋',
+        'Milk Tea': '🧋',
+        'Bánh ngọt': '🥐',
+        'Cake': '🥐',
+        'Thức uống': '🥤',
+        'Đồ ăn': '🍰'
+    };
+
+    const allTab = `<button class="mf-pill ${!activeCategory ? 'active' : ''}" id="cat-tab-all" onclick="filterByCategory(null)"><span>🌟</span> Tất cả</button>`;
+    const tabs   = allCategories.map(cat => {
+        const icon = icons[cat.name] || '☕';
+        const isActive = activeCategory === cat.id;
+        return `<button class="mf-pill ${isActive ? 'active' : ''}" id="cat-tab-${cat.id}" onclick="filterByCategory(${cat.id})"><span>${icon}</span> ${escapeHtml(cat.name)}</button>`;
+    }).join('');
 
     container.innerHTML = allTab + tabs;
 }
@@ -109,16 +124,28 @@ function renderProducts(products) {
                     ? `<img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" loading="lazy" />`
                     : `<div class="product-figure-placeholder">☕</div>`
                 }
+                <button class="btn-quick-add" onclick="event.stopPropagation(); menuQuickAdd(${product.id})">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
             </div>
             <div class="product-body">
-                <div class="product-category">${escapeHtml(categoryName)}</div>
-                <div class="product-name">${escapeHtml(product.name)}</div>
+                <div class="product-meta">
+                    <span class="product-category">${escapeHtml(categoryName)}</span>
+                </div>
+                <h3 class="product-name">${escapeHtml(product.name)}</h3>
                 <p class="product-description">${escapeHtml(product.description || '')}</p>
                 <div class="product-footer">
-                    <div class="product-price">${minPrice > 0 ? 'Từ ' + formatCurrency(minPrice) : 'Liên hệ'}</div>
+                    <div class="product-price-box">
+                        <span class="price-label">Từ</span>
+                        <span class="price-value">${minPrice > 0 ? formatCurrency(minPrice) : 'Liên hệ'}</span>
+                    </div>
                     <div class="product-actions" onclick="event.stopPropagation()">
-                        <button class="btn-outline" onclick="menuViewDetail(${product.id})">Chi tiết</button>
-                        <button class="btn-solid"   onclick="menuQuickAdd(${product.id})">+ Thêm</button>
+                        <button class="btn-icon-only" onclick="menuViewDetail(${product.id})" title="Chi tiết">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        <button class="btn-add-cart" onclick="menuQuickAdd(${product.id})">
+                            Thêm
+                        </button>
                     </div>
                 </div>
             </div>
@@ -211,3 +238,5 @@ window.menuQuickAdd     = menuQuickAdd;
 window.filterByCategory = filterByCategory;
 window.searchProducts   = searchProducts;
 window.loadMenuData     = loadMenuData;
+window.renderCategoryTabs = renderCategoryTabs;
+window.renderProducts     = renderProducts;
