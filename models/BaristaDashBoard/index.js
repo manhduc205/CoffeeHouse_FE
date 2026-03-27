@@ -1,11 +1,12 @@
 /**
  * index.js - Frontend Logic for Barista Dashboard (Kanban Board)
- * Handles order fetching, status updates, and real-time board management
+ * Sử dụng api.js và config.js theo chuẩn dự án
  */
 
-// ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
+import { fetchWithAuth } from '../../utils/api.js';
+
+// ========== ENDPOINTS ==========
+const ORDERS_ENDPOINT = '/orders';
 
 // ========== STATE ==========
 let allOrders = [];
@@ -14,7 +15,6 @@ let selectedOrder = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    // checkAuthToken();
     initializeEventListeners();
     loadUserProfile();
     fetchAndRenderOrders();
@@ -23,27 +23,13 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshInterval = setInterval(fetchAndRenderOrders, 5000);
 });
 
-// ========== AUTH CHECK ==========
-function checkAuthToken() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
-
-    if (!token || userType !== 'bartender') {
-        window.location.href = '../Auth/Login.html';
-        return;
-    }
-}
-
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
     // Sidebar toggle
     document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
 
     // Logout
-    document.querySelector('.logout-link')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        logout();
-    });
+    document.querySelector('.logout-btn')?.addEventListener('click', logout);
 
     // Detail Modal
     document.getElementById('btnCloseDetailModal')?.addEventListener('click', closeDetailModal);
@@ -58,10 +44,8 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderOrders() {
     try {
-        const response = await fetch(ORDERS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        allOrders = await response.json();
+        const response = await fetchWithAuth(ORDERS_ENDPOINT);
+        allOrders = response.data || response || [];
         renderKanbanBoard();
     } catch (error) {
         console.error('Error fetching orders:', error);
@@ -92,8 +76,9 @@ function renderColumn(columnId, orders, type) {
 
     if (!orders || orders.length === 0) {
         column.innerHTML = `
-            <div style="text-align: center; color: #999; padding: 40px 20px;">
-                📭 Không có đơn hàng
+            <div class="empty-state">
+                <div class="empty-icon">☕</div>
+                <p>Không có đơn hàng</p>
             </div>
         `;
         return;
@@ -105,41 +90,49 @@ function renderColumn(columnId, orders, type) {
 function renderOrderCard(order, type) {
     const orderType = getOrderTypeLabel(order.orderType);
     const items = order.items || [];
-    const itemsHtml = items.map(item =>
-        `<div class="item-line"><span class="item-qty">${item.quantity}x</span><span>${escapeHtml(item.productName)}</span></div>`
-    ).join('');
 
-    const tableNumberDisplay = order.tableNumber ? `• Bàn ${escapeHtml(order.tableNumber)}` : '';
+    // ✅ Hiển thị danh sách sản phẩm với size
+    const itemsHtml = items.map(item => {
+        const sizeName = item.sizeName ? ` (${escapeHtml(item.sizeName)})` : '';
+        const itemNote = item.note ? `<span class="item-note">- ${escapeHtml(item.note)}</span>` : '';
+        return `
+            <div class="item-line">
+                <span class="item-qty">${item.quantity}x</span> 
+                <span class="item-name">${escapeHtml(item.productName)}${sizeName}</span>
+                ${itemNote}
+            </div>
+        `;
+    }).join('');
+
+    const tableNumberDisplay = order.tableNumber ? `Bàn ${escapeHtml(order.tableNumber)}` : '';
+    const orderId = order.id || order.orderId;
+
+    // ✅ Hiển thị tên khách hàng
+    const customerName = order.customerName || 'Khách vãng lai';
+
+    // ✅ Hiển thị ghi chú đơn hàng
+    const orderNote = order.note ? `
+        <div class="order-note">
+            <span class="note-label">📝 Ghi chú:</span> 
+            <span class="note-text">${escapeHtml(order.note)}</span>
+        </div>
+    ` : '';
 
     let actionButtons = '';
 
     if (type === 'new') {
         actionButtons = `
             <div class="order-actions">
-                <button class="btn-action" onclick="updateOrderStatus('${escapeHtml(order.id || order.orderId)}', 'PREPARING')">
+                <button class="btn-action btn-start" onclick="updateOrderStatus(${orderId}, 'PREPARING')">
                     ✅ Bắt đầu pha chế
-                </button>
-                <button class="btn-action btn-view-details" onclick="showOrderDetails('${escapeHtml(order.id || order.orderId)}')">
-                    👁️ Chi tiết
                 </button>
             </div>
         `;
     } else if (type === 'progress') {
         actionButtons = `
             <div class="order-actions">
-                <button class="btn-action" onclick="updateOrderStatus('${escapeHtml(order.id || order.orderId)}', 'READY')">
+                <button class="btn-action btn-complete" onclick="updateOrderStatus(${orderId}, 'READY')">
                     🎉 Hoàn thành
-                </button>
-                <button class="btn-action btn-view-details" onclick="showOrderDetails('${escapeHtml(order.id || order.orderId)}')">
-                    👁️ Chi tiết
-                </button>
-            </div>
-        `;
-    } else {
-        actionButtons = `
-            <div class="order-actions">
-                <button class="btn-action btn-view-details" onclick="showOrderDetails('${escapeHtml(order.id || order.orderId)}')">
-                    👁️ Chi tiết
                 </button>
             </div>
         `;
@@ -148,12 +141,20 @@ function renderOrderCard(order, type) {
     return `
         <div class="order-card">
             <div class="order-card-header">
-                <span class="order-id">#${escapeHtml(order.id || order.orderId)}</span>
+                <span class="order-id">#${escapeHtml(orderId)}</span>
                 <span class="order-type-badge">${orderType}</span>
             </div>
             <div class="order-card-content">
-                <div class="order-table">${tableNumberDisplay}</div>
-                <div class="order-items">${itemsHtml}</div>
+                <div class="order-customer">
+                    <span class="customer-label">👤</span>
+                    <span class="customer-name">${escapeHtml(customerName)}</span>
+                </div>
+                ${tableNumberDisplay ? `<div class="order-table">🪑 ${tableNumberDisplay}</div>` : ''}
+                <div class="order-items-section">
+                    <div class="items-label">📋 Sản phẩm:</div>
+                    <div class="order-items">${itemsHtml}</div>
+                </div>
+                ${orderNote}
             </div>
             ${actionButtons}
         </div>
@@ -163,18 +164,10 @@ function renderOrderCard(order, type) {
 // ========== STATUS UPDATE ==========
 async function updateOrderStatus(orderId, newStatus) {
     try {
-        const token = localStorage.getItem('authToken');
-
-        const response = await fetch(`${ORDERS_ENDPOINT}/${orderId}/status`, {
+        await fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
             body: JSON.stringify({ status: newStatus })
         });
-
-        if (!response.ok) throw new Error('Failed to update order status');
 
         fetchAndRenderOrders();
     } catch (error) {
@@ -185,7 +178,7 @@ async function updateOrderStatus(orderId, newStatus) {
 
 // ========== ORDER DETAILS MODAL ==========
 function showOrderDetails(orderId) {
-    const order = allOrders.find(o => (o.id || o.orderId) === orderId);
+    const order = allOrders.find(o => (o.id || o.orderId) == orderId);
     if (!order) return;
 
     selectedOrder = order;
@@ -194,20 +187,20 @@ function showOrderDetails(orderId) {
     document.getElementById('detailOrderId').textContent = escapeHtml(order.id || order.orderId || 'N/A');
     document.getElementById('detailOrderType').textContent = getOrderTypeLabel(order.orderType);
     document.getElementById('detailTableNumber').textContent = order.tableNumber || '-';
-    document.getElementById('detailNotes').textContent = order.notes || '(Không có ghi chú)';
+    document.getElementById('detailNotes').textContent = order.note || order.notes || '(Không có ghi chú)';
 
     // Fill items
     const itemsBody = document.getElementById('detailItemsBody');
     if (order.items && order.items.length > 0) {
         itemsBody.innerHTML = order.items.map(item => `
-            <tr>
-                <td>${escapeHtml(item.productName || 'Sản phẩm')}</td>
-                <td style="text-align: center;">${item.quantity || 0}</td>
-                <td style="text-align: right;">${item.notes || '-'}</td>
-            </tr>
+            <div class="detail-item">
+                <span class="item-name">${escapeHtml(item.productName || 'Sản phẩm')}</span>
+                <span class="item-qty">x${item.quantity || 0}</span>
+                <span class="item-note">${item.notes || item.note || ''}</span>
+            </div>
         `).join('');
     } else {
-        itemsBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #999;">Không có sản phẩm nào</td></tr>';
+        itemsBody.innerHTML = '<p style="text-align: center; color: #999;">Không có sản phẩm nào</p>';
     }
 
     // Show modal
@@ -237,7 +230,7 @@ function loadUserProfile() {
 
 // ========== SIDEBAR TOGGLE ==========
 function toggleSidebar() {
-    const sidebar = document.querySelector('.sidebar');
+    const sidebar = document.getElementById('sidebar');
     if (sidebar) {
         sidebar.classList.toggle('collapsed');
     }
@@ -257,13 +250,20 @@ function getOrderTypeLabel(type) {
     const labels = {
         'DELIVERY': 'Giao hàng',
         'PICKUP': 'Lấy tại quán',
-        'DINE_IN': 'Tại bàn'
+        'DINE_IN': 'Tại bàn',
+        'AT_COUNTER': 'Tại quầy',
+        'TAKEAWAY': 'Mang về'
     };
     return labels[type] || type || 'Tại bàn';
 }
 
 function escapeHtml(text) {
+    if (text == null) return '';
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
+
+// ========== EXPOSE FUNCTIONS FOR ONCLICK ==========
+window.updateOrderStatus = updateOrderStatus;
+window.showOrderDetails = showOrderDetails;
