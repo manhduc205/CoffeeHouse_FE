@@ -26,8 +26,10 @@ async function loadPandC() {
             </div>`;
     }
     
-    await loadPdCategories();
-    await loadPdProduct();
+    await Promise.all([
+        loadPdCategories(),
+        loadPdProduct()
+    ]);
 }
 
 // ========== LOAD CATEGORIES ==========
@@ -68,7 +70,7 @@ function getPdCached() {
 
 async function fetchPdFromApi(productId) {
     try {
-        const res = await window.fetchWithoutAuth(`/api/products/${productId}`);
+        const res = await window.fetchWithoutAuth(`/products/${productId}`);
         pdProduct = res?.data || (res?.id ? res : null);
         if (!pdProduct) { showPdError('Sản phẩm không tồn tại'); return; }
 
@@ -103,7 +105,7 @@ function renderPdProduct() {
         <div class="product-images">
             <div class="main-image" id="mainImage">
                 ${pdProduct.imageUrl
-                    ? `<img src="${pdProduct.imageUrl}" alt="${pdEsc(pdProduct.name)}" />`
+                    ? `<img src="${window.getFullImageUrl(pdProduct.imageUrl)}" alt="${pdEsc(pdProduct.name)}" />`
                     : `<span>☕</span>`
                 }
             </div>

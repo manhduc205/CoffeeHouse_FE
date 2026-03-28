@@ -13,10 +13,10 @@ let filteredOrders = [];
 let currentStatusFilter = 'all';
 
 // ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
+function initMyOrders() {
     loadOrders();
     initializeEventListeners();
-});
+}
 
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
@@ -356,3 +356,6 @@ function getPaymentMethodLabel(method) {
     };
     return labels[method] || method;
 }
+
+// ========== EXPOSE ==========
+window.loadUserOrders = initMyOrders;
