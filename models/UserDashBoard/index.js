@@ -24,6 +24,23 @@ let cart = [];
 let currentUser = null;
 let currentRoute = null;
 
+// ========== IMAGE HELPER ==========
+function getFullImageUrl(rawUrl) {
+    if (!rawUrl) return '';
+    const trimmed = String(rawUrl).trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    
+    // Convert anything starting with src/Assets to Assets/
+    let cleanPath = trimmed.replace(/\\/g, '/');
+    cleanPath = cleanPath.replace(/^src\/Assets\//i, 'Assets/');
+    cleanPath = cleanPath.replace(/^\/+/, ''); // remove heading slashes
+    if (!cleanPath.startsWith('Assets/')) cleanPath = 'Assets/' + cleanPath;
+    
+    return `${BASE_URL}/${cleanPath}`;
+}
+window.getFullImageUrl = getFullImageUrl;
+
+
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
     // checkAuthToken();
@@ -126,6 +143,7 @@ async function loadPage(pagePath) {
                     const s = document.createElement('script');
                     s.src = script.src;
                     s.async = false; // Đảm bảo thứ tự thực thi
+                    s.onload = () => { triggerPageInit(script.src); };
                     document.body.appendChild(s);
                     // Đợi script load xong mới chạy tiếp (nếu cần)
                 } else {
@@ -440,12 +458,17 @@ function renderCartDrawer() {
 
     if (checkoutBtn) checkoutBtn.disabled = false;
 
-    list.innerHTML = cart.map((item, idx) => `
+    list.innerHTML = cart.map((item, idx) => {
+        const fullImg = item.productImage && item.productImage !== '☕' 
+            ? window.getFullImageUrl(item.productImage) 
+            : null;
+
+        return `
         <div class="cart-item">
             <div class="cart-item__icon">
-                ${item.productImage && item.productImage.startsWith('http')
-                    ? `<img src="${item.productImage}" alt="${escapeHtml(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
-                    : (item.productImage || '☕')
+                ${fullImg
+                    ? `<img src="${fullImg}" alt="${escapeHtml(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
+                    : `☕`
                 }
             </div>
             <div class="cart-item__info">
@@ -456,7 +479,8 @@ function renderCartDrawer() {
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
-    `).join('');
+        `;
+    }).join('');
 
     updateCartTotal();
     updateCartBadge();
