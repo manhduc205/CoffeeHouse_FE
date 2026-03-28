@@ -13,11 +13,7 @@ function initMenuPage() {
     loadMenuData();
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMenuPage);
-} else {
-    initMenuPage();
-}
+
 
 // ========== LOAD DATA ==========
 async function loadMenuData() {
@@ -118,38 +114,21 @@ function renderProducts(products) {
         const minPrice     = getMenuMinPrice(product);
         const categoryName = getCategoryName(product.categoryId);
         return `
-        <article class="product-card" onclick="menuViewDetail(${product.id})">
-            <div class="product-figure">
+        <div class="hp-product-card" onclick="menuViewDetail(${product.id})">
+            <div class="hp-product-img">
                 ${product.imageUrl
-                    ? `<img src="${product.imageUrl}" alt="${escapeHtml(product.name)}" loading="lazy" />`
-                    : `<div class="product-figure-placeholder">☕</div>`
+                    ? `<img src="${window.getFullImageUrl(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy">`
+                    : `<div class="hp-product-placeholder">☕</div>`
                 }
-                <button class="btn-quick-add" onclick="event.stopPropagation(); menuQuickAdd(${product.id})">
+                <button class="hp-quick-add" onclick="event.stopPropagation(); menuQuickAdd(${product.id})">
                     <i class="fa-solid fa-plus"></i>
                 </button>
             </div>
-            <div class="product-body">
-                <div class="product-meta">
-                    <span class="product-category">${escapeHtml(categoryName)}</span>
-                </div>
-                <h3 class="product-name">${escapeHtml(product.name)}</h3>
-                <p class="product-description">${escapeHtml(product.description || '')}</p>
-                <div class="product-footer">
-                    <div class="product-price-box">
-                        <span class="price-label">Từ</span>
-                        <span class="price-value">${minPrice > 0 ? formatCurrency(minPrice) : 'Liên hệ'}</span>
-                    </div>
-                    <div class="product-actions" onclick="event.stopPropagation()">
-                        <button class="btn-icon-only" onclick="menuViewDetail(${product.id})" title="Chi tiết">
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                        <button class="btn-add-cart" onclick="menuQuickAdd(${product.id})">
-                            Thêm
-                        </button>
-                    </div>
-                </div>
+            <div class="hp-product-body">
+                <div class="hp-product-name">${escapeHtml(product.name)}</div>
+                <div class="hp-product-price">${minPrice > 0 ? formatCurrency(minPrice) : 'Liên hệ'}</div>
             </div>
-        </article>`;
+        </div>`;
     }).join('');
 }
 

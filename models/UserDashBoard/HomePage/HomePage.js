@@ -13,12 +13,7 @@ function initHomePage() {
     loadHpProducts();
 }
 
-// Auto-init on load
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initHomePage);
-} else {
-    initHomePage();
-}
+
 
 // ========== LOAD CATEGORIES ==========
 async function loadHpCategories() {
@@ -123,7 +118,7 @@ function renderHpProductsGrid(products) {
         <div class="hp-product-card" onclick="hpViewProductDetail(${product.id})">
             <div class="hp-product-img">
                 ${product.imageUrl
-                    ? `<img src="${product.imageUrl}" alt="${hpEsc(product.name)}" loading="lazy">`
+                    ? `<img src="${window.getFullImageUrl(product.imageUrl)}" alt="${hpEsc(product.name)}" loading="lazy">`
                     : `<div class="hp-product-placeholder">☕</div>`
                 }
                 <button class="hp-quick-add" onclick="event.stopPropagation(); hpQuickAddToCart(${product.id})">
