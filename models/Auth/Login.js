@@ -122,6 +122,7 @@ async function loginAs() {
             }
             else if (authorities.includes('BARISTA')) {
                 determinedUserType = 'barista';
+            }
 
             localStorage.setItem('user', JSON.stringify({ 
                 username: decodedToken.sub, 
@@ -141,7 +142,7 @@ async function loginAs() {
 
             // Redirect based on user type
             setTimeout(() => {
-                    (determinedUserType);
+                redirectToAppropriatePages(determinedUserType);
             }, 500);
         } else {
             throw new Error(responseData.message || 'Đăng nhập thất bại.');
