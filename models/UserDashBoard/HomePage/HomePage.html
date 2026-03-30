@@ -1,83 +1,72 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trang Chủ – Coffee House</title>
-    <link rel="stylesheet" href="../index.css">
-    <link rel="stylesheet" href="./HomePage/HomePage.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body>
-    <!-- ======= WELCOME BAR ======= -->
-    <div class="welcome-bar">
-        <div class="welcome-bar__inner">
-            <div class="welcome-greeting">
-                <span class="greeting-text">Chào buổi sáng ☕</span>
-                <span class="greeting-sub">Hôm nay bạn muốn uống gì?</span>
-            </div>
-            <div class="promo-chip">
-                <i class="fa-solid fa-tag"></i>
-                Size L giảm 10% hôm nay
-            </div>
+<style>@import url('./HomePage/HomePage.css');</style>
+
+<!-- ======= WELCOME BAR ======= -->
+<div class="welcome-bar">
+    <div class="welcome-bar__inner">
+        <div class="welcome-greeting">
+            <span class="greeting-text">Chào buổi sáng ☕</span>
+            <span class="greeting-sub">Hôm nay bạn muốn uống gì?</span>
+        </div>
+        <div class="promo-chip">
+            <i class="fa-solid fa-tag"></i>
+            Size L giảm 10% hôm nay
         </div>
     </div>
+</div>
 
-    <!-- ======= CATEGORY QUICK-PICK ======= -->
-    <div class="category-strip" id="hpCategoryStrip">
-        <!-- Rendered by HomePage.js from /categories -->
-        <button class="cat-pill active" onclick="hpFilterByCategory(null)"><span>🌟</span> Tất cả</button>
+<!-- ======= CATEGORY QUICK-PICK ======= -->
+<div class="category-strip" id="hpCategoryStrip">
+    <!-- Rendered by HomePage.js from /categories -->
+    <button class="cat-pill active" onclick="hpFilterByCategory(null)"><span>🌟</span> Tất cả</button>
+</div>
+
+<!-- ======= FEATURED PRODUCTS ======= -->
+<section class="home-section">
+    <div class="section-heading">
+        <div>
+            <p class="section-eyebrow">Nổi bật</p>
+            <h2 class="section-title">Sản phẩm yêu thích</h2>
+        </div>
+        <a href="#" class="section-link nav-link" data-route="menu">Xem toàn bộ thực đơn</a>
     </div>
+    <div class="hp-products-grid" id="featuredProducts">
+        <div class="hp-loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>Đang tải sản phẩm...</span>
+        </div>
+    </div>
+</section>
 
-    <!-- ======= FEATURED PRODUCTS ======= -->
-    <section class="home-section">
-        <div class="section-heading">
-            <div>
-                <p class="section-eyebrow">Nổi bật</p>
-                <h2 class="section-title">Sản phẩm yêu thích</h2>
-            </div>
-            <a href="#" class="section-link nav-link" data-route="menu">Xem toàn bộ thực đơn</a>
+<!-- ======= WHY US ======= -->
+<section class="home-section why-us-section">
+    <div class="section-heading" style="justify-content:center;text-align:center;">
+        <div>
+            <p class="section-eyebrow">Cam kết</p>
+            <h2 class="section-title">Tại sao chọn Coffee House?</h2>
         </div>
-        <div class="hp-products-grid" id="featuredProducts">
-            <div class="hp-loading">
-                <i class="fa-solid fa-spinner fa-spin"></i>
-                <span>Đang tải sản phẩm...</span>
-            </div>
+    </div>
+    <div class="why-grid">
+        <div class="why-card">
+            <div class="why-icon" style="--c1:#bbf7d0;--c2:#4ade80;"><i class="fa-solid fa-leaf"></i></div>
+            <h3>Nguyên liệu sạch</h3>
+            <p>Matcha Kyoto, cà phê từ Buôn Ma Thuột và đà lạt – được chọn lọc từ nguồn gốc rõ ràng.</p>
         </div>
-    </section>
+        <div class="why-card">
+            <div class="why-icon" style="--c1:#fde68a;--c2:#f59e0b;"><i class="fa-solid fa-bolt"></i></div>
+            <h3>Pha chế nhanh</h3>
+            <p>Đội barista chuyên nghiệp – đơn hàng hoàn thành trong 5 phút, giao tận tay trong 20 phút.</p>
+        </div>
+        <div class="why-card">
+            <div class="why-icon" style="--c1:#ddd6fe;--c2:#8b5cf6;"><i class="fa-solid fa-gift"></i></div>
+            <h3>Ưu đãi mỗi ngày</h3>
+            <p>Tích điểm mỗi đơn, nhận voucher miễn phí theo tháng dành riêng cho khách thân thiết.</p>
+        </div>
+        <div class="why-card">
+            <div class="why-icon" style="--c1:#fed7aa;--c2:#f97316;"><i class="fa-solid fa-truck-fast"></i></div>
+            <h3>Giao hàng nhanh</h3>
+            <p>Giao trong bán kính 3km hoàn toàn miễn phí, cam kết đúng giờ hoặc hoàn tiền.</p>
+        </div>
+    </div>
+</section>
 
-    <!-- ======= WHY US ======= -->
-    <section class="home-section why-us-section">
-        <div class="section-heading" style="justify-content:center;text-align:center;">
-            <div>
-                <p class="section-eyebrow">Cam kết</p>
-                <h2 class="section-title">Tại sao chọn Coffee House?</h2>
-            </div>
-        </div>
-        <div class="why-grid">
-            <div class="why-card">
-                <div class="why-icon" style="--c1:#bbf7d0;--c2:#4ade80;"><i class="fa-solid fa-leaf"></i></div>
-                <h3>Nguyên liệu sạch</h3>
-                <p>Matcha Kyoto, cà phê từ Buôn Ma Thuột và đà lạt – được chọn lọc từ nguồn gốc rõ ràng.</p>
-            </div>
-            <div class="why-card">
-                <div class="why-icon" style="--c1:#fde68a;--c2:#f59e0b;"><i class="fa-solid fa-bolt"></i></div>
-                <h3>Pha chế nhanh</h3>
-                <p>Đội barista chuyên nghiệp – đơn hàng hoàn thành trong 5 phút, giao tận tay trong 20 phút.</p>
-            </div>
-            <div class="why-card">
-                <div class="why-icon" style="--c1:#ddd6fe;--c2:#8b5cf6;"><i class="fa-solid fa-gift"></i></div>
-                <h3>Ưu đãi mỗi ngày</h3>
-                <p>Tích điểm mỗi đơn, nhận voucher miễn phí theo tháng dành riêng cho khách thân thiết.</p>
-            </div>
-            <div class="why-card">
-                <div class="why-icon" style="--c1:#fed7aa;--c2:#f97316;"><i class="fa-solid fa-truck-fast"></i></div>
-                <h3>Giao hàng nhanh</h3>
-                <p>Giao trong bán kính 3km hoàn toàn miễn phí, cam kết đúng giờ hoặc hoàn tiền.</p>
-            </div>
-        </div>
-    </section>
-
-    <script src="./HomePage/HomePage.js"></script>
-</body>
-</html>
+<script src="./HomePage/HomePage.js"></script>

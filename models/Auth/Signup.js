@@ -4,8 +4,8 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const REGISTER_ENDPOINT = `${API_BASE_URL}/auth/register`;
+const API_BASE_URL = 'http://localhost:8080';
+const REGISTER_ENDPOINT = `${API_BASE_URL}/users`;
 
 // ========== DOM ELEMENTS ==========
 const signupForm = document.getElementById('signupForm');
