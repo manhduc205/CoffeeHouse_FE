@@ -50,7 +50,7 @@ async function updateOrder(orderId, updateData) {
  * @returns {Promise}
  */
 async function getOrderById(orderId) {
-    return await fetchWithAuth(`/orders/${orderId}`, {
+    return await fetchWithAuth(`/orders/${orderId}/detail`, {
         method: 'GET'
     });
 }
@@ -338,7 +338,7 @@ async function openOrderDetail(orderId) {
         `;
 
         let total = 0;
-        const items = order.orderItems || [];
+        const items = order.items || order.orderItems || [];
 
         items.forEach(item => {
             const subtotal = (item.priceAtPurchase || item.price || 0) * (item.quantity || 0);
@@ -406,7 +406,18 @@ function openEditOrderModal(orderId) {
     document.getElementById('edit-note').value = order.note || '';
 
     const tableSelect = document.getElementById('edit-table-number');
-    if (tableSelect) tableSelect.value = order.tableNumber || '';
+    if (tableSelect) {
+        // Tự động generate nếu option chưa có (trừ option mặc định)
+        if (tableSelect.options.length <= 1) {
+            for (let i = 1; i <= 20; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `Bàn ${i}`;
+                tableSelect.appendChild(opt);
+            }
+        }
+        tableSelect.value = order.tableNumber || '';
+    }
 
     toggleEditTableGroup(order.orderType || 'AT_COUNTER');
     document.getElementById('editOrderModal').style.display = 'flex';
@@ -552,19 +563,32 @@ async function submitEditItemNote(event) {
     const itemId = parseInt(document.getElementById('edit-item-id').value);
     const newNote = document.getElementById('edit-item-note').value;
 
+    if (!currentOrderDetailId) {
+        showError('Không xác định được đơn hàng hiện tại');
+        return;
+    }
+
     try {
         showLoading();
-        // TODO: Call API to update order item note
-        // For now, just close the modal
-        showSuccess('Cập nhật ghi chú thành công!');
-        closeEditItemNoteModal();
+        
+        // Call API to update order item note
+        const response = await fetchWithAuth(`/orders/${currentOrderDetailId}/items/${itemId}/note`, {
+            method: 'PATCH',
+            body: JSON.stringify({ note: newNote })
+        });
+        
+        if (response.success) {
+            showSuccess(response.message || 'Cập nhật ghi chú thành công!');
+            closeEditItemNoteModal();
 
-        if (currentOrderDetailId) {
+            // Refresh the order details
             await openOrderDetail(currentOrderDetailId);
+        } else {
+            throw new Error(response.message || 'Cập nhật thất bại');
         }
     } catch (error) {
         console.error('Error updating item note:', error);
-        showError('Không thể cập nhật ghi chú');
+        showError(error.message || 'Không thể cập nhật ghi chú');
     } finally {
         hideLoading();
     }
@@ -597,11 +621,14 @@ async function showInvoice(orderId) {
 }
 
 function generateInvoiceHTML(order) {
-    const orderType = order.orderType === 'AT_COUNTER' ? 'TẠI QUẦY' : 'MANG VỀ / TAKE AWAY';
-    const tableInfo = order.tableNumber ? `BÀN SỐ: ${order.tableNumber}` : orderType;
+    const globalOrder = orders.find(o => o.id === order.id || o.orderCode === order.orderCode) || {};
+    const finalOrderType = order.orderType || globalOrder.orderType;
+    const orderType = finalOrderType === 'AT_COUNTER' ? 'TẠI QUẦY' : 'MANG VỀ / TAKE AWAY';
+    const finalTableNumber = order.tableNumber || globalOrder.tableNumber;
+    const tableInfo = finalTableNumber ? `BÀN SỐ: ${finalTableNumber}` : orderType;
 
     let subtotal = 0;
-    const items = order.orderItems || [];
+    const items = order.items || order.orderItems || [];
 
     items.forEach(item => {
         subtotal += (item.priceAtPurchase || item.price || 0) * (item.quantity || 0);
@@ -611,8 +638,8 @@ function generateInvoiceHTML(order) {
         <div class="invoice-header">
             <div class="invoice-shop-name">COFFEE HOUSE</div>
             <div class="invoice-title">HÓA ĐƠN</div>
-            <div class="invoice-info">Mã đơn: ${order.orderCode || order.id}</div>
-            <div class="invoice-info">Ngày: ${order.createdAt || new Date().toLocaleString('vi-VN')}</div>
+            <div class="invoice-info">Mã đơn: ${order.orderCode || order.id || globalOrder.orderCode || globalOrder.id}</div>
+            <div class="invoice-info">Ngày: ${order.createdAt || globalOrder.createdAt || new Date().toLocaleString('vi-VN')}</div>
             <div class="invoice-table-pos">${tableInfo}</div>
         </div>
 

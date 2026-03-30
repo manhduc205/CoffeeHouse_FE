@@ -117,6 +117,9 @@ async function loginAs() {
             } else if (authorities.includes('USER')) {
                 determinedUserType = 'customer'; // Hoặc 'user' tùy bạn map ở hàm chuyển hướng
             }
+            else if (authorities.includes('STAFF')){
+                determinedUserType = 'employee';
+            }
             else if (authorities.includes('SHIPPER')) {
                 determinedUserType = 'shipper';
             }
@@ -164,7 +167,7 @@ async function loginAs() {
 function redirectToAppropriatePages(userType) {
     const redirectMap = {
         customer: '../UserDashBoard/index.html',
-        employee: '../EmployeeDashBoard/index.html',
+        employee: '../EmployeeDashBoard/MasterLayout.html',
         barista: '../BaristaDashBoard/index.html',
         shipper: '../ShipperDashBoard/index.html',
         admin: '../AdminDashBoard/index.html'
