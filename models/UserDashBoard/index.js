@@ -131,23 +131,39 @@ async function loadPage(pagePath) {
         const response = await fetch(pagePath);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const html = await response.text();
-        container.innerHTML = html;
+        
+        // Tạo một template tạm để xử lý HTML
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+
+        // Xử lý Style tags: đưa lên head để đảm bảo load CSS mượt mà
+        const styles = temp.querySelectorAll('style, link[rel="stylesheet"]');
+        styles.forEach(style => {
+            // Check nếu style này đã tồn tại chưa (tránh duplicate)
+            const styleId = style.getAttribute('id') || `style-${Math.random().toString(36).substr(2, 9)}`;
+            if (!style.getAttribute('id')) style.setAttribute('id', styleId);
+            
+            const existing = document.getElementById(styleId);
+            if (!existing) {
+                document.head.appendChild(style.cloneNode(true));
+            }
+            style.remove(); // Xóa khỏi temp để không chèn vào pageContainer
+        });
+
+        container.innerHTML = temp.innerHTML;
 
         // Xử lý script trong trang được load
-        const scripts = container.querySelectorAll('script');
+        const scripts = temp.querySelectorAll('script');
         for (const script of scripts) {
             if (script.src) {
-                // Kiểm tra xem script đã tồn tại chưa để tránh load lại nhiều lần
                 const existing = document.querySelector(`script[src="${script.src}"]`);
                 if (!existing) {
                     const s = document.createElement('script');
                     s.src = script.src;
-                    s.async = false; // Đảm bảo thứ tự thực thi
+                    s.async = false;
                     s.onload = () => { triggerPageInit(script.src); };
                     document.body.appendChild(s);
-                    // Đợi script load xong mới chạy tiếp (nếu cần)
                 } else {
-                    // Nếu đã có script, ta cần gọi lại hàm init của trang đó
                     triggerPageInit(script.src);
                 }
             } else {
@@ -185,6 +201,18 @@ function triggerPageInit(scriptSrc) {
     } else if (scriptSrc.includes('ProductDetail.js')) {
         if (typeof window.initProductDetailPage === 'function') {
             window.initProductDetailPage();
+        }
+    } else if (scriptSrc.includes('CheckoutPage.js')) {
+        if (typeof window.initCheckoutPage === 'function') {
+            window.initCheckoutPage();
+        }
+    } else if (scriptSrc.includes('CartPage.js')) {
+        if (typeof window.refreshCartPage === 'function') {
+            window.refreshCartPage();
+        }
+    } else if (scriptSrc.includes('OrderSuccess.js')) {
+        if (typeof window.initOrderSuccess === 'function') {
+            window.initOrderSuccess();
         }
     }
 }
@@ -226,11 +254,14 @@ function logout() {
  * Gọi API không cần JWT – sub-page tự truyền endpoint và options
  */
 async function fetchWithoutAuth(endpoint, options = {}) {
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const url = `${BASE_URL}${endpoint}`;
+    console.log(`[API Request - No Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
+    const response = await fetch(url, {
         ...options,
         headers: { 'Content-Type': 'application/json', ...options.headers },
     });
     const data = await response.json();
+    console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
     if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
     return data;
 }
@@ -243,7 +274,10 @@ async function fetchWithAuth(endpoint, options = {}) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const url = `${BASE_URL}${endpoint}`;
+    console.log(`[API Request - Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
+
+    const response = await fetch(url, {
         ...options,
         headers: { ...headers, ...options.headers },
     });
@@ -256,6 +290,7 @@ async function fetchWithAuth(endpoint, options = {}) {
     }
 
     const data = await response.json();
+    console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
     if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
     return data;
 }
@@ -275,13 +310,16 @@ async function loadCart() {
                 cart = await enrichCartItems(res.data);
                 localStorage.setItem('cart', JSON.stringify(cart));
             } else {
-                loadCartFromStorage();
+                cart = [];
+                localStorage.setItem('cart', '[]');
             }
         } catch {
-            loadCartFromStorage();
+            cart = [];
+            localStorage.setItem('cart', '[]');
         }
     } else {
-        loadCartFromStorage();
+        cart = [];
+        localStorage.setItem('cart', '[]');
     }
     updateCartBadge();
 }
@@ -293,7 +331,7 @@ async function enrichCartItems(cartItems) {
     if (!cartItems || cartItems.length === 0) return [];
     try {
         const res = await fetchWithoutAuth('/products');
-        const products = (res && res.data) ? res.data : [];
+        const products = Array.isArray(res) ? res : (res?.data || res?.content || []);
 
         return cartItems.map(item => {
             let foundProduct = null;
@@ -346,6 +384,14 @@ async function addToCart(product, size, quantity = 1) {
     const token = localStorage.getItem('authToken');
     const user  = JSON.parse(localStorage.getItem('user') || '{}');
 
+    if (!token || !user.id) {
+        showNotification('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
+        setTimeout(() => {
+            window.location.href = '../Auth/Login.html';
+        }, 1500);
+        return;
+    }
+
     const newItem = {
         cartItemId:    null,
         id:            product.id,
@@ -362,37 +408,33 @@ async function addToCart(product, size, quantity = 1) {
         c.id === newItem.id && c.size === newItem.size
     );
 
-    if (token && user.id) {
-        try {
-            if (existingIdx >= 0) {
-                const existing = cart[existingIdx];
-                const newQty   = existing.quantity + quantity;
-                if (existing.cartItemId) {
-                    // Gọi PUT /cart-items/{id}
-                    await fetchWithAuth(`/cart-items/${existing.cartItemId}`, {
-                        method: 'PUT',
-                        body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty }),
-                    });
-                } else {
-                    // Gọi POST /cart-items
-                    await fetchWithAuth('/cart-items', {
-                        method: 'POST',
-                        body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty }),
-                    });
-                }
-                cart[existingIdx].quantity = newQty;
+    try {
+        if (existingIdx >= 0) {
+            const existing = cart[existingIdx];
+            const newQty   = existing.quantity + quantity;
+            if (existing.cartItemId) {
+                // Gọi PUT /cart-items/{id}
+                await fetchWithAuth(`/cart-items/${existing.cartItemId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ quantity: newQty }),
+                });
             } else {
                 // Gọi POST /cart-items
                 await fetchWithAuth('/cart-items', {
                     method: 'POST',
-                    body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity }),
+                    body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty }),
                 });
-                cart.push(newItem);
             }
-        } catch {
-            existingIdx >= 0 ? (cart[existingIdx].quantity += quantity) : cart.push(newItem);
+            cart[existingIdx].quantity = newQty;
+        } else {
+            // Gọi POST /cart-items
+            await fetchWithAuth('/cart-items', {
+                method: 'POST',
+                body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity }),
+            });
+            cart.push(newItem);
         }
-    } else {
+    } catch {
         existingIdx >= 0 ? (cart[existingIdx].quantity += quantity) : cart.push(newItem);
     }
 
