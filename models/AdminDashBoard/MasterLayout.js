@@ -62,8 +62,28 @@ const MODULES = {
 // ========== STATE ==========
 let currentModule = null;
 
+// ========== AUTHENTICATION CHECK ==========
+function checkAuthentication() {
+    const token = localStorage.getItem('authToken');
+    const userType = localStorage.getItem('userType');
+    
+    // Nếu không có token hoặc không phải admin, chuyển về trang login
+    if (!token || userType !== 'admin') {
+        console.warn('⚠️ Không có quyền truy cập trang Admin. Đang chuyển hướng về trang đăng nhập...');
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+        localStorage.removeItem('userType');
+        window.location.href = '../Auth/Login.html';
+        return false;
+    }
+    
+    console.log('✅ Xác thực Admin thành công');
+    return true;
+}
+
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
+    checkAuthentication();
     initializeMenuListeners();
     // Load default module (Categories)
     loadModule('categories');
@@ -90,10 +110,7 @@ function initializeMenuListeners() {
     // Logout
     document.querySelector('.logout-link')?.addEventListener('click', (e) => {
         e.preventDefault();
-        if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
-            // Handle logout
-            window.location.href = '/login';
-        }
+        handleLogout();
     });
 }
 
@@ -157,6 +174,25 @@ function updateActiveMenu(moduleName) {
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
     sidebar.classList.toggle('collapsed');
+}
+
+// ========== LOGOUT HANDLER ==========
+function handleLogout() {
+    if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+        // Xóa tất cả dữ liệu liên quan đến authentication
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+        localStorage.removeItem('userType');
+        
+        // Xóa thêm các key khác nếu có
+        localStorage.removeItem('rememberedUsername');
+        
+        // Log để debug
+        console.log('🚪 Đăng xuất thành công. Đã xóa JWT và thông tin user.');
+        
+        // Chuyển hướng về trang đăng nhập
+        window.location.href = '../Auth/Login.html';
+    }
 }
 
 // ========== UTILITY FUNCTIONS ==========
