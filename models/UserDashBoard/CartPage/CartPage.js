@@ -1,163 +1,206 @@
 /**
  * CartPage.js – Shopping Cart Page Logic
- * Tự gọi API /cart-items/{id} qua window.fetchWithAuth
+ * Tích hợp API từ CartItemController
  */
 
-let localCart = [];
-
 function initCartPage() {
-    loadLocalCart();
-    renderCart();
+    refreshCartData();
 }
 
+// Tự thực thi nếu load trực tiếp hoặc qua SPA
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCartPage);
 } else {
     initCartPage();
 }
 
-// ========== LOAD ==========
-function loadLocalCart() {
-    try { localCart = JSON.parse(localStorage.getItem('cart') || '[]'); }
-    catch { localCart = []; }
-}
+// ========== REFRESH DATA ==========
+async function refreshCartData() {
+    const rowsContainer = document.getElementById('cartItemsBody');
+    if (rowsContainer) {
+        rowsContainer.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 40px; color: #999">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Đang tải giỏ hàng...
+                </td>
+            </tr>`;
+    }
 
-function saveLocalCart() {
-    localStorage.setItem('cart', JSON.stringify(localCart));
-    if (window.cart !== undefined) window.cart = localCart;
-    if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+    if (typeof window.loadCart === 'function') {
+        await window.loadCart();
+    }
+    renderCart();
 }
 
 // ========== RENDER ==========
 function renderCart() {
     const rowsContainer = document.getElementById('cartItemsBody');
-    const emptyState    = document.getElementById('cartEmptyState');
-    const itemsFoot     = document.getElementById('cartItemsFoot');
+    const emptyState    = document.getElementById('cartEmptyState'); // Note: HTML uses a table row for empty state
     const checkoutBtn   = document.getElementById('btnCheckout');
     const countEl       = document.getElementById('cartItemCount');
 
     if (!rowsContainer) return;
 
-    const total = localCart.reduce((s, i) => s + i.quantity, 0);
-    if (countEl) countEl.textContent = `${total} món`;
+    // Lấy dữ liệu từ global cart (đã được enrich trong index.js)
+    const currentCart = window.cart || [];
+    
+    const totalItems = currentCart.reduce((s, i) => s + i.quantity, 0);
+    if (countEl) countEl.textContent = `${totalItems} món`;
 
-    if (!localCart.length) {
-        rowsContainer.innerHTML = '';
-        if (emptyState)  emptyState.style.display = 'flex';
-        if (itemsFoot)   itemsFoot.style.display  = 'none';
+    if (!currentCart.length) {
+        rowsContainer.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 60px; color: #999">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+                    <p>Giỏ hàng của bạn đang trống</p>
+                    <button class="btn-continue" onclick="goToMenu()" style="margin-top: 1rem; float: none;">Tiếp Tục Mua Sắm</button>
+                </td>
+            </tr>`;
         if (checkoutBtn) checkoutBtn.disabled = true;
-        updateSummary();
+        updateSummary(currentCart);
         return;
     }
 
-    if (emptyState)  emptyState.style.display = 'none';
-    if (itemsFoot)   itemsFoot.style.display  = 'flex';
     if (checkoutBtn) checkoutBtn.disabled = false;
 
-    rowsContainer.innerHTML = localCart.map((item, idx) => `
-        <div class="cart-row">
-            <div class="cart-row__icon">
-                ${item.productImage && item.productImage.startsWith('http')
-                    ? `<img src="${item.productImage}" alt="${cpEsc(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
-                    : (item.productImage || '☕')
-                }
-            </div>
-            <div class="cart-row__info">
-                <div class="cart-row__name">${cpEsc(item.productName || 'Sản phẩm')}</div>
-                <span class="cart-row__size">${cpEsc(item.size || 'M')}</span>
-                <div class="cart-row__price">${cpFmt(item.price)} / ly</div>
-            </div>
-            <div class="cart-row__controls">
-                <button class="qty-btn" onclick="cpUpdateQty(${idx}, ${item.quantity - 1})">−</button>
-                <span class="qty-display">${item.quantity}</span>
-                <button class="qty-btn" onclick="cpUpdateQty(${idx}, ${item.quantity + 1})">+</button>
-            </div>
-            <div class="cart-row__subtotal">${cpFmt(item.price * item.quantity)}</div>
-            <button class="cart-row__remove" onclick="cpRemoveItem(${idx})" title="Xóa">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>`).join('');
+    rowsContainer.innerHTML = currentCart.map((item, idx) => {
+        const fullImg = item.productImage && item.productImage !== '☕' 
+            ? (window.getFullImageUrl ? window.getFullImageUrl(item.productImage) : item.productImage)
+            : '☕';
 
-    updateSummary();
+        return `
+        <tr>
+            <td>
+                <div class="cart-product-cell">
+                    <div class="cart-product-img">
+                        ${fullImg.startsWith('http') || fullImg.startsWith('/') || fullImg.startsWith('Assets')
+                            ? `<img src="${fullImg}" alt="${cpEsc(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
+                            : `<span>${fullImg}</span>`
+                        }
+                    </div>
+                    <div class="cart-product-info">
+                        <div class="cart-product-name">${cpEsc(item.productName || 'Sản phẩm')}</div>
+                    </div>
+                </div>
+            </td>
+            <td><span class="cart-size-badge">${cpEsc(item.size || 'M')}</span></td>
+            <td><div class="cart-price">${cpFmt(item.price)}</div></td>
+            <td>
+                <div class="cart-qty-controls">
+                    <button class="qty-btn" onclick="cpUpdateQty(${idx}, ${item.quantity - 1})">−</button>
+                    <span class="qty-display">${item.quantity}</span>
+                    <button class="qty-btn" onclick="cpUpdateQty(${idx}, ${item.quantity + 1})">+</button>
+                </div>
+            </td>
+            <td><div class="cart-subtotal">${cpFmt(item.price * item.quantity)}</div></td>
+            <td>
+                <button class="cart-btn-remove" onclick="cpRemoveItem(${idx})" title="Xóa">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    updateSummary(currentCart);
 }
 
 // ========== UPDATE QUANTITY ==========
 async function cpUpdateQty(index, newQty) {
+    const currentCart = window.cart || [];
+    if (index < 0 || index >= currentCart.length) return;
+
     const qty = Math.max(1, Math.min(parseInt(newQty) || 1, 99));
-    if (index < 0 || index >= localCart.length) return;
+    const item = currentCart[index];
 
-    const item = localCart[index];
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-
-    // Gọi PUT /cart-items/{cartItemId} nếu có token và cartItemId
+    // Nếu đã đăng nhập và có cartItemId, gọi API PUT /cart-items/{id}
     if (item.cartItemId && typeof window.fetchWithAuth === 'function') {
         try {
             await window.fetchWithAuth(`/cart-items/${item.cartItemId}`, {
                 method: 'PUT',
                 body: JSON.stringify({
-                    userId:        item.userId || user.id,
-                    productSizeId: item.productSizeId,
-                    quantity:      qty,
+                    quantity: qty,
                 }),
             });
         } catch (err) {
-            console.warn('[CartPage] PUT /cart-items failed:', err);
+            console.error('[CartPage] PUT /cart-items failed:', err);
+            window.showNotification?.('Không thể cập nhật số lượng!', 'error');
+            return;
         }
     }
 
-    localCart[index].quantity = qty;
-    saveLocalCart();
+    // Cập nhật local state và render lại
+    item.quantity = qty;
+    if (typeof window.saveCart === 'function') {
+        window.saveCart();
+    } else {
+        localStorage.setItem('cart', JSON.stringify(currentCart));
+    }
     renderCart();
 }
 
 // ========== REMOVE ITEM ==========
 async function cpRemoveItem(index) {
-    if (index < 0 || index >= localCart.length) return;
-    const item = localCart[index];
+    const currentCart = window.cart || [];
+    if (index < 0 || index >= currentCart.length) return;
+    
+    const item = currentCart[index];
     const name = item.productName || 'Sản phẩm';
 
-    // Gọi DELETE /cart-items/{cartItemId} nếu có token và cartItemId
     if (item.cartItemId && typeof window.fetchWithAuth === 'function') {
         try {
             await window.fetchWithAuth(`/cart-items/${item.cartItemId}`, {
                 method: 'DELETE',
             });
         } catch (err) {
-            console.warn('[CartPage] DELETE /cart-items failed:', err);
+            console.error('[CartPage] DELETE /cart-items failed:', err);
+            window.showNotification?.('Không thể xóa sản phẩm!', 'error');
+            return;
         }
     }
 
-    localCart.splice(index, 1);
-    saveLocalCart();
+    currentCart.splice(index, 1);
+    if (typeof window.saveCart === 'function') {
+        window.saveCart();
+    } else {
+        localStorage.setItem('cart', JSON.stringify(currentCart));
+    }
     renderCart();
     window.showNotification?.(`Đã xóa "${name}" khỏi giỏ!`);
 }
 
 // ========== CLEAR CART ==========
 async function cpClearCart() {
+    const currentCart = window.cart || [];
+    if (currentCart.length === 0) return;
+    
     if (!confirm('Xóa tất cả sản phẩm trong giỏ hàng?')) return;
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
 
-    // Gọi DELETE /cart-items/user/{userId}
-    if (user.id && typeof window.fetchWithAuth === 'function') {
+    if (typeof window.fetchWithAuth === 'function' && localStorage.getItem('authToken')) {
         try {
-            await window.fetchWithAuth(`/cart-items/user/${user.id}`, {
+            await window.fetchWithAuth(`/cart-items/clearCart`, {
                 method: 'DELETE',
             });
         } catch (err) {
-            console.warn('[CartPage] DELETE /cart-items/user failed:', err);
+            console.error('[CartPage] DELETE /cart-items/clearCart failed:', err);
+            window.showNotification?.('Không thể xóa giỏ hàng!', 'error');
+            return;
         }
     }
 
-    localCart = [];
-    saveLocalCart();
+    window.cart = [];
+    if (typeof window.saveCart === 'function') {
+        window.saveCart();
+    } else {
+        localStorage.setItem('cart', []);
+    }
     renderCart();
+    window.showNotification?.('Đã xóa sạch giỏ hàng!');
 }
 
 // ========== SUMMARY ==========
-function updateSummary() {
-    const subtotal = localCart.reduce((s, i) => s + i.price * i.quantity, 0);
-    const shipping = 0;
+function updateSummary(currentCart) {
+    const subtotal = currentCart.reduce((s, i) => s + (i.price * i.quantity), 0);
+    const shipping = subtotal > 0 ? 30000 : 0; // Giả định phí ship 30k
     const total    = subtotal + shipping;
 
     const sub = document.getElementById('subtotalValue');
@@ -165,7 +208,7 @@ function updateSummary() {
     const tot = document.getElementById('totalValue');
 
     if (sub) sub.textContent = cpFmt(subtotal);
-    if (shp) { shp.textContent = shipping > 0 ? cpFmt(shipping) : 'Miễn phí'; shp.className = shipping > 0 ? '' : 'shipping-free'; }
+    if (shp) shp.textContent = subtotal > 0 ? cpFmt(shipping) : '0 ₫';
     if (tot) tot.textContent = cpFmt(total);
 }
 
@@ -181,7 +224,8 @@ function applyPromo() {
 // ========== NAVIGATION ==========
 function goToMenu()     { window.navigateTo?.('menu'); }
 function goToCheckout() {
-    if (!localCart.length) { window.showNotification?.('Giỏ hàng trống!', 'error'); return; }
+    const currentCart = window.cart || [];
+    if (!currentCart.length) { window.showNotification?.('Giỏ hàng trống!', 'error'); return; }
     window.navigateTo?.('checkout');
 }
 
@@ -197,6 +241,8 @@ function cpFmt(v) {
 window.cpUpdateQty  = cpUpdateQty;
 window.cpRemoveItem = cpRemoveItem;
 window.cpClearCart  = cpClearCart;
+window.clearCart    = cpClearCart; // Alias cho HTML
 window.applyPromo   = applyPromo;
 window.goToMenu     = goToMenu;
 window.goToCheckout = goToCheckout;
+window.refreshCartPage = refreshCartData; // Expose for external reload

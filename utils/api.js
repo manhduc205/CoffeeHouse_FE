@@ -8,6 +8,7 @@ import { BASE_URL } from './config.js';
 export async function fetchWithoutAuth(endpoint, options = {}) {
     try {
         const url = `${BASE_URL}${endpoint}`;
+        console.log(`[API Request - No Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
 
         const response = await fetch(url, {
             ...options,
@@ -18,6 +19,7 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
         });
 
         const data = await response.json();
+        console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
 
         if (!response.ok) {
             throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -47,6 +49,8 @@ export async function fetchWithAuth(endpoint, options = {}) {
         if (token) {
             defaultHeaders['Authorization'] = `Bearer ${token}`;
         }
+        
+        console.log(`[API Request - Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
 
         const response = await fetch(url, {
             ...options,
@@ -65,6 +69,7 @@ export async function fetchWithAuth(endpoint, options = {}) {
         }
 
         const data = await response.json();
+        console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
 
         if (!response.ok) {
             throw new Error(data.message || `HTTP error! status: ${response.status}`);

@@ -4,9 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const CHECKOUT_API_BASE = window.API_BASE_URL || 'http://localhost:8080/api';
-const ORDERS_ENDPOINT = `${CHECKOUT_API_BASE}/orders`;
-const SHIPPING_FEE = 30000;
+const SHIPPING_FEE = 0; // Tạm thời set = 0 theo yêu cầu
 
 // ========== STATE ==========
 let cartItems = [];
@@ -244,42 +242,36 @@ async function handleCheckoutSubmit(event) {
         .filter(Boolean)
         .join(', ');
 
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+
     const payload = {
-        customerName: `${formData.firstName} ${formData.lastName}`.trim(),
-        email: formData.email,
-        phone: formData.phone,
-        address: addressParts,
-        notes: formData.notes || null,
-        paymentMethod: formData.paymentMethod.toUpperCase(),
+        userId: user.id || null,
+        orderType: 'DELIVERY', // Hardcode for now, or use logic if needed
+        paymentMethod: formData.paymentMethod.toUpperCase() === 'CASH' ? 'CASH' : 'BANK_TRANSFER', // Ensure it matches PaymentMethod enum
+        tableNumber: null,
+        shippingAddress: addressParts,
+        receiverName: `${formData.firstName} ${formData.lastName}`.trim(),
+        receiverPhone: formData.phone,
+        shippingFee: (cartItems.length ? SHIPPING_FEE : 0),
+        note: formData.notes || null,
+        voucherId: null,
         items: cartItems.map(item => ({
-            productId: item.id || item.productId,
+            productSizeId: item.productSizeId,
             quantity: item.quantity,
             price: item.price,
-            size: item.size
-        })),
-        totalAmount: calculateSubtotal() + (cartItems.length ? SHIPPING_FEE : 0),
-        status: 'PENDING',
-        paymentStatus: formData.paymentMethod === 'cash' ? 'UNPAID' : 'PAID'
+            note: ""
+        }))
     };
 
-    const token = localStorage.getItem('authToken');
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
     try {
-        const response = await fetch(ORDERS_ENDPOINT, {
+        const result = await window.fetchWithAuth('/orders', {
             method: 'POST',
-            headers,
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error ${response.status}`);
-        }
-
-        const result = await response.json();
-        localStorage.setItem('lastOrderId', result.id || result.orderId || '');
+        // result là đối tượng ResponseData { success, message, data }
+        const orderId = result.data?.id || result.id || result.orderId || '';
+        localStorage.setItem('lastOrderId', orderId);
         localStorage.removeItem('cart');
         showCheckoutToast('Đặt hàng thành công! Đang chuyển đến trang xác nhận.', 'success');
 
@@ -352,3 +344,6 @@ function showCheckoutToast(message, type = 'info') {
         setTimeout(() => toast.remove(), 300);
     }, 2500);
 }
+
+// ========== GLOBAL EXPOSE ==========
+window.initCheckoutPage = initCheckoutPage;
