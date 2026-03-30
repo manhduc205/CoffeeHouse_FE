@@ -3,9 +3,10 @@
  * Handles delivery order fetching, filtering, and status updates
  */
 
+import { fetchWithAuth } from '../../utils/api.js';
+
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
+const ORDERS_ENDPOINT = '/orders';
 
 // ========== STATE ==========
 let allOrders = [];
@@ -72,12 +73,13 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderOrders() {
     try {
-        const response = await fetch(ORDERS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const response = await fetchWithAuth(ORDERS_ENDPOINT);
+        const orders = response.data || response || [];
 
-        // Filter only delivery orders
-        const orders = await response.json();
-        allOrders = orders.filter(o => o.orderType === 'DELIVERY');
+        // Shipper only tracks delivery orders that are ready or completed.
+        allOrders = orders.filter(
+            o => o.orderType === 'DELIVERY' && ['READY', 'COMPLETED'].includes(o.status)
+        );
 
         updateStats();
         renderOrders();
@@ -88,11 +90,11 @@ async function fetchAndRenderOrders() {
 
 function updateStats() {
     const totalCount = allOrders.length;
-    const deliveringCount = allOrders.filter(o => o.status === 'SHIPPING').length;
+    const readyCount = allOrders.filter(o => o.status === 'READY').length;
     const completedCount = allOrders.filter(o => o.status === 'COMPLETED').length;
 
     document.getElementById('totalOrders').textContent = totalCount;
-    document.getElementById('deliveringOrders').textContent = deliveringCount;
+    document.getElementById('readyOrders').textContent = readyCount;
     document.getElementById('completedOrders').textContent = completedCount;
 }
 
@@ -149,7 +151,7 @@ function renderOrderCard(order) {
                 <button class="btn-action" onclick="showOrderDetails('${escapeHtml(order.id || order.orderId)}')">
                     👁️ Chi tiết
                 </button>
-                ${order.status !== 'COMPLETED' ? `
+                ${order.status === 'READY' ? `
                     <button class="btn-action btn-action-danger" onclick="openStatusModal('${escapeHtml(order.id || order.orderId)}')">
                         ✏️ Cập nhật
                     </button>
@@ -161,7 +163,7 @@ function renderOrderCard(order) {
 
 // ========== ORDER DETAILS MODAL ==========
 function showOrderDetails(orderId) {
-    const order = allOrders.find(o => (o.id || o.orderId) === orderId);
+    const order = allOrders.find(o => String(o.id || o.orderId) === String(orderId));
     if (!order) return;
 
     selectedOrder = order;
@@ -198,11 +200,23 @@ function closeDetailModal() {
 
 // ========== STATUS UPDATE MODAL ==========
 function openStatusModal(orderId) {
-    const order = allOrders.find(o => (o.id || o.orderId) === orderId);
+    const order = allOrders.find(o => String(o.id || o.orderId) === String(orderId));
     if (!order) return;
 
+    if (order.status !== 'READY') {
+        alert('Chỉ có thể cập nhật đơn hàng ở trạng thái Sẵn sàng giao');
+        return;
+    }
+
     selectedOrder = order;
+    const statusSelect = document.getElementById('statusSelect');
+    if (statusSelect) {
+        statusSelect.value = 'COMPLETED';
+    }
     document.getElementById('statusForm').reset();
+    if (statusSelect) {
+        statusSelect.value = 'COMPLETED';
+    }
     document.getElementById('statusModal').classList.add('show');
 }
 
@@ -212,29 +226,28 @@ async function handleStatusSubmit(e) {
     if (!selectedOrder) return;
 
     const newStatus = document.getElementById('statusSelect')?.value;
-    const notes = document.getElementById('statusNotes')?.value || '';
+    const note = document.getElementById('statusNotes')?.value || '';
 
     if (!newStatus) {
         alert('Vui lòng chọn trạng thái');
         return;
     }
 
+    if (selectedOrder.status !== 'READY') {
+        alert('Chỉ có thể chuyển từ Sẵn sàng giao sang Đã giao');
+        return;
+    }
+
+    if (newStatus !== 'COMPLETED') {
+        alert('Trạng thái hợp lệ duy nhất là Đã giao');
+        return;
+    }
+
     try {
-        const token = localStorage.getItem('authToken');
-
-        const response = await fetch(
-            `${ORDERS_ENDPOINT}/${selectedOrder.id || selectedOrder.orderId}/status`,
-            {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ status: newStatus, notes })
-            }
-        );
-
-        if (!response.ok) throw new Error('Failed to update order status');
+        await fetchWithAuth(`${ORDERS_ENDPOINT}/${selectedOrder.id || selectedOrder.orderId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: newStatus, note })
+        });
 
         alert('Cập nhật trạng thái thành công!');
         closeStatusModal();
@@ -278,8 +291,7 @@ function logout() {
 // ========== HELPER FUNCTIONS ==========
 function getStatusDisplay(status) {
     const displays = {
-        'PENDING': 'Chờ giao',
-        'SHIPPING': 'Đang giao',
+        'READY': 'Sẵn sàng giao',
         'COMPLETED': 'Đã giao',
         'CANCELLED': 'Đã hủy'
     };
@@ -298,3 +310,7 @@ function escapeHtml(text) {
     div.textContent = text;
     return div.innerHTML;
 }
+
+// Expose for inline onclick handlers in HTML when using ES module.
+window.showOrderDetails = showOrderDetails;
+window.openStatusModal = openStatusModal;

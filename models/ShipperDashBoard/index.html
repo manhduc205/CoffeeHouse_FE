@@ -40,10 +40,10 @@
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon">🚚</div>
+                    <div class="stat-icon">📦</div>
                     <div class="stat-content">
-                        <div class="stat-label">Đang giao</div>
-                        <div class="stat-value" id="deliveringOrders">0</div>
+                        <div class="stat-label">Sẵn sàng giao</div>
+                        <div class="stat-value" id="readyOrders">0</div>
                     </div>
                 </div>
 
@@ -59,8 +59,7 @@
             <!-- ========== FILTER BUTTONS ========== -->
             <div class="filter-section">
                 <button class="filter-btn active" data-status="all">Tất cả</button>
-                <button class="filter-btn" data-status="PENDING">Chờ giao</button>
-                <button class="filter-btn" data-status="SHIPPING">Đang giao</button>
+                <button class="filter-btn" data-status="READY">Sẵn sàng giao</button>
                 <button class="filter-btn" data-status="COMPLETED">Đã giao</button>
             </div>
 
@@ -141,7 +140,6 @@
                     <label>Trạng thái mới:</label>
                     <select id="statusSelect" class="form-input" required>
                         <option value="">-- Chọn trạng thái --</option>
-                        <option value="SHIPPING">Đang giao</option>
                         <option value="COMPLETED">Đã giao</option>
                     </select>
                 </div>
@@ -158,6 +156,6 @@
     </div>
 
     <!-- ========== SCRIPTS ========== -->
-    <script src="./index.js"></script>
+    <script type="module" src="./index.js"></script>
 </body>
 </html>
