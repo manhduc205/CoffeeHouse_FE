@@ -50,7 +50,7 @@ const MODULES = {
         title: 'BÁO CÁO THU CHI'
     },
     'product-reports': {
-        path: './ProductReports/ProductReports.html',
+        path: './ProductReports/product_report.html',
         title: 'PHÂN TÍCH SẢN PHẨM'
     },
     'inventory-check-month': {
