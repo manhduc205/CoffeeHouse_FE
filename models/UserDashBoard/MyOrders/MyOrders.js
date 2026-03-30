@@ -4,7 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = 'http://localhost:8080';
 const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
 
 // ========== STATE ==========
@@ -30,12 +30,31 @@ function initializeEventListeners() {
 // ========== LOAD ORDERS ==========
 async function loadOrders() {
     try {
-        const userId = localStorage.getItem('userId') || 1;
-        const response = await fetch(`${ORDERS_ENDPOINT}?customerId=${userId}`);
+        const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+        
+        // Use the proper endpoint which is inside OrderController mapped to /api/orders
+        const apiUrl = 'http://localhost:8080/orders/myOrder'; 
+        
+        const response = await fetch(apiUrl, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
         if (!response.ok) throw new Error('Failed to load orders');
 
-        const data = await response.json();
+        const result = await response.json();
+        
+        // The API returns a wrapper: { success: true, message: "...", data: [...] }
+        const data = result.data || result; // handle both wrapper and unwrapped just in case
+        
         allOrders = Array.isArray(data) ? data : (data.content || []);
+        
+        // Sort orders by id or createdAt descending just in case they aren't sorted
+        allOrders.sort((a, b) => b.id - a.id);
+        
         filteredOrders = [...allOrders];
         renderOrders();
     } catch (error) {
