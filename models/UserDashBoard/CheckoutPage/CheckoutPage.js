@@ -5,9 +5,12 @@
 
 // ========== API CONFIGURATION ==========
 const SHIPPING_FEE = 0; // Tạm thời set = 0 theo yêu cầu
+const VOUCHERS_ENDPOINT = '/vouchers';
 
 // ========== STATE ==========
 let cartItems = [];
+let allVouchers = [];
+let selectedVoucher = null;
 let formData = {
     firstName: '',
     lastName: '',
@@ -36,6 +39,7 @@ const escapeHtmlSafe = (text) => {
 // ========== INITIALIZATION ==========
 function initCheckoutPage() {
     loadCartItems();
+    fetchVouchers();
     prefillCustomerInfo();
     initializeEventListeners();
     renderOrderSummary();
@@ -62,6 +66,10 @@ function initializeEventListeners() {
 
     document.getElementById('checkoutForm')?.addEventListener('submit', handleCheckoutSubmit);
     document.getElementById('btnBack')?.addEventListener('click', () => goBackToCart());
+    document.getElementById('btnApplyVoucher')?.addEventListener('click', handleApplyVoucher);
+    document.getElementById('voucherInput')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleApplyVoucher();
+    });
 }
 
 // ========== LOAD CART ITEMS ==========
@@ -76,6 +84,106 @@ function loadCartItems() {
     if (!cartItems || cartItems.length === 0) {
         showEmptyCart();
     }
+}
+
+// ========== FETCH VOUCHERS ==========
+async function fetchVouchers() {
+    try {
+        const response = await window.fetchWithAuth(VOUCHERS_ENDPOINT);
+        allVouchers = response.data || response || [];
+    } catch (error) {
+        console.error('Error fetching vouchers:', error);
+        allVouchers = [];
+    }
+}
+
+// ========== HANDLE APPLY VOUCHER ==========
+async function handleApplyVoucher() {
+    const voucherCode = document.getElementById('voucherInput')?.value.trim();
+    const statusDiv = document.getElementById('voucherStatus');
+    
+    if (!voucherCode) {
+        statusDiv.textContent = '❌ Vui lòng nhập mã voucher';
+        statusDiv.style.color = '#e53e3e';
+        selectedVoucher = null;
+        updateSummaryTotals();
+        return;
+    }
+    
+    // Find voucher by name or code
+    const voucher = allVouchers.find(v => 
+        (v.name && v.name.toLowerCase() === voucherCode.toLowerCase()) ||
+        (v.id && String(v.id) === voucherCode)
+    );
+    
+    if (!voucher) {
+        statusDiv.textContent = '❌ Mã voucher không tồn tại';
+        statusDiv.style.color = '#e53e3e';
+        selectedVoucher = null;
+        updateSummaryTotals();
+        return;
+    }
+    
+    // Check if voucher is active
+    if (!voucher.isActive) {
+        statusDiv.textContent = '❌ Voucher không còn hiệu lực';
+        statusDiv.style.color = '#e53e3e';
+        selectedVoucher = null;
+        updateSummaryTotals();
+        return;
+    }
+    
+    // Check date validity
+    const now = new Date();
+    const startDate = new Date(voucher.startDate);
+    const endDate = new Date(voucher.endDate);
+    if (now < startDate || now > endDate) {
+        statusDiv.textContent = '❌ Voucher đã hết hạn sử dụng';
+        statusDiv.style.color = '#e53e3e';
+        selectedVoucher = null;
+        updateSummaryTotals();
+        return;
+    }
+
+    // Check minimum bill total
+    const subtotal = calculateSubtotal();
+    if (subtotal < (voucher.minBillTotal || 0)) {
+        statusDiv.textContent = `❌ Đơn hàng tối thiểu ${formatCurrencySafe(voucher.minBillTotal)} để áp dụng voucher`;
+        statusDiv.style.color = '#e53e3e';
+        selectedVoucher = null;
+        updateSummaryTotals();
+        return;
+    }
+    
+    // Apply voucher
+    selectedVoucher = voucher;
+    const estimatedDiscount = calculateDiscount(subtotal, voucher);
+    statusDiv.textContent = `✅ Áp dụng voucher thành công. Giảm ${formatCurrencySafe(estimatedDiscount)}.`;
+    statusDiv.style.color = '#1d8346';
+    
+    updateSummaryTotals();
+}
+
+// ========== CALCULATE DISCOUNT ==========
+function calculateDiscount(subtotal, voucher) {
+    if (!voucher || subtotal <= 0) return 0;
+
+    const discountType = String(voucher.discountType || '').toUpperCase();
+    const discountValue = Number(voucher.discountValue) || 0;
+    const maxDiscountValue = Number(voucher.maxDiscountValue) || 0;
+
+    let discount = 0;
+    if (discountType === 'PERCENTAGE') {
+        discount = subtotal * (discountValue / 100);
+        if (maxDiscountValue > 0) {
+            discount = Math.min(discount, maxDiscountValue);
+        }
+    } else {
+        discount = discountValue;
+    }
+
+    discount = Math.min(discount, subtotal);
+    return Math.round(discount);
 }
 
 // ========== SHOW EMPTY CART ==========
@@ -171,7 +279,8 @@ function renderOrderSummary() {
 function updateSummaryTotals() {
     const subtotal = calculateSubtotal();
     const shipping = cartItems.length ? SHIPPING_FEE : 0;
-    const total = subtotal + shipping;
+    const discount = selectedVoucher ? calculateDiscount(subtotal, selectedVoucher) : 0;
+    const total = Math.max(0, subtotal + shipping - discount);
 
     if (document.getElementById('subtotal')) {
         document.getElementById('subtotal').textContent = formatCurrencySafe(subtotal);
@@ -179,6 +288,18 @@ function updateSummaryTotals() {
     if (document.getElementById('shipping')) {
         document.getElementById('shipping').textContent = formatCurrencySafe(shipping);
     }
+    
+    // Show/hide discount row
+    const discountRow = document.getElementById('discountRow');
+    const discountSpan = document.getElementById('discount');
+    if (discount > 0) {
+        if (discountRow) discountRow.style.display = 'flex';
+        if (discountSpan) discountSpan.textContent = `-${formatCurrencySafe(discount)}`;
+    } else {
+        if (discountRow) discountRow.style.display = 'none';
+        if (discountSpan) discountSpan.textContent = '-0 ₫';
+    }
+    
     if (document.getElementById('total')) {
         document.getElementById('total').textContent = formatCurrencySafe(total);
     }
@@ -254,7 +375,7 @@ async function handleCheckoutSubmit(event) {
         receiverPhone: formData.phone,
         shippingFee: (cartItems.length ? SHIPPING_FEE : 0),
         note: formData.notes || null,
-        voucherId: null,
+        voucherId: selectedVoucher ? selectedVoucher.id : null,
         items: cartItems.map(item => ({
             productSizeId: item.productSizeId,
             quantity: item.quantity,
@@ -272,7 +393,12 @@ async function handleCheckoutSubmit(event) {
         // result là đối tượng ResponseData { success, message, data }
         const orderId = result.data?.id || result.id || result.orderId || '';
         localStorage.setItem('lastOrderId', orderId);
+        localStorage.setItem('lastOrderTotalAmount', String(result.data?.totalAmount || 0));
         localStorage.removeItem('cart');
+        
+        // Reset voucher state
+        selectedVoucher = null;
+        
         showCheckoutToast('Đặt hàng thành công! Đang chuyển đến trang xác nhận.', 'success');
 
         setTimeout(() => {
@@ -280,6 +406,10 @@ async function handleCheckoutSubmit(event) {
         }, 1200);
     } catch (error) {
         console.error('Error submitting order:', error);
+        if (String(error.message || '').toLowerCase().includes('voucher')) {
+            selectedVoucher = null;
+            updateSummaryTotals();
+        }
         showCheckoutToast(error.message || 'Có lỗi xảy ra khi đặt hàng!', 'error');
     }
 }
