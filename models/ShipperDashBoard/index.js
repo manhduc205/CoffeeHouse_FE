@@ -123,6 +123,8 @@ function renderOrders() {
 function renderOrderCard(order) {
     const statusDisplay = getStatusDisplay(order.status);
     const totalAmount = formatCurrency(order.totalAmount || 0);
+    const phone = order.receiverPhone || order.customerPhone || 'N/A';
+    const address = order.shippingAddress || order.address || 'N/A';
 
     return `
         <div class="order-card">
@@ -139,11 +141,11 @@ function renderOrderCard(order) {
                 </div>
                 <div class="info-item">
                     <span class="info-label">Số điện thoại:</span>
-                    <span class="info-value">${escapeHtml(order.customerPhone || 'N/A')}</span>
+                    <span class="info-value">${escapeHtml(phone)}</span>
                 </div>
                 <div class="info-item">
                     <span class="info-label">Địa chỉ:</span>
-                    <span class="info-value">${escapeHtml(order.address || 'N/A')}</span>
+                    <span class="info-value">${escapeHtml(address)}</span>
                 </div>
                 <div class="total-amount">${totalAmount}</div>
             </div>
@@ -167,12 +169,14 @@ function showOrderDetails(orderId) {
     if (!order) return;
 
     selectedOrder = order;
+    const phone = order.receiverPhone || order.customerPhone || 'N/A';
+    const address = order.shippingAddress || order.address || 'N/A';
 
     // Fill details
     document.getElementById('detailOrderId').textContent = escapeHtml(order.id || order.orderId || 'N/A');
     document.getElementById('detailCustomerName').textContent = escapeHtml(order.customerName || 'N/A');
-    document.getElementById('detailCustomerPhone').textContent = escapeHtml(order.customerPhone || 'N/A');
-    document.getElementById('detailAddress').textContent = escapeHtml(order.address || 'N/A');
+    document.getElementById('detailCustomerPhone').textContent = escapeHtml(phone);
+    document.getElementById('detailAddress').textContent = escapeHtml(address);
     document.getElementById('detailTotal').textContent = formatCurrency(order.totalAmount || 0);
     document.getElementById('detailStatus').textContent = getStatusDisplay(order.status);
 
