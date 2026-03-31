@@ -1,82 +1,190 @@
 <link rel="stylesheet" href="../admin-style.css">
 <link rel="stylesheet" href="./Reports.css">
+<script type="module" src="./Reports.js"></script>
 
 <section id="report" class="content-section">
-                    <div class="section-header">
-                        <div class="header-title">
-                            <h2>📊 Báo cáo Thu chi</h2>
-                            <p class="subtitle">Thống kê doanh thu và chi phí theo kỳ</p>
-                        </div>
-                        <div class="header-actions">
-                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">📊 Xuất Excel</button>
-                        </div>
-                    </div>
+    <div class="section-header">
+        <div class="header-title">
+            <h2>💰 Báo cáo Thống kê</h2>
+            <p class="subtitle">Báo cáo tài chính của cửa hàng</p>
+        </div>
+    </div>
 
-                    <div class="filters-section">
-                        <div class="filter-group">
-                            <label>Từ ngày:</label>
-                            <input type="date" id="fromDate">
-                        </div>
-                        <div class="filter-group">
-                            <label>Đến ngày:</label>
-                            <input type="date" id="toDate">
-                        </div>
-                        <button id="btnFilter" class="btn-primary">🔍 Lọc</button>
-                    </div>
-
-                    <div class="summary-cards">
-                        <div class="summary-card">
-                            <div class="card-icon">💰</div>
-                            <div class="card-content">
-                                <p class="card-label">Tổng doanh thu</p>
-                                <p class="card-value" id="totalRevenue">0 ₫</p>
-                            </div>
-                        </div>
-                        <div class="summary-card">
-                            <div class="card-icon">📦</div>
-                            <div class="card-content">
-                                <p class="card-label">Tổng đơn hàng</p>
-                                <p class="card-value" id="totalOrders">0</p>
-                            </div>
-                        </div>
-                        <div class="summary-card">
-                            <div class="card-icon">👤</div>
-                            <div class="card-content">
-                                <p class="card-label">Tổng khách hàng</p>
-                                <p class="card-value" id="totalCustomers">0</p>
-                            </div>
-                        </div>
-                        <div class="summary-card">
-                            <div class="card-icon">📈</div>
-                            <div class="card-content">
-                                <p class="card-label">Giá trị đơn bình quân</p>
-                                <p class="card-value" id="avgOrderValue">0 ₫</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Kỳ (Tháng-Năm)</th>
-                                    <th>Tổng doanh thu</th>
-                                    <th>Tổng đơn hàng</th>
-                                    <th>Tổng khách hàng</th>
-                                    <th>Giá trị đơn bình quân</th>
-                                </tr>
-                            </thead>
-                            <tbody id="reportsTableBody">
-                                <tr id="emptyState">
-                                    <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
-                                        📭 Không có dữ liệu báo cáo!
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+    <div class="date-filter-card">
+        <form method="GET" class="date-filter-form" id="dateFilterForm">
+            <input type="hidden" name="url" value="ReportController">
+            <div class="filter-group">
+                <label for="from_date">Từ ngày:</label>
+                <input type="date" id="from_date" name="from_date" class="date-input" required>
             </div>
+            <div class="filter-group">
+                <label for="to_date">Đến ngày:</label>
+                <input type="date" id="to_date" name="to_date" class="date-input" required>
+            </div>
+            <button type="submit" class="btn-primary">🔍 Lọc</button>
+            <button type="button" class="btn-secondary" id="btnRefresh">🔄 Làm mới</button>
+        </form>
 
-    <script src="./Reports.js"></script>
+        <form method="POST" action="?url=ReportController/xuatexcel" style="display: inline-block;" id="exportForm">
+            <input type="hidden" name="from_date" id="export_from_date">
+            <input type="hidden" name="to_date" id="export_to_date">
+            <button type="submit" name="btnXuatexcel" class="btn-primary" onclick="event.preventDefault(); handleExportSummary && handleExportSummary(event);">📊 Xuất Excel Tổng Hợp</button>
+        </form>
+    </div>
+
+    <div class="stats-cards-container">
+        <div class="stat-card card-revenue">
+            <div class="card-icon">📥</div>
+            <div class="card-content">
+                <h3>Tổng Thu</h3>
+                <p class="card-value" id="totalRevenue">0 đ</p>
+                <a href="#" class="card-hint" id="linkRevenue">👆 Xem chi tiết</a>
+            </div>
+        </div>
+        <div class="stat-card card-salary">
+            <div class="card-icon">💼</div>
+            <div class="card-content">
+                <h3>Lương NV</h3>
+                <p class="card-value" id="totalSalary">0 đ</p>
+                <a href="#" class="card-hint" id="linkSalary">👆 Xem chi tiết</a>
+            </div>
+        </div>
+        <div class="stat-card card-inventory">
+            <div class="card-icon">📦</div>
+            <div class="card-content">
+                <h3>Nhập NVL</h3>
+                <p class="card-value" id="totalInventory">0 đ</p>
+                <a href="#" class="card-hint" id="linkInventory">👆 Xem chi tiết</a>
+            </div>
+        </div>
+        <div class="stat-card card-expense">
+            <div class="card-icon">📤</div>
+            <div class="card-content">
+                <h3>Tổng Chi</h3>
+                <p class="card-value" id="totalExpense">0 đ</p>
+            </div>
+        </div>
+        <div class="stat-card card-profit" id="profitCard">
+            <div class="card-icon" id="profitIcon">💚</div>
+            <div class="card-content">
+                <h3>Lợi Nhuận</h3>
+                <p class="card-value" id="totalProfit">0 đ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết Doanh thu -->
+    <div class="detail-section" id="revenueDetail" style="display: none;">
+        <div class="section-title">
+            <h3>💰 Chi Tiết Doanh Thu Theo Sản Phẩm</h3>
+            <div style="display: flex; gap: 10px;">
+                <form method="POST" action="?url=ReportController/xuatexcelRevenue" style="display: inline-block;">
+                    <input type="hidden" name="from_date" id="revenue_from_date">
+                    <input type="hidden" name="to_date" id="revenue_to_date">
+                    <button type="submit" name="btnXuatexcelRevenue" class="btn-primary" onclick="event.preventDefault(); handleExportRevenue && handleExportRevenue();">📊 Xuất Excel</button>
+                </form>
+                <button class="btn-close" id="btnCloseRevenue">✖ Đóng</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Số lượng bán</th>
+                        <th>Tổng doanh thu</th>
+                    </tr>
+                </thead>
+                <tbody id="revenueTableBody">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 30px; color: #9ca3af;">📭 Không có dữ liệu
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="modal-total">
+                <strong>Tổng doanh thu:</strong>
+                <span id="revenueTotal">0 đ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết Nhân viên -->
+    <div class="detail-section" id="employeeDetail" style="display: none;">
+        <div class="section-title">
+            <h3>📋 Danh Sách Nhân Viên & Lương</h3>
+            <div style="display: flex; gap: 10px;">
+                <form method="POST" action="?url=ReportController/xuatexcelEmployee" style="display: inline-block;">
+                    <input type="hidden" name="from_date" id="employee_from_date">
+                    <input type="hidden" name="to_date" id="employee_to_date">
+                    <button type="submit" name="btnXuatexcelEmployee" class="btn-primary" onclick="event.preventDefault(); handleExportEmployee && handleExportEmployee();">📊 Xuất Excel</button>
+                </form>
+                <button class="btn-close" id="btnCloseEmployee">✖ Đóng</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên nhân viên</th>
+                        <th>Vai trò</th>
+                        <th>Lương</th>
+                        <th>Ngày tạo</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTableBody">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 30px; color: #9ca3af;">📭 Không có dữ liệu
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="modal-total">
+                <strong>Tổng lương (trong kỳ):</strong>
+                <span id="salaryTotal">0 đ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết Nguyên liệu -->
+    <div class="detail-section" id="inventoryDetail" style="display: none;">
+        <div class="section-title">
+            <h3>📦 Chi Tiết Nhập Nguyên Liệu</h3>
+            <div style="display: flex; gap: 10px;">
+                <form method="POST" action="?url=ReportController/xuatexcelInventory" style="display: inline-block;">
+                    <input type="hidden" name="from_date" id="inventory_from_date">
+                    <input type="hidden" name="to_date" id="inventory_to_date">
+                    <button type="submit" name="btnXuatexcelInventory" class="btn-primary" onclick="event.preventDefault(); handleExportInventory && handleExportInventory();">📊 Xuất Excel</button>
+                </form>
+                <button class="btn-close" id="btnCloseInventory">✖ Đóng</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên nguyên liệu</th>
+                        <th>Số lượng</th>
+                        <th>Đơn vị</th>
+                        <th>Tổng tiền</th>
+                        <th>Ngày nhập</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryTableBody">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 30px; color: #9ca3af;">📭 Không có dữ liệu
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="modal-total">
+                <strong>Tổng chi phí nhập:</strong>
+                <span id="inventoryTotal">0 đ</span>
+            </div>
+        </div>
+    </div>
+</section>
