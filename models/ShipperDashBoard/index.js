@@ -7,6 +7,7 @@ import { fetchWithAuth } from '../../utils/api.js';
 
 // ========== API CONFIGURATION ==========
 const ORDERS_ENDPOINT = '/orders';
+const FILTER_ORDERS_ENDPOINT = '/orders/getOrders';
 
 // ========== STATE ==========
 let allOrders = [];
@@ -73,19 +74,32 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderOrders() {
     try {
-        const response = await fetchWithAuth(ORDERS_ENDPOINT);
-        const orders = response.data || response || [];
+        const [readyOrders, completedOrders] = await Promise.all([
+            fetchOrdersByStatus('READY', 'DELIVERY'),
+            fetchOrdersByStatus('COMPLETED', 'DELIVERY')
+        ]);
 
-        // Shipper only tracks delivery orders that are ready or completed.
-        allOrders = orders.filter(
-            o => o.orderType === 'DELIVERY' && ['READY', 'COMPLETED'].includes(o.status)
-        );
+        allOrders = [
+            ...readyOrders,
+            ...completedOrders
+        ];
 
         updateStats();
         renderOrders();
     } catch (error) {
         console.error('Error fetching orders:', error);
     }
+}
+
+async function fetchOrdersByStatus(status, orderType = null) {
+    const queryParams = new URLSearchParams();
+
+    if (status) queryParams.append('status', status);
+    if (orderType) queryParams.append('orderType', orderType);
+
+    const endpoint = `${FILTER_ORDERS_ENDPOINT}?${queryParams.toString()}`;
+    const response = await fetchWithAuth(endpoint);
+    return response.data || response || [];
 }
 
 function updateStats() {

@@ -9,7 +9,7 @@ const REGISTER_ENDPOINT = `${API_BASE_URL}/users`;
 
 // ========== DOM ELEMENTS ==========
 const signupForm = document.getElementById('signupForm');
-const fullnameInput = document.getElementById('fullname');
+const fullnameInput = document.getElementById('fullName') || document.getElementById('fullname');
 const phoneInput = document.getElementById('phone');
 const emailInput = document.getElementById('email');
 const addressInput = document.getElementById('address');
@@ -141,7 +141,7 @@ async function handleSignup(e) {
 
         // Prepare data
         const signupData = {
-            fullname: fullnameInput.value.trim(),
+            fullName: fullnameInput.value.trim(),
             phone: phoneInput.value.trim(),
             email: emailInput.value.trim(),
             address: addressInput.value.trim(),
