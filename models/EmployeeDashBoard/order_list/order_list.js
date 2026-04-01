@@ -67,11 +67,31 @@ async function getOrderByCode(orderCode) {
 }
 
 /**
- * Get all orders (Staff/Admin only)
+ * Get orders by optional status and orderType
+ * Note: status can be omitted, orderType can be a single value or an array.
+ * @param {string|null} status - Optional order status
+ * @param {string|string[]|null} orderType - Optional order type(s)
  * @returns {Promise}
  */
-async function getAllOrders() {
-    return await fetchWithAuth('/orders', {
+async function getOrdersByStatusAndOrderType(status = null, orderType = null) {
+    const params = new URLSearchParams();
+
+    if (status) {
+        params.append('status', status);
+    }
+
+    if (Array.isArray(orderType)) {
+        orderType.forEach(type => {
+            if (type) params.append('orderType', type);
+        });
+    } else if (orderType) {
+        params.append('orderType', orderType);
+    }
+
+    const query = params.toString();
+    const endpoint = query ? `/orders/getOrders?${query}` : '/orders/getOrders';
+
+    return await fetchWithAuth(endpoint, {
         method: 'GET'
     });
 }
@@ -128,7 +148,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 async function loadOrders() {
     try {
         showLoading();
-        const response = await getAllOrders();
+        // Do not pass status here, only fetch POS order types to exclude ONLINE orders.
+        const response = await getOrdersByStatusAndOrderType(null, ['AT_COUNTER', 'TAKEAWAY']);
 
         if (response.success && response.data) {
             orders = Array.isArray(response.data) ? response.data : [];
