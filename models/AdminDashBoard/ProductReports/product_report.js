@@ -81,7 +81,7 @@ function truncateText(text, maxLength) {
 // ========== API INTEGRATION ==========
 async function fetchCategories() {
     try {
-        const token = localStorage.getItem('authToken');
+        const token = sessionStorage.getItem('authToken');
         const headers = { 'accept': '*/*' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
@@ -132,7 +132,7 @@ async function fetchAndRenderReport() {
 
     try {
         hideError();
-        const token = localStorage.getItem('authToken');
+        const token = sessionStorage.getItem('authToken');
         const headers = { 'accept': '*/*' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 

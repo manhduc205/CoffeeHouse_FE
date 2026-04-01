@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ========== AUTH CHECK ==========
 function checkAuthToken() {
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     if (!token) {
         window.location.href = '../Auth/Login.html';
     }
@@ -234,7 +234,7 @@ function updateActiveNav(routeKey) {
 // ========== USER PROFILE ==========
 function loadUserProfile() {
     try {
-        const userStr = localStorage.getItem('user');
+        const userStr = sessionStorage.getItem('user');
         currentUser = userStr ? JSON.parse(userStr) : {};
         const name = currentUser.fullname || currentUser.username || 'Khách';
         document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
@@ -270,7 +270,7 @@ async function fetchWithoutAuth(endpoint, options = {}) {
  * Gọi API có JWT – sub-page tự truyền endpoint và options
  */
 async function fetchWithAuth(endpoint, options = {}) {
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
@@ -283,8 +283,8 @@ async function fetchWithAuth(endpoint, options = {}) {
     });
 
     if (response.status === 401) {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('user');
+        sessionStorage.removeItem('authToken');
+        sessionStorage.removeItem('user');
         window.location.href = '../Auth/Login.html';
         throw new Error('Phiên đăng nhập hết hạn.');
     }
@@ -301,7 +301,7 @@ async function fetchWithAuth(endpoint, options = {}) {
  * Load giỏ hàng: gọi API /cart-items/myCart nếu có token, fallback localStorage
  */
 async function loadCart() {
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     if (token) {
         try {
             // Gọi endpoint myCart
@@ -381,8 +381,8 @@ function saveCart() {
  * @param {number} quantity
  */
 async function addToCart(product, size, quantity = 1) {
-    const token = localStorage.getItem('authToken');
-    const user  = JSON.parse(localStorage.getItem('user') || '{}');
+    const token = sessionStorage.getItem('authToken');
+    const user  = JSON.parse(sessionStorage.getItem('user') || '{}');
 
     if (!token || !user.id) {
         showNotification('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
@@ -448,7 +448,7 @@ async function addToCart(product, size, quantity = 1) {
 async function removeFromCart(index) {
     const item  = cart[index];
     if (!item) return;
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     if (token && item.cartItemId) {
         try {
             await fetchWithAuth(`/cart-items/${item.cartItemId}`, { method: 'DELETE' });

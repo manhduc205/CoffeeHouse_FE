@@ -215,7 +215,7 @@ function closeDetailModal() {
 // ========== USER PROFILE ==========
 function loadUserProfile() {
     try {
-        const userStr = localStorage.getItem('user');
+        const userStr = sessionStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : {};
 
         const userName = user.fullname || user.username || 'Barista';
@@ -239,9 +239,9 @@ function toggleSidebar() {
 // ========== LOGOUT ==========
 function logout() {
     clearInterval(refreshInterval);
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userType');
+    sessionStorage.removeItem('authToken');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('userType');
     window.location.href = '../Auth/Login.html';
 }
 

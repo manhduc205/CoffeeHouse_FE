@@ -168,9 +168,9 @@ async function handleSignup(e) {
 
         // Store auth token and user data
         if (data.token) {
-            localStorage.setItem('authToken', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user || signupData));
-            localStorage.setItem('userType', 'customer');
+            sessionStorage.setItem('authToken', data.token);
+            sessionStorage.setItem('user', JSON.stringify(data.user || signupData));
+            sessionStorage.setItem('userType', 'customer');
 
             showAlert('Đăng ký thành công! Đang chuyển hướng...', 'success');
 
@@ -251,8 +251,8 @@ function validateAllFields() {
 
 // ========== CHECK EXISTING TOKEN ==========
 function checkExistingToken() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
+    const token = sessionStorage.getItem('authToken');
+    const userType = sessionStorage.getItem('userType');
 
     // If user is already logged in, redirect them
     if (token && userType) {

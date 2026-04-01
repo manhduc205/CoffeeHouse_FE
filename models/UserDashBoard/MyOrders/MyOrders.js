@@ -30,7 +30,7 @@ function initializeEventListeners() {
 // ========== LOAD ORDERS ==========
 async function loadOrders() {
     try {
-        const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+        const token = sessionStorage.getItem('authToken') || sessionStorage.getItem('token');
         
         // Use the proper endpoint which is inside OrderController mapped to /api/orders
         const apiUrl = 'http://localhost:8080/orders/myOrder'; 

@@ -175,7 +175,7 @@ async function cpClearCart() {
     
     if (!confirm('Xóa tất cả sản phẩm trong giỏ hàng?')) return;
 
-    if (typeof window.fetchWithAuth === 'function' && localStorage.getItem('authToken')) {
+    if (typeof window.fetchWithAuth === 'function' && sessionStorage.getItem('authToken')) {
         try {
             await window.fetchWithAuth(`/cart-items/clearCart`, {
                 method: 'DELETE',

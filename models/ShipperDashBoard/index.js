@@ -27,8 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ========== AUTH CHECK ==========
 function checkAuthToken() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
+    const token = sessionStorage.getItem('authToken');
+    const userType = sessionStorage.getItem('userType');
 
     if (!token || userType !== 'shipper') {
         window.location.href = '../Auth/Login.html';
@@ -270,7 +270,7 @@ function closeStatusModal() {
 // ========== USER PROFILE ==========
 function loadUserProfile() {
     try {
-        const userStr = localStorage.getItem('user');
+        const userStr = sessionStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : {};
 
         const userName = user.fullname || user.username || 'Shipper';
@@ -286,9 +286,9 @@ function loadUserProfile() {
 // ========== LOGOUT ==========
 function logout() {
     clearInterval(refreshInterval);
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userType');
+    sessionStorage.removeItem('authToken');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('userType');
     window.location.href = '../Auth/Login.html';
 }
 

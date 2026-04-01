@@ -39,7 +39,7 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
  */
 export async function fetchWithAuth(endpoint, options = {}) {
     try {
-        const token = localStorage.getItem('authToken');
+        const token = sessionStorage.getItem('authToken');
         const url = `${BASE_URL}${endpoint}`;
 
         const defaultHeaders = {
@@ -62,8 +62,8 @@ export async function fetchWithAuth(endpoint, options = {}) {
 
         if (response.status === 401) {
             console.error('Unauthorized - Token expired or invalid');
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('user');
+            sessionStorage.removeItem('authToken');
+            sessionStorage.removeItem('user');
             window.location.href = '/models/Auth/Login.html';
             throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
         }
