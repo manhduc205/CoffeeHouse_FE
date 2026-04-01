@@ -46,83 +46,57 @@
 
             <nav class="sidebar-nav">
                 <ul class="menu-list">
-                    <li class="menu-item" data-module="products">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">🛒</span>
-                            <span class="menu-text">SẢN PHẨM</span>
-                        </a>
+                    <li class="menu-group open" data-group="business">
+                        <button type="button" class="menu-link group-toggle">
+                            <span class="menu-icon">🛍️</span>
+                            <span class="menu-text">Kinh doanh</span>
+                            <span class="menu-caret">▾</span>
+                        </button>
+                        <ul class="submenu-list">
+                            <li class="submenu-item" data-module="categories"><a href="#" class="menu-link"><span class="submenu-icon">🏷️</span><span class="submenu-text">Danh mục</span></a></li>
+                            <li class="submenu-item" data-module="products"><a href="#" class="menu-link"><span class="submenu-icon">🛒</span><span class="submenu-text">Sản phẩm</span></a></li>
+                            <li class="submenu-item" data-module="recipe"><a href="#" class="menu-link"><span class="submenu-icon">📋</span><span class="submenu-text">Công thức</span></a></li>
+                            <!-- <li class="submenu-item" data-module="orders"><a href="#" class="menu-link"><span class="submenu-icon">🧾</span><span class="submenu-text">Đơn hàng</span></a></li> -->
+                        </ul>
                     </li>
-                    <li class="menu-item" data-module="ingredients">
-                        <a href="#" class="menu-link">
+
+                    <li class="menu-group" data-group="inventory">
+                        <button type="button" class="menu-link group-toggle">
                             <span class="menu-icon">📦</span>
-                            <span class="menu-text">NGUYÊN LIỆU</span>
-                        </a>
+                            <span class="menu-text">Quản lý kho</span>
+                            <span class="menu-caret">▾</span>
+                        </button>
+                        <ul class="submenu-list">
+                            <li class="submenu-item" data-module="ingredients"><a href="#" class="menu-link"><span class="submenu-icon">🥛</span><span class="submenu-text">Nguyên liệu</span></a></li>
+                            <li class="submenu-item" data-module="inventory-imports"><a href="#" class="menu-link"><span class="submenu-icon">📥</span><span class="submenu-text">Nhập kho</span></a></li>
+                            <li class="submenu-item" data-module="inventory-check"><a href="#" class="menu-link"><span class="submenu-icon">✅</span><span class="submenu-text">Kiểm kho</span></a></li>
+                        </ul>
                     </li>
-                    <li class="menu-item" data-module="recipe">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📋</span>
-                            <span class="menu-text">CÔNG THỨC</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="inventory-imports">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📥</span>
-                            <span class="menu-text">NHẬP KHO</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="orders">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📦</span>
-                            <span class="menu-text">ĐƠN HÀNG</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="categories">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">🏷️</span>
-                            <span class="menu-text">DANH MỤC</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="employees">
-                        <a href="#" class="menu-link">
+
+                    <li class="menu-group" data-group="people">
+                        <button type="button" class="menu-link group-toggle">
                             <span class="menu-icon">👥</span>
-                            <span class="menu-text">NHÂN VIÊN</span>
-                        </a>
+                            <span class="menu-text">Nhân sự &amp; khách hàng</span>
+                            <span class="menu-caret">▾</span>
+                        </button>
+                        <ul class="submenu-list">
+                            <li class="submenu-item" data-module="employees"><a href="#" class="menu-link"><span class="submenu-icon">👥</span><span class="submenu-text">Nhân viên</span></a></li>
+                            <li class="submenu-item" data-module="customers"><a href="#" class="menu-link"><span class="submenu-icon">👤</span><span class="submenu-text">Khách hàng</span></a></li>
+                            <li class="submenu-item" data-module="vouchers"><a href="#" class="menu-link"><span class="submenu-icon">🎁</span><span class="submenu-text">Khuyến mãi</span></a></li>
+                        </ul>
                     </li>
-                    <li class="menu-item" data-module="customers">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">👤</span>
-                            <span class="menu-text">KHÁCH HÀNG</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="vouchers">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">🎁</span>
-                            <span class="menu-text">KHUYẾN MÃI</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="inventory-check">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📋</span>
-                            <span class="menu-text">KIỂM KHO</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="reports">
-                        <a href="#" class="menu-link">
+
+                    <li class="menu-group" data-group="report">
+                        <button type="button" class="menu-link group-toggle">
                             <span class="menu-icon">📊</span>
-                            <span class="menu-text">BÁO CÁO THU CHI</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="product-reports">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📈</span>
-                            <span class="menu-text">PHÂN TÍCH SẢN PHẨM</span>
-                        </a>
-                    </li>
-                    <li class="menu-item" data-module="inventory-check-month">
-                        <a href="#" class="menu-link">
-                            <span class="menu-icon">📊</span>
-                            <span class="menu-text">BÁO CÁO THẤT THOÁT</span>
-                        </a>
+                            <span class="menu-text">Báo cáo &amp; phân tích</span>
+                            <span class="menu-caret">▾</span>
+                        </button>
+                        <ul class="submenu-list">
+                            <li class="submenu-item" data-module="reports"><a href="#" class="menu-link"><span class="submenu-icon">📊</span><span class="submenu-text">Báo cáo thu chi</span></a></li>
+                            <li class="submenu-item" data-module="product-reports"><a href="#" class="menu-link"><span class="submenu-icon">📈</span><span class="submenu-text">Phân tích sản phẩm</span></a></li>
+                            <li class="submenu-item" data-module="inventory-check-month"><a href="#" class="menu-link"><span class="submenu-icon">⚠️</span><span class="submenu-text">Báo cáo thất thoát</span></a></li>
+                        </ul>
                     </li>
                 </ul>
             </nav>

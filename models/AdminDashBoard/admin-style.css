@@ -83,8 +83,13 @@ body {
     padding: 20px 0;
 }
 
-.menu-item {
-    margin-bottom: 5px;
+.sidebar-nav {
+    height: calc(100vh - var(--header-height) - 70px);
+    overflow-y: auto;
+}
+
+.menu-group {
+    margin-bottom: 8px;
 }
 
 .menu-link {
@@ -93,29 +98,83 @@ body {
     padding: 12px 20px;
     text-decoration: none;
     color: var(--text-light);
+    font-size: 15px;
+    font-weight: 600;
     transition: background-color 0.2s, color 0.2s;
     white-space: nowrap;
 }
 
 .menu-link:hover,
-.menu-item.active .menu-link {
+.submenu-item.active .menu-link {
     background-color: var(--hover-color);
     color: var(--text-dark);
     border-right: 3px solid var(--primary-color);
 }
 
-.menu-link .icon {
-    font-size: 1.2rem;
+.group-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    justify-content: flex-start;
+}
+
+.menu-icon {
+    font-size: 1.15rem;
     min-width: 30px;
 }
 
-.menu-link .text {
+.menu-text {
     margin-left: 10px;
+    font-size: 15px;
     transition: opacity var(--transition-speed);
 }
 
-.sidebar.collapsed .menu-link .text {
+.menu-caret {
+    margin-left: auto;
+    transition: transform 0.2s ease;
+    color: #8892a0;
+}
+
+.menu-group.open .menu-caret {
+    transform: rotate(180deg);
+}
+
+.submenu-list {
+    list-style: none;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.25s ease;
+}
+
+.menu-group.open .submenu-list {
+    max-height: 220px;
+}
+
+.submenu-item .menu-link {
+    padding: 10px 20px 10px 44px;
+    font-size: 15px;
+    font-weight: 500;
+    gap: 10px;
+}
+
+.submenu-icon {
+    min-width: 22px;
+    font-size: 1rem;
+}
+
+.submenu-text {
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.sidebar.collapsed .menu-text,
+.sidebar.collapsed .menu-caret {
     opacity: 0;
+    display: none;
+}
+
+.sidebar.collapsed .submenu-list {
     display: none;
 }
 
@@ -421,10 +480,15 @@ body {
     }
 
     .sidebar.collapsed .brand-name,
-    .sidebar.collapsed .menu-link .text {
+    .sidebar.collapsed .menu-text,
+    .sidebar.collapsed .menu-caret {
         opacity: 1;
         display: block;
         width: auto;
+    }
+
+    .sidebar.collapsed .submenu-list {
+        display: block;
     }
 
     .main-content {

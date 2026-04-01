@@ -91,15 +91,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ========== MENU EVENT LISTENERS ==========
 function initializeMenuListeners() {
-    const menuItems = document.querySelectorAll('.menu-item');
+    const submenuItems = document.querySelectorAll('.submenu-item');
+    const groupToggles = document.querySelectorAll('.group-toggle');
 
-    menuItems.forEach(item => {
+    submenuItems.forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const module = item.getAttribute('data-module');
             if (module && MODULES[module]) {
                 loadModule(module);
                 updateActiveMenu(module);
+            }
+        });
+    });
+
+    groupToggles.forEach(toggle => {
+        toggle.addEventListener('click', () => {
+            const parentGroup = toggle.closest('.menu-group');
+            if (!parentGroup) return;
+
+            const isOpen = parentGroup.classList.contains('open');
+            document.querySelectorAll('.menu-group').forEach(group => group.classList.remove('open'));
+
+            if (!isOpen) {
+                parentGroup.classList.add('open');
             }
         });
     });
@@ -159,14 +174,20 @@ async function loadModule(moduleName) {
 // ========== UPDATE ACTIVE MENU ==========
 function updateActiveMenu(moduleName) {
     // Remove active class from all items
-    document.querySelectorAll('.menu-item').forEach(item => {
+    document.querySelectorAll('.submenu-item').forEach(item => {
         item.classList.remove('active');
     });
 
     // Add active class to selected item
-    const activeItem = document.querySelector(`.menu-item[data-module="${moduleName}"]`);
+    const activeItem = document.querySelector(`.submenu-item[data-module="${moduleName}"]`);
     if (activeItem) {
         activeItem.classList.add('active');
+
+        const parentGroup = activeItem.closest('.menu-group');
+        if (parentGroup) {
+            document.querySelectorAll('.menu-group').forEach(group => group.classList.remove('open'));
+            parentGroup.classList.add('open');
+        }
     }
 }
 
