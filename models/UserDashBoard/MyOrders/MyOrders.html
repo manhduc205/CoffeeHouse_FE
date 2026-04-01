@@ -242,7 +242,7 @@
 
     async function loadMyOrders() {
         try {
-            const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+            const token = sessionStorage.getItem('authToken') || localStorage.getItem('token');
             const response = await fetch('http://localhost:8080/orders/myOrder', {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -260,7 +260,7 @@
             console.error('Lỗi khi fetch đơn hàng:', error);
             try {
                 // Fallback route
-                const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+                const token = sessionStorage.getItem('authToken') || localStorage.getItem('token');
                 const fbResponse = await fetch('http://localhost:8080/orders', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -268,7 +268,7 @@
                     const fbResult = await fbResponse.json();
                     let allOrders = fbResult.data || fbResult.content || fbResult || [];
                     
-                    const user = JSON.parse(localStorage.getItem('user') || '{}');
+                    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
                     if (user.id || user.phone) {
                         allOrders = allOrders.filter(o => o.userId === user.id || o.customerPhone === user.phone || o.phone === user.phone);
                     }
@@ -294,7 +294,7 @@
             }
         } catch(e){}
 
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
         const container = document.getElementById('ordersContainer');
         
         container.innerHTML = orders.map(order => {

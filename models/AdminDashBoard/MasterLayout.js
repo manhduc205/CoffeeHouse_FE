@@ -64,15 +64,15 @@ let currentModule = null;
 
 // ========== AUTHENTICATION CHECK ==========
 function checkAuthentication() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
+    const token = sessionStorage.getItem('authToken');
+    const userType = sessionStorage.getItem('userType');
     
     // Nếu không có token hoặc không phải admin, chuyển về trang login
     if (!token || userType !== 'admin') {
         console.warn('⚠️ Không có quyền truy cập trang Admin. Đang chuyển hướng về trang đăng nhập...');
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('user');
-        localStorage.removeItem('userType');
+        sessionStorage.removeItem('authToken');
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('userType');
         window.location.href = '../Auth/Login.html';
         return false;
     }
@@ -180,9 +180,9 @@ function toggleSidebar() {
 function handleLogout() {
     if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
         // Xóa tất cả dữ liệu liên quan đến authentication
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('user');
-        localStorage.removeItem('userType');
+        sessionStorage.removeItem('authToken');
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('userType');
         
         // Xóa thêm các key khác nếu có
         localStorage.removeItem('rememberedUsername');

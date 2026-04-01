@@ -211,7 +211,7 @@ function showEmptyCart() {
 // ========== PREFILL USER INFO ==========
 function prefillCustomerInfo() {
     try {
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
         if (user.fullname) {
             const parts = user.fullname.trim().split(' ');
             formData.lastName = parts.pop() || '';
@@ -363,7 +363,7 @@ async function handleCheckoutSubmit(event) {
         .filter(Boolean)
         .join(', ');
 
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
 
     const payload = {
         userId: user.id || null,

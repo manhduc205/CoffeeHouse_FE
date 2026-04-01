@@ -14,8 +14,8 @@ export function initMasterLayout(currentPage = '', pageTitle = 'Staff Dashboard'
 
 // ========== AUTH CHECK ==========
 function checkAuthToken() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
+    const token = sessionStorage.getItem('authToken');
+    const userType = sessionStorage.getItem('userType');
 
     if (!token || userType !== 'employee') {
         window.location.href = '/models/Auth/Login.html';
@@ -72,7 +72,7 @@ export function setPageTitle(title) {
 // ========== USER PROFILE ==========
 function loadUserProfile() {
     try {
-        const userStr = localStorage.getItem('user');
+        const userStr = sessionStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : {};
 
         // Set user initial
@@ -96,9 +96,9 @@ function loadUserProfile() {
 
 // ========== LOGOUT ==========
 function logout() {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userType');
+    sessionStorage.removeItem('authToken');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('userType');
     window.location.href = '/models/Auth/Login.html';
 }
 

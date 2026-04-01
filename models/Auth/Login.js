@@ -99,7 +99,7 @@ async function loginAs() {
         // Store auth token and user data
         if (responseData.success && responseData.data) {
             const token = responseData.data;
-            localStorage.setItem('authToken', token);
+            sessionStorage.setItem('authToken', token);
 
             // Giải mã JWT để lấy authorities
             const base64Url = token.split('.')[1];
@@ -127,12 +127,12 @@ async function loginAs() {
                 determinedUserType = 'barista';
             }
 
-            localStorage.setItem('user', JSON.stringify({ 
+            sessionStorage.setItem('user', JSON.stringify({ 
                 username: decodedToken.sub, 
                 id: decodedToken.id, 
                 role: determinedUserType 
             }));
-            localStorage.setItem('userType', determinedUserType);
+            sessionStorage.setItem('userType', determinedUserType);
 
             // Remember username if checkbox is checked
             if (rememberCheckbox.checked) {
@@ -193,8 +193,8 @@ function restoreRememberedUsername() {
 
 // ========== CHECK EXISTING TOKEN ==========
 function checkExistingToken() {
-    const token = localStorage.getItem('authToken');
-    const userType = localStorage.getItem('userType');
+    const token = sessionStorage.getItem('authToken');
+    const userType = sessionStorage.getItem('userType');
 
     // If user is already logged in, redirect them
     if (token && userType) {
@@ -233,8 +233,8 @@ function showAlert(message, type = 'info') {
 
 // ========== LOGOUT HELPER ==========
 function logout() {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userType');
+    sessionStorage.removeItem('authToken');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('userType');
     window.location.href = './Login.html';
 }
