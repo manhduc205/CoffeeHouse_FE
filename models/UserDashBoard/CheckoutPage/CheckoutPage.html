@@ -144,22 +144,15 @@
 
             <!-- Voucher Section -->
             <div style="margin-bottom: 16px;">
-                <label style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; color: #333;">🎁 Mã khuyến mãi</label>
-                <div style="display: flex; gap: 8px;">
-                    <input 
-                        type="text" 
-                        id="voucherInput" 
-                        class="form-input"
-                        placeholder="Nhập mã voucher..." 
-                        style="flex:1; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem;">
-                    <button 
-                        type="button" 
-                        id="btnApplyVoucher" 
-                        style="padding: 10px 14px; background: #B6DA9F; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                        Áp dụng
-                    </button>
-                </div>
+                <label for="voucherSelect" style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; color: #333;">🎁 Mã khuyến mãi</label>
+                <select 
+                    id="voucherSelect" 
+                    class="form-input"
+                    style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem;">
+                    <option value="">-- Chọn mã khuyến mãi --</option>
+                </select>
                 <div id="voucherStatus" style="font-size: 0.8rem; margin-top: 8px; color: #666;"></div>
+                <div id="voucherDetails" style="font-size: 0.75rem; margin-top: 8px; padding: 8px; border-radius: 4px; display: none;"></div>
             </div>
 
             <div class="summary-divider"></div>

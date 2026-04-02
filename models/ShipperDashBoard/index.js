@@ -17,7 +17,7 @@ let refreshInterval = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthToken();
+    // checkAuthToken();
     initializeEventListeners();
     loadUserProfile();
     fetchAndRenderOrders();
@@ -264,7 +264,11 @@ async function handleStatusSubmit(e) {
     try {
         await fetchWithAuth(`${ORDERS_ENDPOINT}/${selectedOrder.id || selectedOrder.orderId}`, {
             method: 'PUT',
-            body: JSON.stringify({ status: newStatus, note })
+            body: JSON.stringify({
+                status: newStatus,
+                paymentStatus: 'PAID',
+                note
+            })
         });
 
         alert('Cập nhật trạng thái thành công!');
