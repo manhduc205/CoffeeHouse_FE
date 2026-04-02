@@ -189,6 +189,7 @@ img { display: block; max-width: 100%; }
     position: absolute;
     top: calc(100% + 10px);
     right: 0;
+    z-index: 30;
     width: 300px;
     background: var(--surface);
     border-radius: var(--r-md);

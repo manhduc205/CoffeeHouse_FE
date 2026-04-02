@@ -79,18 +79,7 @@ function initializeEventListeners() {
         }
     });
 
-    document.getElementById('btnSearchToggle')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const sd = document.getElementById('searchDropdown');
-        sd?.classList.toggle('show');
-        if (sd?.classList.contains('show')) document.getElementById('searchInput')?.focus();
-    });
-    document.addEventListener('click', (e) => {
-        const sw = document.getElementById('searchWrap');
-        if (sw && !sw.contains(e.target)) {
-            document.getElementById('searchDropdown')?.classList.remove('show');
-        }
-    });
+    initHeaderSearchEvents();
 
     document.getElementById('btnHamburger')?.addEventListener('click', () => {
         document.getElementById('mobileNav')?.classList.toggle('show');
@@ -114,6 +103,57 @@ function initializeEventListeners() {
                 : '';
         }
     });
+}
+
+function initHeaderSearchEvents() {
+    const searchWrap = document.getElementById('searchWrap');
+    const searchToggle = document.getElementById('btnSearchToggle');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const searchInput = document.getElementById('searchInput');
+
+    if (!searchWrap || !searchToggle || !searchDropdown || !searchInput) return;
+    if (searchToggle.dataset.bound === 'true') return;
+
+    const openSearchDropdown = () => {
+        searchDropdown.classList.add('show');
+        searchInput.focus();
+    };
+
+    const closeSearchDropdown = () => {
+        searchDropdown.classList.remove('show');
+    };
+
+    searchToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        searchDropdown.classList.toggle('show');
+        if (searchDropdown.classList.contains('show')) {
+            searchInput.focus();
+        }
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+
+        const keyword = (searchInput.value || '').trim();
+        if (!keyword) {
+            openSearchDropdown();
+            return;
+        }
+
+        sessionStorage.setItem('menuSearchKeyword', keyword);
+        navigateTo('menu');
+        closeSearchDropdown();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!searchWrap.contains(e.target)) {
+            closeSearchDropdown();
+        }
+    });
+
+    searchToggle.dataset.bound = 'true';
 }
 
 // ========== PAGE LOADING ==========

@@ -7,10 +7,32 @@ let allProducts   = [];
 let allCategories = [];
 let filteredProducts = [];
 let activeCategory   = null;
+let currentKeyword   = '';
+let menuSearchDebounceTimer = null;
+let latestSearchRequestId   = 0;
 
 // ========== INIT ==========
 function initMenuPage() {
+    initMenuSearchEvents();
     loadMenuData();
+}
+
+function initMenuSearchEvents() {
+    const searchInput = document.getElementById('menuSearch');
+    if (!searchInput || searchInput.dataset.bound === 'true') return;
+
+    searchInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+
+        event.preventDefault();
+        if (menuSearchDebounceTimer) {
+            clearTimeout(menuSearchDebounceTimer);
+        }
+        currentKeyword = (searchInput.value || '').trim();
+        applyMenuFilters();
+    });
+
+    searchInput.dataset.bound = 'true';
 }
 
 
@@ -31,11 +53,30 @@ async function loadMenuData() {
         filteredProducts = [...allProducts];
 
         renderCategoryTabs();
+        applyKeywordFromGlobalSearch();
         renderProducts(filteredProducts);
     } catch (error) {
         console.error('[MenuPage] loadMenuData:', error);
         showMenuError();
     }
+}
+
+function applyKeywordFromGlobalSearch() {
+    const input = document.getElementById('menuSearch');
+    if (!input) return;
+
+    const pendingKeyword = (sessionStorage.getItem('menuSearchKeyword') || '').trim();
+    if (!pendingKeyword) {
+        filteredProducts = activeCategory
+            ? allProducts.filter(p => p.categoryId === activeCategory)
+            : [...allProducts];
+        return;
+    }
+
+    input.value = pendingKeyword;
+    currentKeyword = pendingKeyword;
+    sessionStorage.removeItem('menuSearchKeyword');
+    applyMenuFilters();
 }
 
 // ========== CATEGORY TABS ==========
@@ -69,31 +110,86 @@ function renderCategoryTabs() {
 // ========== FILTER ==========
 function filterByCategory(categoryId) {
     activeCategory = categoryId;
-    document.querySelectorAll('.category-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.category-tab, .mf-pill').forEach(b => b.classList.remove('active'));
     const tab = document.getElementById(categoryId ? `cat-tab-${categoryId}` : 'cat-tab-all');
     if (tab) tab.classList.add('active');
 
-    filteredProducts = categoryId
-        ? allProducts.filter(p => p.categoryId === categoryId)
-        : [...allProducts];
-
-    renderProducts(filteredProducts);
+    applyMenuFilters();
 }
 
 // ========== SEARCH ==========
 function searchProducts(keyword) {
-    const q = keyword.toLowerCase().trim();
-    const base = activeCategory
-        ? allProducts.filter(p => p.categoryId === activeCategory)
-        : [...allProducts];
+    currentKeyword = (keyword || '').trim();
 
-    filteredProducts = q
-        ? base.filter(p =>
-            (p.name || '').toLowerCase().includes(q) ||
-            (p.description || '').toLowerCase().includes(q))
-        : base;
+    if (menuSearchDebounceTimer) {
+        clearTimeout(menuSearchDebounceTimer);
+    }
 
-    renderProducts(filteredProducts);
+    menuSearchDebounceTimer = setTimeout(() => {
+        applyMenuFilters();
+    }, 300);
+}
+
+async function applyMenuFilters() {
+    const keyword = currentKeyword.trim();
+
+    if (!keyword) {
+        filteredProducts = activeCategory
+            ? allProducts.filter(p => p.categoryId === activeCategory)
+            : [...allProducts];
+        renderProducts(filteredProducts);
+        return;
+    }
+
+    await searchProductsFromApi(keyword, activeCategory);
+}
+
+async function searchProductsFromApi(keyword, categoryId) {
+    const requestId = ++latestSearchRequestId;
+
+    try {
+        const params = new URLSearchParams();
+        params.set('q', keyword);
+
+        // Chỉ truyền categoryId khi đang lọc theo danh mục cụ thể.
+        if (categoryId !== null && categoryId !== undefined) {
+            params.set('categoryId', String(categoryId));
+        }
+
+        const response = await fetchMenuSearchApi(params.toString());
+
+        if (requestId !== latestSearchRequestId) {
+            return;
+        }
+
+        const products = Array.isArray(response)
+            ? response
+            : (response?.data || response?.content || []);
+
+        filteredProducts = products.filter(p => p.isActive !== false);
+        renderProducts(filteredProducts);
+    } catch (error) {
+        if (requestId !== latestSearchRequestId) {
+            return;
+        }
+
+        console.error('[MenuPage] searchProductsFromApi:', error);
+        window.showNotification?.('Không thể tìm kiếm sản phẩm', 'error');
+    }
+}
+
+async function fetchMenuSearchApi(queryString) {
+    try {
+        return await window.fetchWithoutAuth(`/products/search?${queryString}`);
+    } catch (error) {
+        const message = String(error?.message || '');
+        if (!message.includes('404')) {
+            throw error;
+        }
+
+        // Fallback cho backend mapping cũ nếu search route đặt ở root.
+        return window.fetchWithoutAuth(`/search?${queryString}`);
+    }
 }
 
 // ========== RENDER PRODUCTS ==========
