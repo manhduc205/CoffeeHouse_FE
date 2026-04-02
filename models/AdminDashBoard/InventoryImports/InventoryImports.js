@@ -64,9 +64,7 @@ function populateIngredientSelect() {
 
 // ========== CALCULATE TOTAL ==========
 function calculateAndDisplayTotal() {
-    const quantity = parseFloat(document.getElementById('quantity')?.value) || 0;
-    const unitPrice = parseFloat(document.getElementById('unitPrice')?.value) || 0;
-    const total = quantity * unitPrice;
+    const total = parseFloat(document.getElementById('unitPrice')?.value) || 0;
 
     const totalDisplay = document.getElementById('totalCostDisplay');
     if (totalDisplay) {
@@ -161,9 +159,8 @@ async function openImportModal(mode, importId = null) {
             document.getElementById('importId').value = imp.id || '';
             document.getElementById('ingredientId').value = imp.ingredientId || '';
             document.getElementById('quantity').value = imp.importQuantity || '';
-            // Tính lại đơn giá từ totalCost và importQuantity
-            const unitPrice = imp.importQuantity ? (imp.totalCost / imp.importQuantity) : 0;
-            document.getElementById('unitPrice').value = unitPrice || '';
+            // Người dùng nhập trực tiếp tổng tiền, không tách/nhân theo số lượng
+            document.getElementById('unitPrice').value = imp.totalCost || '';
             document.getElementById('importNotes').value = imp.note || '';
             calculateAndDisplayTotal();
         } catch (error) {
@@ -203,8 +200,8 @@ async function handleFormSubmit(e) {
         return;
     }
 
-    // Tính tổng tiền
-    const totalCost = Math.round(quantity * unitPrice);
+    // Tổng tiền lấy trực tiếp theo số tiền người dùng nhập
+    const totalCost = Math.round(unitPrice);
 
     // Payload theo DTO backend: InventoryImportReq
     const payload = {
