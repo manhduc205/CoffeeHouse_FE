@@ -125,7 +125,7 @@ function renderVoucherDropdown() {
         
         let optionLabel = voucher.name || `Voucher ${voucher.id}`;
         if (voucher.discountValue) {
-            if (voucher.discountType === 'PERCENTAGE') {
+            if (voucher.discountType === 'PERCENT' || voucher.discountType === 'PERCENTAGE') {
                 optionLabel += ` (${voucher.discountValue}%)`;
             } else {
                 optionLabel += ` (${formatCurrencySafe(voucher.discountValue)})`;
@@ -209,7 +209,7 @@ function calculateDiscount(subtotal, voucher) {
     const maxDiscountValue = Number(voucher.maxDiscountValue) || 0;
 
     let discount = 0;
-    if (discountType === 'PERCENTAGE') {
+    if (discountType === 'PERCENT' || discountType === 'PERCENTAGE') {
         discount = subtotal * (discountValue / 100);
         if (maxDiscountValue > 0) {
             discount = Math.min(discount, maxDiscountValue);

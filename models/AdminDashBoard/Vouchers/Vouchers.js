@@ -93,7 +93,7 @@ function renderTable(vouchers) {
             <td>${escapeHtml(voucher.name || 'N/A')}</td>
             <td>${formatNumber(voucher.pointCost || 0)}</td>
             <td>${getDiscountTypeBadge(voucher.discountType || 'FIXED')}</td>
-            <td><strong>${voucher.discountType === 'PERCENTAGE' ? voucher.discountValue + '%' : formatCurrency(voucher.discountValue || 0)}</strong></td>
+            <td><strong>${['PERCENT', 'PERCENTAGE'].includes(voucher.discountType) ? voucher.discountValue + '%' : formatCurrency(voucher.discountValue || 0)}</strong></td>
             <td>${formatCurrency(voucher.minBillTotal || 0)}</td>
             <td>${voucher.quantity || 0} / ${voucher.usedCount || 0}</td>
             <td>${formatVoucherPeriod(voucher.startDate, voucher.endDate)}</td>
@@ -138,6 +138,7 @@ function openVoucherModal(mode, voucher = null) {
         modalTitle.textContent = 'Thêm khuyến mãi mới';
         document.getElementById('voucherId').value = '';
         document.getElementById('statusActive').checked = true;
+        document.getElementById('discountType').value = 'FIXED';
         currentVoucherId = null;
 
         // Default: disable maxDiscountValue until discount type is selected
@@ -148,7 +149,7 @@ function openVoucherModal(mode, voucher = null) {
         document.getElementById('voucherId').value = voucher.id || '';
         document.getElementById('voucherName').value = voucher.name || '';
         document.getElementById('pointCost').value = voucher.pointCost || '';
-        document.getElementById('discountType').value = voucher.discountType || 'FIXED';
+        document.getElementById('discountType').value = voucher.discountType === 'PERCENTAGE' ? 'PERCENT' : (voucher.discountType || 'FIXED');
         document.getElementById('discountValue').value = voucher.discountValue || '';
         document.getElementById('maxDiscountValue').value = voucher.maxDiscountValue || '';
         document.getElementById('minBillTotal').value = voucher.minBillTotal || '';
@@ -177,7 +178,7 @@ function handleDiscountTypeChange() {
     const maxDiscountValueInput = document.getElementById('maxDiscountValue');
     const discountValueInput = document.getElementById('discountValue');
 
-    if (discountType === 'PERCENTAGE') {
+    if (discountType === 'PERCENT') {
         // Enable max discount value for percentage
         maxDiscountValueInput.disabled = false;
         maxDiscountValueInput.required = true;
@@ -206,7 +207,7 @@ function handleDiscountValueInput() {
     const discountValueInput = document.getElementById('discountValue');
     const value = parseFloat(discountValueInput.value);
 
-    if (discountType === 'PERCENTAGE' && value > 100) {
+    if (discountType === 'PERCENT' && value > 100) {
         discountValueInput.value = 100;
         showValidationMessage(discountValueInput, 'Phần trăm giảm không được vượt quá 100%');
     } else if (value < 0) {
@@ -263,7 +264,7 @@ async function handleFormSubmit(e) {
     }
 
     // Validate discount type specific rules
-    if (discountType === 'PERCENTAGE') {
+    if (discountType === 'PERCENT') {
         // Percentage must be between 0 and 100
         if (discountValue < 0 || discountValue > 100) {
             alert('Phần trăm giảm phải trong khoảng 0-100%!');
@@ -394,7 +395,7 @@ function toggleSidebar() {
 function getDiscountTypeBadge(type) {
     const typeMap = {
         'FIXED': { label: 'Cố định (VNĐ)', class: 'badge-fixed' },
-        'FIXED_AMOUNT': { label: 'Cố định (VNĐ)', class: 'badge-fixed' },
+        'PERCENT': { label: 'Phần trăm (%)', class: 'badge-percentage' },
         'PERCENTAGE': { label: 'Phần trăm (%)', class: 'badge-percentage' }
     };
 
