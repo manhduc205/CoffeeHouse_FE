@@ -43,6 +43,17 @@ async function getAllCategories() {
     });
 }
 
+/**
+ * Get vouchers by customer phone number
+ * @param {string} phoneNumber - Customer phone number
+ * @returns {Promise}
+ */
+async function getVouchersByPhoneNumber(phoneNumber) {
+    return await fetchWithAuth(`/vouchers/phone/${encodeURIComponent(phoneNumber)}`, {
+        method: 'GET'
+    });
+}
+
 // ========== ORDER API SERVICE FUNCTIONS ==========
 /**
  * Create order from cart (POS)
@@ -67,6 +78,8 @@ let cart = [];
 let currentOrderType = "AT_COUNTER";
 let selectedPaymentMethod = null;
 let currentProductForSize = null;
+let voucherSearchResults = [];
+let selectedVoucherToApply = null;
 
 // ========================
 // INITIALIZATION
@@ -307,6 +320,273 @@ function renderMenuGrid(items) {
     });
 }
 
+function extractListData(response) {
+    if (Array.isArray(response)) {
+        return response;
+    }
+
+    if (!response || typeof response !== 'object') {
+        return [];
+    }
+
+    const possibleList = [
+        response.data,
+        response.data?.data,
+        response.data?.list,
+        response.data?.content,
+        response.data?.vouchers,
+        response.data?.items,
+        response.list,
+        response.content,
+        response.vouchers,
+        response.items,
+    ];
+
+    for (const candidate of possibleList) {
+        if (Array.isArray(candidate)) {
+            return candidate;
+        }
+    }
+
+    return [];
+}
+
+function normalizeVoucher(voucher) {
+    if (!voucher) {
+        return null;
+    }
+
+    return {
+        ...voucher,
+        id: voucher.id,
+        name: voucher.name || voucher.code || `Voucher #${voucher.id}`,
+        code: voucher.code || voucher.name || '',
+        pointCost: Number(voucher.pointCost ?? voucher.point_cost ?? 0),
+        discountType: String(voucher.discountType ?? voucher.discount_type ?? 'FIXED').toUpperCase(),
+        discountValue: Number(voucher.discountValue ?? voucher.discount_value ?? 0),
+        maxDiscountValue: Number(voucher.maxDiscountValue ?? voucher.max_discount_value ?? 0),
+        minBillTotal: Number(voucher.minBillTotal ?? voucher.min_bill_total ?? 0),
+        quantity: Number(voucher.quantity ?? 0),
+        usedCount: Number(voucher.usedCount ?? voucher.used_count ?? 0),
+        isActive: voucher.isActive ?? voucher.is_active,
+        description: voucher.description || '',
+    };
+}
+
+function getVoucherDisplayName(voucher) {
+    if (!voucher) {
+        return 'Voucher';
+    }
+
+    return voucher.code || voucher.name || `Voucher #${voucher.id}`;
+}
+
+function getVoucherDiscountLabel(voucher) {
+    if (!voucher) {
+        return '';
+    }
+
+    if (voucher.discountType === 'FIXED') {
+        return formatCurrency(voucher.discountValue || 0);
+    }
+
+    return `${voucher.discountValue || 0}%`;
+}
+
+function calculateVoucherDiscount(subtotal, voucher) {
+    if (!voucher || subtotal <= 0) {
+        return 0;
+    }
+
+    const normalizedVoucher = normalizeVoucher(voucher);
+    if (!normalizedVoucher) {
+        return 0;
+    }
+
+    let voucherDiscount = 0;
+
+    if (normalizedVoucher.discountType === 'FIXED') {
+        voucherDiscount = normalizedVoucher.discountValue;
+    } else {
+        voucherDiscount = subtotal * (normalizedVoucher.discountValue / 100.0);
+    }
+
+    if (normalizedVoucher.maxDiscountValue > 0) {
+        voucherDiscount = Math.min(voucherDiscount, normalizedVoucher.maxDiscountValue);
+    }
+
+    voucherDiscount = Math.min(voucherDiscount, subtotal);
+
+    return Math.round(voucherDiscount);
+}
+
+function updateVoucherSelectionLabel() {
+    const voucherSel = document.getElementById('pos-selected-voucher');
+
+    if (!voucherSel) {
+        return;
+    }
+
+    if (window.currentOrder?.voucher) {
+        const voucher = normalizeVoucher(window.currentOrder.voucher);
+        voucherSel.textContent = `${getVoucherDisplayName(voucher)}${voucher?.discountValue ? ` (${getVoucherDiscountLabel(voucher)})` : ''}`;
+        return;
+    }
+
+    voucherSel.textContent = 'Không có voucher';
+}
+
+function renderVoucherSearchResults() {
+    const list = document.getElementById('posVoucherList');
+    if (!list) {
+        return;
+    }
+
+    if (!voucherSearchResults.length) {
+        list.innerHTML = '<div style="text-align:center; color:#999; padding:24px 12px;">Không có voucher khả dụng</div>';
+        return;
+    }
+
+    list.innerHTML = voucherSearchResults.map((voucher, index) => {
+        const selected = selectedVoucherToApply && String(selectedVoucherToApply.id) === String(voucher.id);
+        const statusLabel = voucher.isActive === false ? 'Đã tắt' : 'Khả dụng';
+        const expiryLabel = voucher.endDate ? `Hết hạn: ${voucher.endDate}` : '';
+
+        return `
+            <div class="voucher-card ${selected ? 'selected' : ''}" data-voucher-index="${index}" style="cursor:pointer;">
+                <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start;">
+                    <div style="min-width:0;">
+                        <div style="font-weight:700; color:#222; margin-bottom:4px;">${getVoucherDisplayName(voucher)}</div>
+                        <div style="font-size:13px; color:#666; margin-bottom:4px;">Giảm ${getVoucherDiscountLabel(voucher)}${voucher.pointCost > 0 ? ` | ${voucher.pointCost} điểm` : ''}</div>
+                        <div style="font-size:12px; color:#888;">${voucher.minBillTotal > 0 ? `Đơn tối thiểu ${formatCurrency(voucher.minBillTotal)}` : 'Không yêu cầu giá trị đơn'}${expiryLabel ? ` | ${expiryLabel}` : ''}</div>
+                    </div>
+                    <div style="flex-shrink:0; font-size:12px; padding:4px 10px; border-radius:999px; background:${voucher.isActive === false ? '#fee2e2' : '#e8f5e9'}; color:${voucher.isActive === false ? '#b91c1c' : '#166534'};">${statusLabel}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    list.querySelectorAll('[data-voucher-index]').forEach((card) => {
+        card.addEventListener('click', () => {
+            const index = Number(card.dataset.voucherIndex);
+            selectedVoucherToApply = voucherSearchResults[index] || null;
+            renderVoucherSearchResults();
+        });
+    });
+}
+
+function setVoucherMessage(message, type = 'info') {
+    const messageEl = document.getElementById('posVoucherMessage');
+    if (!messageEl) {
+        return;
+    }
+
+    if (!message) {
+        messageEl.textContent = '';
+        messageEl.style.color = '#c00';
+        return;
+    }
+
+    messageEl.textContent = message;
+    messageEl.style.color = type === 'error' ? '#c00' : type === 'success' ? '#166534' : '#555';
+}
+
+function openVoucherModal() {
+    const modal = document.getElementById('posVoucherModal');
+    const phoneInput = document.getElementById('posVoucherPhone');
+
+    if (!modal) {
+        return;
+    }
+
+    const initialPhone = window.selectedCustomer?.phoneNumber || window.selectedCustomer?.phone || '';
+    if (phoneInput) {
+        phoneInput.value = initialPhone;
+    }
+
+    voucherSearchResults = [];
+    selectedVoucherToApply = window.currentOrder?.voucher ? normalizeVoucher(window.currentOrder.voucher) : null;
+    updateVoucherSelectionLabel();
+    renderVoucherSearchResults();
+    setVoucherMessage('');
+
+    modal.style.display = 'flex';
+
+    if (phoneInput) {
+        phoneInput.focus();
+        phoneInput.select();
+    }
+}
+
+function closeVoucherModal() {
+    const modal = document.getElementById('posVoucherModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+async function searchVouchersByPhoneNumber() {
+    const phoneInput = document.getElementById('posVoucherPhone');
+    const phoneNumber = phoneInput ? phoneInput.value.trim() : '';
+
+    if (!phoneNumber) {
+        setVoucherMessage('Vui lòng nhập số điện thoại để tìm voucher.', 'error');
+        return;
+    }
+
+    try {
+        setVoucherMessage('Đang tìm voucher...', 'info');
+        const response = await getVouchersByPhoneNumber(phoneNumber);
+        const vouchers = extractListData(response).map(normalizeVoucher).filter(Boolean);
+
+        voucherSearchResults = vouchers;
+        selectedVoucherToApply = vouchers.length > 0 ? vouchers[0] : null;
+        renderVoucherSearchResults();
+
+        if (vouchers.length === 0) {
+            setVoucherMessage('Không tìm thấy voucher nào cho số điện thoại này.', 'error');
+            return;
+        }
+
+        setVoucherMessage(`Tìm thấy ${vouchers.length} voucher khả dụng.`, 'success');
+    } catch (error) {
+        console.error('Error loading vouchers by phone:', error);
+        voucherSearchResults = [];
+        selectedVoucherToApply = null;
+        renderVoucherSearchResults();
+        setVoucherMessage(error.message || 'Không thể tải voucher theo số điện thoại.', 'error');
+    }
+}
+
+function applySelectedVoucher() {
+    if (!selectedVoucherToApply) {
+        setVoucherMessage('Vui lòng chọn một voucher để áp dụng.', 'error');
+        return;
+    }
+
+    window.currentOrder = window.currentOrder || {};
+    window.currentOrder.voucher = selectedVoucherToApply;
+    updateVoucherSelectionLabel();
+    updateCartUI();
+    closeVoucherModal();
+}
+
+function clearAppliedVoucher() {
+    selectedVoucherToApply = null;
+    voucherSearchResults = [];
+
+    if (window.currentOrder) {
+        delete window.currentOrder.voucher;
+        if (Object.keys(window.currentOrder).length === 0) {
+            window.currentOrder = null;
+        }
+    }
+
+    updateVoucherSelectionLabel();
+    updateCartUI();
+    closeVoucherModal();
+}
+
 // ========================
 // SIZE MODAL
 // ========================
@@ -470,32 +750,7 @@ function updateCartUI() {
     // Calculate totals
     const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-    // Voucher discount calculation
-    let voucherDiscount = 0;
-
-    if (window.currentOrder && window.currentOrder.voucher) {
-        const v = window.currentOrder.voucher;
-
-        if (v) {
-            const discVal = Number(v.discount_value) || 0;
-
-            if (v.discount_type === "FIXED") {
-                voucherDiscount = discVal;
-            } else {
-                voucherDiscount = subtotal * (discVal / 100.0);
-            }
-
-            if (v.max_discount_value && Number(v.max_discount_value) > 0) {
-                voucherDiscount = Math.min(
-                    voucherDiscount,
-                    Number(v.max_discount_value)
-                );
-            }
-
-            voucherDiscount = Math.min(voucherDiscount, subtotal);
-            voucherDiscount = Math.round(voucherDiscount);
-        }
-    }
+    const voucherDiscount = calculateVoucherDiscount(subtotal, window.currentOrder?.voucher);
 
     const total = Math.max(0, subtotal - voucherDiscount);
 
@@ -509,11 +764,8 @@ function updateCartUI() {
 
     if (voucherDiscount > 0) {
         if (discountRow) discountRow.style.display = "flex";
-        if (discountNameEl && window.currentOrder.voucher) {
-            discountNameEl.textContent =
-                window.currentOrder.voucher.code ||
-                window.currentOrder.voucher.name ||
-                "Voucher";
+        if (discountNameEl && window.currentOrder?.voucher) {
+            discountNameEl.textContent = getVoucherDisplayName(normalizeVoucher(window.currentOrder.voucher));
         }
         if (discountPriceEl)
             discountPriceEl.textContent = "-" + formatCurrency(voucherDiscount);
@@ -578,26 +830,7 @@ function openPaymentModal() {
 
         const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-        let voucherDiscount = 0;
-        if (window.currentOrder && window.currentOrder.voucher) {
-            const v = window.currentOrder.voucher;
-            const discVal = Number(v.discount_value) || 0;
-
-            if (v.discount_type === "FIXED") {
-                voucherDiscount = discVal;
-            } else {
-                voucherDiscount = subtotal * (discVal / 100.0);
-            }
-
-            if (v.max_discount_value && Number(v.max_discount_value) > 0) {
-                voucherDiscount = Math.min(
-                    voucherDiscount,
-                    Number(v.max_discount_value)
-                );
-            }
-            voucherDiscount = Math.min(voucherDiscount, subtotal);
-            voucherDiscount = Math.round(voucherDiscount);
-        }
+        const voucherDiscount = calculateVoucherDiscount(subtotal, window.currentOrder?.voucher);
 
         const total = Math.max(0, subtotal - voucherDiscount);
 
@@ -804,20 +1037,52 @@ function setupEventListeners() {
     // Voucher modal
     const openVoucherBtn = document.getElementById("open-voucher-modal");
     if (openVoucherBtn) {
-        openVoucherBtn.addEventListener("click", () => {
-            alert('Chức năng Voucher đang được phát triển.');
+        openVoucherBtn.addEventListener("click", openVoucherModal);
+    }
+
+    const closeVoucherBtn = document.getElementById("closePosVoucherBtn");
+    if (closeVoucherBtn) {
+        closeVoucherBtn.addEventListener("click", closeVoucherModal);
+    }
+
+    const searchVoucherBtn = document.getElementById("posVoucherSearchBtn");
+    if (searchVoucherBtn) {
+        searchVoucherBtn.addEventListener("click", searchVouchersByPhoneNumber);
+    }
+
+    const voucherPhoneInput = document.getElementById("posVoucherPhone");
+    if (voucherPhoneInput) {
+        voucherPhoneInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchVouchersByPhoneNumber();
+            }
         });
+    }
+
+    const applyVoucherBtn = document.getElementById("applyPosVoucherBtn");
+    if (applyVoucherBtn) {
+        applyVoucherBtn.addEventListener("click", applySelectedVoucher);
+    }
+
+    const clearVoucherBtn = document.getElementById("clearPosVoucherBtn");
+    if (clearVoucherBtn) {
+        clearVoucherBtn.addEventListener("click", clearAppliedVoucher);
     }
 
     // Close modals on background click
     window.onclick = function(event) {
         const paymentModal = document.getElementById("payment-modal");
         const sizeModal = document.getElementById("size-modal");
+        const voucherModal = document.getElementById("posVoucherModal");
         if (event.target == paymentModal) {
             closePaymentModal();
         }
         if (event.target == sizeModal) {
             closeSizeModal();
+        }
+        if (event.target == voucherModal) {
+            closeVoucherModal();
         }
     };
 }

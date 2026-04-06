@@ -288,6 +288,35 @@
         </div>
     </div>
 
+    <!-- Modal Áp Voucher / Điểm -->
+    <div id="posVoucherModal" class="pos-voucher-modal" style="display:none;">
+        <div class="pos-voucher-modal-content">
+            <div class="pos-voucher-modal-header">
+                <div>
+                    <div class="pos-voucher-modal-title">Áp Voucher / Điểm</div>
+                    <div style="font-size:13px; color:#666; margin-top:4px;">Nhập số điện thoại để tìm voucher hoặc điểm tích lũy của khách</div>
+                </div>
+                <button id="closePosVoucherBtn" type="button" class="pos-voucher-modal-close" aria-label="Đóng">&times;</button>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+                <input id="posVoucherPhone" type="text" placeholder="Nhập số điện thoại khách hàng" style="flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:10px; font-size:14px;" />
+                <button id="posVoucherSearchBtn" type="button" class="btn" style="padding:10px 18px; border-radius:10px; border:1px solid #064528; background:#064528; color:#fff; cursor:pointer; white-space:nowrap;">Tìm voucher</button>
+            </div>
+
+            <div id="posVoucherMessage" class="pos-voucher-msg"></div>
+
+            <div id="posVoucherList" class="pos-voucher-list" style="margin-top:12px;">
+                <div style="text-align:center; color:#999; padding:24px 12px;">Nhập số điện thoại và bấm Tìm voucher</div>
+            </div>
+
+            <div class="pos-voucher-actions">
+                <button id="clearPosVoucherBtn" type="button" class="btn" style="padding:8px 16px; border-radius:8px; border:1px solid #ddd; background:#fff; cursor:pointer;">Bỏ áp dụng</button>
+                <button id="applyPosVoucherBtn" type="button" class="btn btn-success" style="padding:8px 16px; border-radius:8px; border:none; background:#4caf50; color:#fff; cursor:pointer;">Áp dụng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- JavaScript -->
     <script type="module" src="staff_order.js"></script>
 </body>
