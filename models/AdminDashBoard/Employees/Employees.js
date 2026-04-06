@@ -119,7 +119,7 @@ function renderTable(employees) {
     }
 
     tbody.innerHTML = employees.map((employee, index) => {
-        const avatarLetter = (employee.fullName || employee.fullname || employee.name || 'E').charAt(0).toUpperCase();
+        const displayName = employee.fullName || employee.fullname || employee.name || '-';
         const salary = employee.salary ? formatCurrency(employee.salary) : '0 VND';
         const hireDate = employee.hireDate || employee.createdAt ? formatDate(employee.hireDate || employee.createdAt) : '-';
 
@@ -130,10 +130,7 @@ function renderTable(employees) {
                     <strong>${escapeHtml(employee.username || '-')}</strong>
                 </td>
                 <td>
-                    <div class="employee-name">
-                        <div class="employee-avatar">${avatarLetter}</div>
-                        <span>${escapeHtml(employee.fullName || employee.fullname || employee.name || '-')}</span>
-                    </div>
+                    <span>${escapeHtml(displayName)}</span>
                 </td>
                 <td>
                     <span class="role-badge ${employee.roleName || employee.role || 'ORDER'}">

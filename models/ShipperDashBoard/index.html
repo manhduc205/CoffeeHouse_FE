@@ -48,6 +48,14 @@
                 </div>
 
                 <div class="stat-card">
+                    <div class="stat-icon">🛵</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Đang giao</div>
+                        <div class="stat-value" id="shippingOrders">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
                     <div class="stat-icon">✅</div>
                     <div class="stat-content">
                         <div class="stat-label">Đã giao</div>
@@ -60,6 +68,7 @@
             <div class="filter-section">
                 <button class="filter-btn active" data-status="all">Tất cả</button>
                 <button class="filter-btn" data-status="READY">Sẵn sàng giao</button>
+                <button class="filter-btn" data-status="SHIPPING">Đang giao</button>
                 <button class="filter-btn" data-status="COMPLETED">Đã giao</button>
             </div>
 
@@ -124,33 +133,6 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="btnCloseDetailModal2">Đóng</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== STATUS UPDATE MODAL ========== -->
-    <div id="statusModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">Cập nhật trạng thái giao hàng</h2>
-                <button id="btnCloseStatusModal" class="modal-close">&times;</button>
-            </div>
-            <form id="statusForm" class="modal-body">
-                <div class="form-group">
-                    <label>Trạng thái mới:</label>
-                    <select id="statusSelect" class="form-input" required>
-                        <option value="">-- Chọn trạng thái --</option>
-                        <option value="COMPLETED">Đã giao</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Ghi chú:</label>
-                    <textarea id="statusNotes" class="form-input" rows="3" placeholder="Nhập ghi chú"></textarea>
-                </div>
-            </form>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="btnCloseStatusModal2">Hủy</button>
-                <button type="submit" class="btn btn-primary" form="statusForm">Cập nhật</button>
             </div>
         </div>
     </div>
