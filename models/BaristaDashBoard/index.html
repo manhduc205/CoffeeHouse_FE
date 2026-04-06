@@ -31,6 +31,7 @@
         </button>
       </div>
     </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- MAIN CONTENT -->
     <div class="main-wrapper">
@@ -115,50 +116,6 @@
           </div>
         </div>
       </main>
-    </div>
-  </div>
-
-  <!-- ORDER DETAIL MODAL -->
-  <div id="detailModal" class="modal">
-    <div class="modal-overlay"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Chi tiết đơn hàng</h2>
-        <button class="modal-close" id="btnCloseDetailModal">&times;</button>
-      </div>
-
-      <div class="modal-body">
-        <div class="order-details">
-          <div class="detail-row">
-            <label>Mã đơn</label>
-            <span id="detailOrderId">-</span>
-          </div>
-          <div class="detail-row">
-            <label>Loại đơn</label>
-            <span id="detailOrderType">-</span>
-          </div>
-          <div class="detail-row">
-            <label>Số bàn</label>
-            <span id="detailTableNumber">-</span>
-          </div>
-          <div class="detail-row full-width">
-            <label>Ghi chú</label>
-            <div class="note-box" id="detailNotes"></div>
-          </div>
-        </div>
-
-        <div class="items-section">
-          <h3>📋 Danh sách sản phẩm</h3>
-          <div class="items-list" id="detailItemsBody"></div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="btnCloseDetailModal2">
-          Đóng
-        </button>
-        <button class="btn btn-primary">✅ Hoàn thành</button>
-      </div>
     </div>
   </div>
 

@@ -45,6 +45,7 @@ window.getFullImageUrl = getFullImageUrl;
 document.addEventListener('DOMContentLoaded', () => {
     // checkAuthToken();
     loadUserProfile();
+    syncAuthUI();
     loadCart();
     initializeEventListeners();
     navigateTo('home');
@@ -67,10 +68,12 @@ function initializeEventListeners() {
     document.getElementById('btnCheckout')?.addEventListener('click', goToCheckout);
 
     document.getElementById('btnUserMenu')?.addEventListener('click', (e) => {
+        if (!isLoggedIn()) return;
         e.stopPropagation();
         document.getElementById('userDropdown')?.classList.toggle('show');
     });
     document.getElementById('btnLogout')?.addEventListener('click', logout);
+    document.getElementById('btnLogoutMobile')?.addEventListener('click', logout);
     document.addEventListener('click', (e) => {
         const dropdown = document.getElementById('userDropdown');
         const btn = document.getElementById('btnUserMenu');
@@ -275,17 +278,40 @@ function updateActiveNav(routeKey) {
 function loadUserProfile() {
     try {
         const userStr = sessionStorage.getItem('user');
-        currentUser = userStr ? JSON.parse(userStr) : {};
-        const name = currentUser.fullname || currentUser.username || 'Khách';
+        currentUser = userStr ? JSON.parse(userStr) : null;
+        const name = currentUser?.fullname || currentUser?.username || 'Khách';
         document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
         const el = document.getElementById('dropdownUserName');
         if (el) el.textContent = name;
     } catch (e) { console.error('loadUserProfile:', e); }
 }
 
+function isLoggedIn() {
+    return Boolean(sessionStorage.getItem('authToken') && sessionStorage.getItem('user'));
+}
+
+function syncAuthUI() {
+    const loggedIn = isLoggedIn();
+    const userMenuWrap = document.getElementById('userMenuWrap');
+    const btnLogin = document.getElementById('btnLogin');
+    const btnLoginMobile = document.getElementById('btnLoginMobile');
+    const btnLogoutMobile = document.getElementById('btnLogoutMobile');
+
+    if (userMenuWrap) userMenuWrap.style.display = loggedIn ? 'block' : 'none';
+    if (btnLogin) btnLogin.style.display = loggedIn ? 'none' : 'inline-flex';
+    if (btnLoginMobile) btnLoginMobile.style.display = loggedIn ? 'none' : 'flex';
+    if (btnLogoutMobile) btnLogoutMobile.style.display = loggedIn ? 'flex' : 'none';
+}
+
 // ========== LOGOUT ==========
-function logout() {
-    ['authToken', 'user', 'userType', 'cart'].forEach(k => localStorage.removeItem(k));
+function logout(e) {
+    e?.preventDefault();
+    ['authToken', 'user', 'userType', 'menuSearchKeyword'].forEach(k => sessionStorage.removeItem(k));
+    localStorage.removeItem('cart');
+    currentUser = null;
+    cart = [];
+    syncAuthUI();
+    updateCartBadge();
     window.location.href = '../Auth/Login.html';
 }
 

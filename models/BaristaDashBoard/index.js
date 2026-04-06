@@ -12,7 +12,6 @@ const FILTER_ORDERS_ENDPOINT = '/orders/getOrders';
 // ========== STATE ==========
 let allOrders = [];
 let refreshInterval = null;
-let selectedOrder = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -28,17 +27,19 @@ document.addEventListener('DOMContentLoaded', () => {
 function initializeEventListeners() {
     // Sidebar toggle
     document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
+    document.getElementById('sidebarOverlay')?.addEventListener('click', closeMobileSidebar);
 
     // Logout
     document.querySelector('.logout-btn')?.addEventListener('click', logout);
 
-    // Detail Modal
-    document.getElementById('btnCloseDetailModal')?.addEventListener('click', closeDetailModal);
-    document.getElementById('btnCloseDetailModal2')?.addEventListener('click', closeDetailModal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMobileSidebar();
+    });
 
-    // Close modal when clicking outside
-    document.getElementById('detailModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'detailModal') closeDetailModal();
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+            closeMobileSidebar();
+        }
     });
 }
 
@@ -161,7 +162,7 @@ function renderOrderCard(order, type) {
     }
 
     return `
-        <div class="order-card">
+        <div class="order-card ${type}">
             <div class="order-card-header">
                 <span class="order-id">#${escapeHtml(orderId)}</span>
                 <span class="order-type-badge">${orderType}</span>
@@ -198,42 +199,6 @@ async function updateOrderStatus(orderId, newStatus) {
     }
 }
 
-// ========== ORDER DETAILS MODAL ==========
-function showOrderDetails(orderId) {
-    const order = allOrders.find(o => (o.id || o.orderId) == orderId);
-    if (!order) return;
-
-    selectedOrder = order;
-
-    // Fill details
-    document.getElementById('detailOrderId').textContent = escapeHtml(order.id || order.orderId || 'N/A');
-    document.getElementById('detailOrderType').textContent = getOrderTypeLabel(order.orderType);
-    document.getElementById('detailTableNumber').textContent = order.tableNumber || '-';
-    document.getElementById('detailNotes').textContent = order.note || order.notes || '(Không có ghi chú)';
-
-    // Fill items
-    const itemsBody = document.getElementById('detailItemsBody');
-    if (order.items && order.items.length > 0) {
-        itemsBody.innerHTML = order.items.map(item => `
-            <div class="detail-item">
-                <span class="item-name">${escapeHtml(item.productName || 'Sản phẩm')}</span>
-                <span class="item-qty">x${item.quantity || 0}</span>
-                <span class="item-note">${item.notes || item.note || ''}</span>
-            </div>
-        `).join('');
-    } else {
-        itemsBody.innerHTML = '<p style="text-align: center; color: #999;">Không có sản phẩm nào</p>';
-    }
-
-    // Show modal
-    document.getElementById('detailModal').classList.add('show');
-}
-
-function closeDetailModal() {
-    document.getElementById('detailModal').classList.remove('show');
-    selectedOrder = null;
-}
-
 // ========== USER PROFILE ==========
 function loadUserProfile() {
     try {
@@ -253,9 +218,25 @@ function loadUserProfile() {
 // ========== SIDEBAR TOGGLE ==========
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
-    if (sidebar) {
-        sidebar.classList.toggle('collapsed');
+    const overlay = document.getElementById('sidebarOverlay');
+    if (!sidebar) return;
+
+    if (window.innerWidth <= 768) {
+        const isOpen = sidebar.classList.toggle('mobile-open');
+        overlay?.classList.toggle('show', isOpen);
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+        return;
     }
+
+    sidebar.classList.toggle('collapsed');
+}
+
+function closeMobileSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    sidebar?.classList.remove('mobile-open');
+    overlay?.classList.remove('show');
+    document.body.style.overflow = '';
 }
 
 // ========== LOGOUT ==========
@@ -288,4 +269,3 @@ function escapeHtml(text) {
 
 // ========== EXPOSE FUNCTIONS FOR ONCLICK ==========
 window.updateOrderStatus = updateOrderStatus;
-window.showOrderDetails = showOrderDetails;
