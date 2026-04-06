@@ -5,6 +5,7 @@
 
 import { initMasterLayout, formatCurrency } from '../MasterLayout.js';
 import { fetchWithAuth } from '../../../utils/api.js';
+import { BASE_URL } from '../../../utils/config.js';
 
 // ========== PRODUCT API SERVICE FUNCTIONS ==========
 /**
@@ -80,6 +81,9 @@ let selectedPaymentMethod = null;
 let currentProductForSize = null;
 let voucherSearchResults = [];
 let selectedVoucherToApply = null;
+
+const PRODUCT_IMAGE_FALLBACK = createInlinePlaceholderImage(100, 100, 'No Image');
+const CART_IMAGE_FALLBACK = createInlinePlaceholderImage(50, 50, 'No Image');
 
 // ========================
 // INITIALIZATION
@@ -298,12 +302,12 @@ function renderMenuGrid(items) {
         const itemEl = document.createElement("div");
         itemEl.className = "menu-item";
 
-        const productImage = item.image || item.imageUrl || 'https://via.placeholder.com/100x100?text=Product';
-        const productPrice = item.price || item.basePrice || 0;
+        const productImage = normalizeProductImageUrl(item.image || item.imageUrl);
+        const productPrice = getDefaultProductPrice(item);
         const productName = item.name || item.productName;
 
         itemEl.innerHTML = `
-            <img src="${productImage}" alt="${productName}" onerror="this.src='https://via.placeholder.com/100x100?text=No+Image'">
+            <img src="${productImage}" alt="${productName}" onerror="this.onerror=null;this.src='${PRODUCT_IMAGE_FALLBACK}'">
             <div class="menu-item-info">
                 <h4>${productName}</h4>
                 <span class="price">${formatCurrency(productPrice)}</span>
@@ -318,6 +322,49 @@ function renderMenuGrid(items) {
 
         grid.appendChild(itemEl);
     });
+}
+
+function createInlinePlaceholderImage(width, height, label) {
+    const safeLabel = String(label || 'No Image');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#9ca3af">${safeLabel}</text></svg>`;
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+function normalizeProductImageUrl(imagePath) {
+    if (!imagePath || typeof imagePath !== 'string') {
+        return PRODUCT_IMAGE_FALLBACK;
+    }
+
+    const trimmedPath = imagePath.trim();
+    if (!trimmedPath) {
+        return PRODUCT_IMAGE_FALLBACK;
+    }
+
+    if (/^https?:\/\//i.test(trimmedPath) || trimmedPath.startsWith('data:')) {
+        return trimmedPath;
+    }
+
+    let cleanPath = trimmedPath.replace(/\\/g, '/');
+    cleanPath = cleanPath.replace(/^src\/Assets\//i, 'Assets/');
+    cleanPath = cleanPath.replace(/^\/+/, '');
+
+    if (!cleanPath.startsWith('Assets/')) {
+        cleanPath = `Assets/${cleanPath}`;
+    }
+
+    return `${BASE_URL}/${cleanPath}`;
+}
+
+function getDefaultProductPrice(item) {
+    const sizes = Array.isArray(item?.sizes) ? item.sizes : Array.isArray(item?.productSizes) ? item.productSizes : [];
+
+    if (sizes.length > 0) {
+        const sizeM = sizes.find((size) => String(size?.sizeName || size?.size || size?.name || '').toUpperCase() === 'M');
+        const fallbackSize = sizeM || sizes[0];
+        return Number(fallbackSize?.price ?? 0);
+    }
+
+    return Number(item?.price ?? item?.basePrice ?? 0);
 }
 
 function extractListData(response) {
@@ -676,7 +723,7 @@ function addToCart(item, productSizeId, size, price) {
             id: item.id,
             product_size_id: Number(productSizeId),
             name: item.name || item.productName,
-            image: item.image || item.imageUrl || 'https://via.placeholder.com/50',
+            image: normalizeProductImageUrl(item.image || item.imageUrl),
             price: parseInt(price),
             size: size,
             qty: 1,
@@ -726,7 +773,7 @@ function updateCartUI() {
             const itemEl = document.createElement("div");
             itemEl.className = "order-item";
             itemEl.innerHTML = `
-                <img src="${item.image}" alt="${item.name}" onerror="this.src='https://via.placeholder.com/50'">
+                <img src="${item.image}" alt="${item.name}" onerror="this.onerror=null;this.src='${CART_IMAGE_FALLBACK}'">
                 <div class="item-info">
                     <h4>${item.name} (${item.size})</h4>
                     <span class="price">${formatCurrency(item.price)}</span>
