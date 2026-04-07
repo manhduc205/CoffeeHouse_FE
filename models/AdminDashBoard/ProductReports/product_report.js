@@ -208,7 +208,7 @@ function updateKpis() {
     }
 
     document.getElementById('kpi-volume').textContent = formatNumber(totalVolume);
-    document.getElementById('kpi-revenue').textContent = formatCurrency(totalRevenue) + ' đ';
+    document.getElementById('kpi-revenue').textContent = formatCurrency(totalRevenue) ;
     document.getElementById('kpi-best-seller').textContent = truncateText(bestSellerQty, 20);
     document.getElementById('kpi-best-seller').title = bestSellerQty;
     document.getElementById('kpi-highest-revenue').textContent = truncateText(bestSellerRev, 20);
