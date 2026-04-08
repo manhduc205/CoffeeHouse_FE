@@ -966,6 +966,10 @@ async function processPayment() {
         return;
     }
 
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const voucherDiscount = calculateVoucherDiscount(subtotal, window.currentOrder?.voucher);
+    const totalAmount = Math.max(0, subtotal - voucherDiscount);
+
     // Prepare cart items matching OrderItemReq structure
     const cartItemsFormatted = cart.map((item) => {
         if (!item.product_size_id) {
@@ -1016,26 +1020,147 @@ async function processPayment() {
         const response = await createOrderFromCart(orderData);
 
         if (response.success) {
-            const orderCode = response.data?.orderCode || response.data?.id || 'N/A';
-            alert(`Đơn hàng đã được tạo thành công!\nMã đơn: ${orderCode}`);
+            const orderCode = response.data?.orderCode || response.data?.id;
 
-            // Reset cart
-            cart = [];
-            updateCartUI();
-            closePaymentModal();
+            if (!orderCode) {
+                throw new Error('Không nhận được mã đơn hàng từ hệ thống');
+            }
 
-            // Reset selections
-            window.selectedCustomer = null;
-            window.currentOrder = null;
-            const nameInput = document.getElementById("pos-customer-name");
-            if (nameInput) nameInput.value = "Khách Lẻ";
-            const sel = document.getElementById("pos-selected-customer");
-            if (sel) sel.textContent = "Khách lẻ";
-            const voucherSel = document.getElementById("pos-selected-voucher");
-            if (voucherSel) voucherSel.textContent = "Không có voucher";
+            const resetPosStateAfterSuccess = () => {
+                cart = [];
+                updateCartUI();
+                closePaymentModal();
 
-            // Reset table selection
-            if (tableNumberEl) tableNumberEl.value = "";
+                window.selectedCustomer = null;
+                window.currentOrder = null;
+
+                const nameInput = document.getElementById("pos-customer-name");
+                if (nameInput) nameInput.value = "Khách Lẻ";
+
+                const selectedCustomerEl = document.getElementById("pos-selected-customer");
+                if (selectedCustomerEl) selectedCustomerEl.textContent = "Khách lẻ";
+
+                const voucherSel = document.getElementById("pos-selected-voucher");
+                if (voucherSel) voucherSel.textContent = "Không có voucher";
+
+                if (tableNumberEl) tableNumberEl.value = "";
+            };
+
+            if (selectedPaymentMethod === "BANKING") {
+                const BANK_ID = "TPB";
+                const ACCOUNT_NO = "88260305888";
+                const ACCOUNT_NAME = "NGUYEN MANH DUC";
+
+                const addInfo = encodeURIComponent(orderCode);
+                const qrUrl = `https://img.vietqr.io/image/${BANK_ID}-${ACCOUNT_NO}-compact2.png?amount=${totalAmount}&addInfo=${addInfo}&accountName=${encodeURIComponent(ACCOUNT_NAME)}`;
+
+                if (window.qrPolling) {
+                    clearInterval(window.qrPolling);
+                }
+
+                const oldQrOverlay = document.getElementById('qr-overlay');
+                if (oldQrOverlay) {
+                    oldQrOverlay.remove();
+                }
+
+                const qrOverlay = document.createElement('div');
+                qrOverlay.id = 'qr-overlay';
+                qrOverlay.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; display:flex; align-items:center; justify-content:center; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;";
+
+                qrOverlay.innerHTML = `
+                    <div style="background:#fff; padding:30px; border-radius:15px; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,0.2); max-width:400px; width:90%;">
+                        <h3 style="color:#4a235a; margin-bottom:5px;">Quét Mã Thanh Toán</h3>
+                        <p style="color:#666; font-size:14px; margin-bottom:20px;">Hệ thống tự động xác nhận sau khi nhận tiền</p>
+
+                        <div style="background:#f8f9fa; padding:15px; border-radius:10px; margin-bottom:20px;">
+                            <img src="${qrUrl}" alt="VietQR" style="width:100%; max-width:250px; border-radius:5px; border:1px solid #eee;">
+                        </div>
+
+                        <div style="text-align:left; background:#fff9db; padding:10px; border-radius:8px; border-left:4px solid #fcc419; margin-bottom:20px;">
+                            <div style="font-size:13px;"><b>Đơn hàng:</b> ${orderCode}</div>
+                            <div style="font-size:13px;"><b>Số tiền:</b> <span style="color:#e03131; font-weight:bold;">${formatCurrency(totalAmount)}</span></div>
+                        </div>
+
+                        <div style="color:#1c7ed6; font-size:14px; margin-bottom:20px;">
+                            <i class="fas fa-sync fa-spin"></i> Đang chờ xác nhận từ ngân hàng...
+                        </div>
+
+                        <button id="test-pay-btn" style="width:100%; padding:12px; border:none; background:#2f9e44; color:white; border-radius:8px; cursor:pointer; font-weight:600; margin-bottom:10px;">
+                            Test đã thanh toán
+                        </button>
+
+                        <button id="cancel-qr-payment-btn" style="width:100%; padding:12px; border:none; background:#adb5bd; color:white; border-radius:8px; cursor:pointer; font-weight:600;">
+                            Hủy Giao Dịch
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(qrOverlay);
+
+                const testPayBtn = document.getElementById('test-pay-btn');
+                if (testPayBtn) {
+                    testPayBtn.addEventListener('click', async () => {
+                        try {
+                            const testWebhookRes = await fetchWithAuth('/orders/webhook/vietqr', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    description: orderCode,
+                                    amount: totalAmount,
+                                }),
+                            });
+
+                            if (testWebhookRes?.success !== false) {
+                                console.log('Đã gửi lệnh giả lập thanh toán!');
+                                testPayBtn.innerText = 'Dang xu ly...';
+                                testPayBtn.disabled = true;
+                            }
+                        } catch (err) {
+                            alert('Lỗi khi gửi lệnh Test: ' + (err.message || 'Không thể gọi webhook test'));
+                        }
+                    });
+                }
+
+                const cancelQrBtn = document.getElementById('cancel-qr-payment-btn');
+                if (cancelQrBtn) {
+                    cancelQrBtn.addEventListener('click', () => {
+                        const overlay = document.getElementById('qr-overlay');
+                        if (overlay) {
+                            overlay.remove();
+                        }
+                        if (window.qrPolling) {
+                            clearInterval(window.qrPolling);
+                            window.qrPolling = null;
+                        }
+                    });
+                }
+
+                window.qrPolling = setInterval(async () => {
+                    try {
+                        const statusRes = await fetchWithAuth(`/orders/code/${encodeURIComponent(orderCode)}`, { method: 'GET' });
+                        const paymentStatus = String(
+                            statusRes?.data?.paymentStatus ?? statusRes?.data?.payment_status ?? ''
+                        ).toUpperCase();
+
+                        if (statusRes.success && paymentStatus === 'PAID') {
+                            clearInterval(window.qrPolling);
+                            window.qrPolling = null;
+
+                            const overlay = document.getElementById('qr-overlay');
+                            if (overlay) {
+                                overlay.remove();
+                            }
+
+                            alert(`Thanh toán thành công đơn hàng ${orderCode}!`);
+                            resetPosStateAfterSuccess();
+                        }
+                    } catch (pollingError) {
+                        console.log('Vẫn đang đợi tiền về...', pollingError);
+                    }
+                }, 3000);
+            } else {
+                alert(`Tạo đơn hàng thành công!\nMã đơn: ${orderCode}`);
+                resetPosStateAfterSuccess();
+            }
         } else {
             throw new Error(response.message || 'Tạo đơn hàng thất bại');
         }
