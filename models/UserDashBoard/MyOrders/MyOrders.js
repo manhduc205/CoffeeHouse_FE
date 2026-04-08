@@ -370,6 +370,7 @@ function getPaymentMethodLabel(method) {
     const labels = {
         'CASH': 'Tiền Mặt',
         'CARD': 'Thẻ Tín Dụng',
+        'BANKING': 'Chuyển Khoản / QR',
         'BANK_TRANSFER': 'Chuyển Khoản',
         'WALLET': 'Ví Điện Tử'
     };
