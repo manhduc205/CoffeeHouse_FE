@@ -440,6 +440,15 @@ function getVoucherDiscountLabel(voucher) {
     return `${voucher.discountValue || 0}%`;
 }
 
+function isVoucherMinBillSatisfied(subtotal, voucher) {
+    const normalizedVoucher = normalizeVoucher(voucher);
+    if (!normalizedVoucher) {
+        return false;
+    }
+
+    return subtotal >= (normalizedVoucher.minBillTotal || 0);
+}
+
 function calculateVoucherDiscount(subtotal, voucher) {
     if (!voucher || subtotal <= 0) {
         return 0;
@@ -447,6 +456,10 @@ function calculateVoucherDiscount(subtotal, voucher) {
 
     const normalizedVoucher = normalizeVoucher(voucher);
     if (!normalizedVoucher) {
+        return 0;
+    }
+
+    if (!isVoucherMinBillSatisfied(subtotal, normalizedVoucher)) {
         return 0;
     }
 
@@ -611,8 +624,18 @@ function applySelectedVoucher() {
         return;
     }
 
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const selectedVoucher = normalizeVoucher(selectedVoucherToApply);
+    if (!selectedVoucher || !isVoucherMinBillSatisfied(subtotal, selectedVoucher)) {
+        setVoucherMessage(
+            `Đơn hàng tối thiểu ${formatCurrency(selectedVoucher?.minBillTotal || 0)} để áp dụng voucher này.`,
+            'error'
+        );
+        return;
+    }
+
     window.currentOrder = window.currentOrder || {};
-    window.currentOrder.voucher = selectedVoucherToApply;
+    window.currentOrder.voucher = selectedVoucher;
     updateVoucherSelectionLabel();
     updateCartUI();
     closeVoucherModal();
