@@ -36,6 +36,11 @@
 
             <!-- Right Actions -->
             <div class="header-actions">
+                <a href="../Auth/Login.html" class="header-login-btn" id="btnLogin">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Đăng nhập</span>
+                </a>
+
                 <!-- Search -->
                 <div class="search-wrap" id="searchWrap">
                     <button class="icon-btn search-toggle" id="btnSearchToggle" aria-label="Tìm kiếm">
@@ -67,7 +72,7 @@
                             <a href="#" class="user-dropdown__link nav-link" data-route="myOrders">
                                 <i class="fa-regular fa-receipt"></i> Đơn hàng của tôi
                             </a>
-                            <a href="#" class="user-dropdown__link">
+                            <a href="#" class="user-dropdown__link nav-link" data-route="profile">
                                 <i class="fa-regular fa-user"></i> Hồ sơ cá nhân
                             </a>
                         </div>
@@ -92,6 +97,8 @@
             <a href="#" class="mobile-nav__link nav-link" data-route="menu"><i class="fa-solid fa-utensils"></i> Thực đơn</a>
             <a href="#" class="mobile-nav__link nav-link" data-route="myOrders"><i class="fa-regular fa-receipt"></i> Đơn hàng</a>
             <a href="#" class="mobile-nav__link nav-link" data-route="about"><i class="fa-solid fa-circle-info"></i> Về chúng tôi</a>
+            <a href="../Auth/Login.html" class="mobile-nav__link" id="btnLoginMobile"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
+            <a href="#" class="mobile-nav__link logout-link" id="btnLogoutMobile"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</a>
         </div>
     </header>
 

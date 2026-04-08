@@ -1,4 +1,6 @@
-<style>@import url('./CheckoutPage/CheckoutPage.css');</style>
+<style>
+    @import url('./CheckoutPage/CheckoutPage.css');
+</style>
 
 <section class="checkout-page">
     <div class="checkout-header surface-card">
@@ -19,7 +21,8 @@
     </div>
 
     <div class="alert alert-info surface-card">
-        <strong>ℹ️ Ghi chú:</strong> Vui lòng điền đầy đủ thông tin để chúng tôi có thể giao đơn hàng của bạn nhanh chóng.
+        <strong>ℹ️ Ghi chú:</strong> Vui lòng điền đầy đủ thông tin để chúng tôi có thể giao đơn hàng của bạn nhanh
+        chóng.
     </div>
 
     <div class="checkout-steps surface-card">
@@ -39,6 +42,7 @@
 
     <div class="checkout-container">
         <form id="checkoutForm" class="checkout-form surface-card" novalidate>
+            <!-- Khách hàng -->
             <div class="form-section">
                 <h2 class="form-section-title">Thông tin khách hàng</h2>
                 <div class="form-row">
@@ -63,6 +67,7 @@
                 </div>
             </div>
 
+            <!-- Địa chỉ -->
             <div class="form-section">
                 <h2 class="form-section-title">Địa chỉ giao hàng</h2>
                 <div class="form-row full">
@@ -71,28 +76,16 @@
                         <input type="text" id="address" class="form-input" placeholder="123 Nguyễn Huệ" required>
                     </div>
                 </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label required" for="city">Thành phố</label>
-                        <input type="text" id="city" class="form-input" placeholder="TP. Hồ Chí Minh" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="district">Quận/Huyện</label>
-                        <input type="text" id="district" class="form-input" placeholder="Quận 1">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label" for="ward">Phường/Xã</label>
-                        <input type="text" id="ward" class="form-input" placeholder="Phường Bến Nghé">
-                    </div>
+                <div class="form-row full">
                     <div class="form-group">
                         <label class="form-label" for="notes">Ghi chú</label>
-                        <textarea id="notes" class="form-textarea" rows="3" placeholder="Ví dụ: Không đá, ít đường..."></textarea>
+                        <textarea id="notes" class="form-textarea" rows="3"
+                            placeholder="Ví dụ: Không đá, ít đường..."></textarea>
                     </div>
                 </div>
             </div>
 
+            <!-- Thanh toán -->
             <div class="form-section">
                 <h2 class="form-section-title">Phương thức thanh toán</h2>
                 <div class="payment-methods">
@@ -144,15 +137,16 @@
 
             <!-- Voucher Section -->
             <div style="margin-bottom: 16px;">
-                <label for="voucherSelect" style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; color: #333;">🎁 Mã khuyến mãi</label>
-                <select 
-                    id="voucherSelect" 
-                    class="form-input"
+                <label for="voucherSelect"
+                    style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; color: #333;">🎁 Mã
+                    khuyến mãi</label>
+                <select id="voucherSelect" class="form-input"
                     style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem;">
                     <option value="">-- Chọn mã khuyến mãi --</option>
                 </select>
                 <div id="voucherStatus" style="font-size: 0.8rem; margin-top: 8px; color: #666;"></div>
-                <div id="voucherDetails" style="font-size: 0.75rem; margin-top: 8px; padding: 8px; border-radius: 4px; display: none;"></div>
+                <div id="voucherDetails"
+                    style="font-size: 0.75rem; margin-top: 8px; padding: 8px; border-radius: 4px; display: none;"></div>
             </div>
 
             <div class="summary-divider"></div>

@@ -16,7 +16,8 @@ const PAGE_ROUTES = {
     category:      './CategoryPage/CategoryPage.html',
     payment:       './PaymentPage/PaymentPage.html',
     orderSuccess:  './OrderSuccess/OrderSuccess.html',
-    about:         './About/About.html'
+    about:         './About/About.html',
+    profile:       './ProfilePage/ProfilePage.html'
 };
 
 // ========== STATE ==========
@@ -45,6 +46,7 @@ window.getFullImageUrl = getFullImageUrl;
 document.addEventListener('DOMContentLoaded', () => {
     // checkAuthToken();
     loadUserProfile();
+    syncAuthUI();
     loadCart();
     initializeEventListeners();
     navigateTo('home');
@@ -67,10 +69,12 @@ function initializeEventListeners() {
     document.getElementById('btnCheckout')?.addEventListener('click', goToCheckout);
 
     document.getElementById('btnUserMenu')?.addEventListener('click', (e) => {
+        if (!isLoggedIn()) return;
         e.stopPropagation();
         document.getElementById('userDropdown')?.classList.toggle('show');
     });
     document.getElementById('btnLogout')?.addEventListener('click', logout);
+    document.getElementById('btnLogoutMobile')?.addEventListener('click', logout);
     document.addEventListener('click', (e) => {
         const dropdown = document.getElementById('userDropdown');
         const btn = document.getElementById('btnUserMenu');
@@ -254,6 +258,10 @@ function triggerPageInit(scriptSrc) {
         if (typeof window.initOrderSuccess === 'function') {
             window.initOrderSuccess();
         }
+    } else if (scriptSrc.includes('ProfilePage.js')) {
+        if (typeof window.initProfilePage === 'function') {
+            window.initProfilePage();
+        }
     }
 }
 
@@ -272,20 +280,76 @@ function updateActiveNav(routeKey) {
 }
 
 // ========== USER PROFILE ==========
-function loadUserProfile() {
+async function loadUserProfile() {
     try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+            currentUser = null;
+            sessionStorage.removeItem('user');
+            syncAuthUI();
+            return;
+        }
+
+        // Fetch user info from /users/me
+        const res = await fetchWithAuth('/users/me');
+        if (res && res.success && res.data) {
+            currentUser = res.data;
+            sessionStorage.setItem('user', JSON.stringify(currentUser));
+            
+            const name = currentUser.fullName || currentUser.username || 'Người dùng';
+            const initialEl = document.getElementById('userInitial');
+            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
+            
+            const nameEl = document.getElementById('dropdownUserName');
+            if (nameEl) nameEl.textContent = name;
+            
+            // Nếu đang ở trang profile, có thể cần update UI
+            if (currentRoute === 'profile' && typeof window.initProfilePage === 'function') {
+                window.initProfilePage();
+            }
+        }
+    } catch (e) { 
+        console.error('loadUserProfile error:', e);
+        // Fallback to local storage if API fails but token exists
         const userStr = sessionStorage.getItem('user');
-        currentUser = userStr ? JSON.parse(userStr) : {};
-        const name = currentUser.fullname || currentUser.username || 'Khách';
-        document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
-        const el = document.getElementById('dropdownUserName');
-        if (el) el.textContent = name;
-    } catch (e) { console.error('loadUserProfile:', e); }
+        if (userStr) {
+            currentUser = JSON.parse(userStr);
+            const name = currentUser.fullname || currentUser.username || 'Người dùng';
+            const initialEl = document.getElementById('userInitial');
+            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
+            const nameEl = document.getElementById('dropdownUserName');
+            if (nameEl) nameEl.textContent = name;
+        }
+    }
+    syncAuthUI();
+}
+
+function isLoggedIn() {
+    return Boolean(sessionStorage.getItem('authToken') && sessionStorage.getItem('user'));
+}
+
+function syncAuthUI() {
+    const loggedIn = isLoggedIn();
+    const userMenuWrap = document.getElementById('userMenuWrap');
+    const btnLogin = document.getElementById('btnLogin');
+    const btnLoginMobile = document.getElementById('btnLoginMobile');
+    const btnLogoutMobile = document.getElementById('btnLogoutMobile');
+
+    if (userMenuWrap) userMenuWrap.style.display = loggedIn ? 'block' : 'none';
+    if (btnLogin) btnLogin.style.display = loggedIn ? 'none' : 'inline-flex';
+    if (btnLoginMobile) btnLoginMobile.style.display = loggedIn ? 'none' : 'flex';
+    if (btnLogoutMobile) btnLogoutMobile.style.display = loggedIn ? 'flex' : 'none';
 }
 
 // ========== LOGOUT ==========
-function logout() {
-    ['authToken', 'user', 'userType', 'cart'].forEach(k => localStorage.removeItem(k));
+function logout(e) {
+    e?.preventDefault();
+    ['authToken', 'user', 'userType', 'menuSearchKeyword'].forEach(k => sessionStorage.removeItem(k));
+    localStorage.removeItem('cart');
+    currentUser = null;
+    cart = [];
+    syncAuthUI();
+    updateCartBadge();
     window.location.href = '../Auth/Login.html';
 }
 
@@ -634,3 +698,4 @@ window.cart              = cart;
 // Expose 2 fetch helpers cho sub-page dùng trực tiếp (truyền endpoint tùy ý)
 window.fetchWithoutAuth  = fetchWithoutAuth;
 window.fetchWithAuth     = fetchWithAuth;
+window.loadUserProfile   = loadUserProfile;

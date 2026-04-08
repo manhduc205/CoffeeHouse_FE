@@ -119,7 +119,7 @@ function renderTable(employees) {
     }
 
     tbody.innerHTML = employees.map((employee, index) => {
-        const avatarLetter = (employee.fullName || employee.fullname || employee.name || 'E').charAt(0).toUpperCase();
+        const displayName = employee.fullName || employee.fullname || employee.name || '-';
         const salary = employee.salary ? formatCurrency(employee.salary) : '0 VND';
         const hireDate = employee.hireDate || employee.createdAt ? formatDate(employee.hireDate || employee.createdAt) : '-';
 
@@ -130,10 +130,7 @@ function renderTable(employees) {
                     <strong>${escapeHtml(employee.username || '-')}</strong>
                 </td>
                 <td>
-                    <div class="employee-name">
-                        <div class="employee-avatar">${avatarLetter}</div>
-                        <span>${escapeHtml(employee.fullName || employee.fullname || employee.name || '-')}</span>
-                    </div>
+                    <span>${escapeHtml(displayName)}</span>
                 </td>
                 <td>
                     <span class="role-badge ${employee.roleName || employee.role || 'ORDER'}">
@@ -141,7 +138,7 @@ function renderTable(employees) {
                     </span>
                 </td>
                 <td>${escapeHtml(employee.email || '-')}</td>
-                <td>${escapeHtml(employee.phone || '-')}</td>
+                <td>${escapeHtml(getDisplayPhone(employee) || '-')}</td>
                 <td>
                     <span class="salary-display">${salary}</span>
                 </td>
@@ -204,7 +201,7 @@ function openEmployeeModal(mode, employee = null) {
         document.getElementById('password').value = ''; // Don't pre-fill password
         document.getElementById('fullname').value = employee.fullName || employee.fullname || employee.name || '';
         document.getElementById('email').value = employee.email || '';
-        document.getElementById('phone').value = employee.phone || '';
+        document.getElementById('phone').value = getDisplayPhone(employee);
         document.getElementById('role').value = employee.roleId || employee.role || '';
         document.getElementById('salary').value = employee.salary || '';
         document.getElementById('createdAt').value = formatDateForInput(employee.hireDate || employee.createdAt) || '';
@@ -235,7 +232,7 @@ async function handleFormSubmit(e) {
     const password = document.getElementById('password').value.trim();
     const fullname = document.getElementById('fullname').value.trim();
     const email = document.getElementById('email').value.trim();
-    const phone = document.getElementById('phone').value.trim();
+    const phoneNumber = document.getElementById('phone').value.trim();
     const roleId = document.getElementById('role').value;
     const salary = parseFloat(document.getElementById('salary').value);
     const createdAt = document.getElementById('createdAt').value;
@@ -262,8 +259,13 @@ async function handleFormSubmit(e) {
         return;
     }
 
-    if (!phone) {
+    if (!phoneNumber) {
         alert('Số điện thoại không được để trống!');
+        return;
+    }
+
+    if (!/^\d{10,11}$/.test(phoneNumber)) {
+        alert('Số điện thoại phải có 10-11 chữ số!');
         return;
     }
 
@@ -286,7 +288,7 @@ async function handleFormSubmit(e) {
         username,
         fullName: fullname,
         email,
-        phone,
+        phoneNumber,
         idRole: parseInt(roleId), // Updated to use idRole as per request
         salary,
         hireDate: createdAt,
@@ -361,7 +363,7 @@ function handleExportExcel() {
         emp.username,
         emp.fullname || emp.name,
         emp.email,
-        emp.phone,
+        getDisplayPhone(emp),
         emp.role,
         emp.salary,
         formatDate(emp.createdAt),
@@ -452,4 +454,10 @@ function formatDateForInput(dateString) {
     } catch {
         return '';
     }
+}
+
+function getDisplayPhone(employee) {
+    const rawPhone = employee?.phoneNumber ?? employee?.phone ?? '';
+    const digits = String(rawPhone).replace(/\D/g, '');
+    return digits;
 }
