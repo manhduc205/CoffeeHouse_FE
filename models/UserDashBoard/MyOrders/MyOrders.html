@@ -302,39 +302,53 @@
             
             // Xử lý giỏ hàng
             const itemsHtml = (order.items || []).map(item => {
-                const foundProd = cachedProducts.find(p => p.id === item.productId);
+                const pId = item.productId || item.product_id;
+                const psId = item.productSizeId || item.product_size_id;
                 
-                let name = item.productName;
+                let foundProd = cachedProducts.find(p => String(p.id) === String(pId));
+                
+                // Fallback: Nếu thiếu productId, tìm sản phẩm chứa sizeId tương ứng
+                if (!foundProd && psId) {
+                    foundProd = cachedProducts.find(p => p.sizes && p.sizes.some(s => String(s.id) === String(psId)));
+                }
+                
+                let name = item.productName || item.product_name;
                 if (!name || name === 'Unknown' || name === 'Unknown Product') {
                     if (foundProd) name = foundProd.name;
                     else name = 'Sản phẩm mã #' + (item.productId || '?');
                 }
                 
-                const size = item.size || item.sizeName || '';
-                const qty = item.quantity || 1;
+                const size = item.size || item.sizeName || item.productSizeName || '';
+                const qty = item.quantity || item.qty || 1;
                 
                 // Thuật toán tìm lại giá (nếu backend thiếu trường price)
-                let price = item.price || item.unitPrice || item.unit_price || item.amount;
+                let price = item.price || item.unitPrice || item.unit_price || item.amount || item.productPrice;
+                
+                // Kiểm tra object lồng nhau
+                if ((!price || price === 0) && item.productSize && item.productSize.price) {
+                    price = item.productSize.price;
+                }
+
                 if (!price || price === 0) {
                     if (foundProd && foundProd.sizes && foundProd.sizes.length > 0) {
                         const sizeObj = foundProd.sizes.find(s => 
-                            s.id === item.productSizeId || 
-                            s.sizeName === size || 
-                            s.size === size
+                            String(s.id) === String(psId) || 
+                            String(s.sizeName || s.size).toUpperCase() === String(size).toUpperCase()
                         );
                         if (sizeObj) price = sizeObj.price;
-                        else price = foundProd.price || foundProd.sizes[0].price || 0;
+                        else price = foundProd.price || (foundProd.sizes[0] ? foundProd.sizes[0].price : 0);
                     } else if (foundProd) {
                         price = foundProd.price || 0;
                     }
                 }
                 
                 // Nếu vẫn = 0 mà có Order Total và order chỉ có 1 món, ta tạm lấy Tổng / Qty
-                if ((!price || price === 0) && (order.items.length === 1) && (order.totalAmount || order.total)) {
+                if ((!price || price === 0) && (order.items && order.items.length === 1) && (order.totalAmount || order.total)) {
                     price = (order.totalAmount || order.total) / qty;
                 }
                 
-                price = price || 0;
+                price = Number(price) || 0;
+                const totalItemPrice = price * qty;
                 
                 return `
                 <div class="order-item-row">
@@ -346,7 +360,7 @@
                             <span>Đơn giá: ${formatCurrency(price)}</span>
                         </div>
                     </div>
-                    <div class="item-price-calc">${formatCurrency(price * qty)}</div>
+                    <div class="item-price-calc">${formatCurrency(totalItemPrice)}</div>
                 </div>
                 `;
             }).join('') || '<div style="color:#9ca3af;font-style:italic;">Chưa có chi tiết sản phẩm</div>';
