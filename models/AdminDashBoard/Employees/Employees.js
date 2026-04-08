@@ -14,27 +14,40 @@ let currentMode = 'add'; // 'add' or 'edit'
 let currentEmployeeId = null;
 let allEmployees = [];
 let allRoles = [];
+let displayedEmployees = [];
+let currentSearchKeyword = '';
+
+const employeesSection = document.getElementById('employees');
 
 // ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
+function initializeEmployeesPage() {
     initializeEventListeners();
     loadRolesForDropdown();
     fetchAndRenderEmployees();
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeEmployeesPage);
+} else {
+    initializeEmployeesPage();
+}
 
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
+    const searchInput = employeesSection?.querySelector('#searchInput') || document.getElementById('searchInput');
+    const btnSearch = employeesSection?.querySelector('#btnSearch') || document.getElementById('btnSearch');
+
     // Modal Controls
     document.getElementById('btnAddEmployee')?.addEventListener('click', () => openEmployeeModal('add'));
     document.getElementById('btnCloseModal')?.addEventListener('click', closeEmployeeModal);
-    document.getElementById('btnCancelModal')?.addEventListener('click', closeEmployeeModal);
+    document.getElementById('btnCancelModastaffl')?.addEventListener('click', closeEmployeeModal);
 
     // Form Submission
     document.getElementById('employeeForm')?.addEventListener('submit', handleFormSubmit);
 
     // Search
-    document.getElementById('btnSearch')?.addEventListener('click', handleSearch);
-    document.getElementById('searchInput')?.addEventListener('keypress', (e) => {
+    btnSearch?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') handleSearch();
     });
 
@@ -84,24 +97,37 @@ function populateRoleDropdown(roles) {
 }
 
 // ========== FETCH & RENDER DATA ==========
-async function fetchAndRenderEmployees(keyword = '') {
+async function fetchAndRenderEmployees() {
     try {
-        let url = EMPLOYEES_ENDPOINT;
-        if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
-        }
-
-        const data = await fetchWithAuth(url);
+        const data = await fetchWithAuth(EMPLOYEES_ENDPOINT);
         
         // Handle both direct array and wrapped response
         allEmployees = Array.isArray(data) ? data : (data.data || data.content || []);
-        renderTable(allEmployees);
-        updateTotalCount(allEmployees.length);
+        applySearchAndRenderEmployees();
     } catch (error) {
         console.error('Error fetching employees:', error);
+        displayedEmployees = [];
         showTableEmpty();
         updateTotalCount(0);
     }
+}
+
+function applySearchAndRenderEmployees() {
+    displayedEmployees = filterEmployees(allEmployees, currentSearchKeyword);
+    renderTable(displayedEmployees);
+    updateTotalCount(displayedEmployees.length);
+}
+
+function filterEmployees(employees, keyword) {
+    const normalizedKeyword = normalizeSearchText(keyword);
+    if (!normalizedKeyword) {
+        return employees;
+    }
+
+    return employees.filter((employee) => {
+        const displayName = employee.fullName || employee.fullname || employee.name || '';
+        return normalizeSearchText(displayName).includes(normalizedKeyword);
+    });
 }
 
 function renderTable(employees) {
@@ -345,28 +371,30 @@ async function handleDeleteEmployee(employeeId) {
 
 // ========== SEARCH OPERATION ==========
 function handleSearch() {
-    const keyword = document.getElementById('searchInput').value.trim();
-    fetchAndRenderEmployees(keyword);
+    const searchInput = employeesSection?.querySelector('#searchInput') || document.getElementById('searchInput');
+    const keyword = searchInput?.value?.trim() || '';
+    currentSearchKeyword = keyword;
+    applySearchAndRenderEmployees();
 }
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (allEmployees.length === 0) {
+    if (displayedEmployees.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
     // Prepare CSV data
     const headers = ['STT', 'Username', 'Họ tên', 'Email', 'Số điện thoại', 'Vai trò', 'Lương', 'Ngày vào làm', 'Địa chỉ'];
-    const rows = allEmployees.map((emp, idx) => [
+    const rows = displayedEmployees.map((emp, idx) => [
         idx + 1,
         emp.username,
-        emp.fullname || emp.name,
+        emp.fullName || emp.fullname || emp.name,
         emp.email,
         getDisplayPhone(emp),
-        emp.role,
+        emp.roleName || emp.role,
         emp.salary,
-        formatDate(emp.createdAt),
+        formatDate(emp.hireDate || emp.createdAt),
         emp.address || '-'
     ]);
 
@@ -460,4 +488,18 @@ function getDisplayPhone(employee) {
     const rawPhone = employee?.phoneNumber ?? employee?.phone ?? '';
     const digits = String(rawPhone).replace(/\D/g, '');
     return digits;
+}
+
+function normalizeSearchText(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    return String(value)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .trim();
 }

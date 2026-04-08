@@ -24,6 +24,18 @@ let formData = {
     paymentMethod: 'cash'
 };
 
+function mapPaymentMethodToBackend(method) {
+    switch (String(method || '').toLowerCase()) {
+        case 'cash':
+            return 'CASH';
+        case 'banking':
+        case 'card':
+            return 'BANKING';
+        default:
+            return 'CASH';
+    }
+}
+
 const formatCurrencySafe = (value) => {
     if (typeof window.formatCurrency === 'function') return window.formatCurrency(value);
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
@@ -349,6 +361,23 @@ function calculateSubtotal() {
     return cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
 }
 
+function showCheckoutError(message) {
+    const banner = document.getElementById('checkoutErrorBanner');
+    if (!banner) return;
+
+    banner.textContent = message || 'Có lỗi xảy ra khi đặt hàng!';
+    banner.style.display = 'block';
+    banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearCheckoutError() {
+    const banner = document.getElementById('checkoutErrorBanner');
+    if (!banner) return;
+
+    banner.textContent = '';
+    banner.style.display = 'none';
+}
+
 // ========== VALIDATE FORM ==========
 function validateForm() {
     const errors = [];
@@ -358,7 +387,7 @@ function validateForm() {
     if (!formData.email || !isValidEmail(formData.email)) errors.push('email');
     if (!formData.phone) errors.push('phone');
     if (!formData.address) errors.push('address');
-    if (!formData.city) errors.push('city');
+
 
     document.querySelectorAll('.form-input.error, .form-textarea.error').forEach(el => el.classList.remove('error'));
     document.querySelectorAll('.form-error').forEach(el => el.remove());
@@ -386,6 +415,7 @@ function isValidEmail(email) {
 async function handleCheckoutSubmit(event) {
     event.preventDefault();
     syncFormData();
+    clearCheckoutError();
 
     if (cartItems.length === 0) {
         showCheckoutToast('Giỏ hàng trống!', 'error');
@@ -406,7 +436,7 @@ async function handleCheckoutSubmit(event) {
     const payload = {
         userId: user.id || null,
         orderType: 'DELIVERY', // Hardcode for now, or use logic if needed
-        paymentMethod: formData.paymentMethod.toUpperCase() === 'CASH' ? 'CASH' : 'BANK_TRANSFER', // Ensure it matches PaymentMethod enum
+        paymentMethod: mapPaymentMethodToBackend(formData.paymentMethod),
         tableNumber: null,
         shippingAddress: addressParts,
         receiverName: `${formData.firstName} ${formData.lastName}`.trim(),
@@ -416,6 +446,7 @@ async function handleCheckoutSubmit(event) {
         voucherId: selectedVoucher ? selectedVoucher.id : null,
         items: cartItems.map(item => ({
             productSizeId: item.productSizeId,
+            sizeName: item.sizeName || item.size || '',
             quantity: item.quantity,
             price: item.price,
             note: ""
@@ -428,10 +459,26 @@ async function handleCheckoutSubmit(event) {
             body: JSON.stringify(payload)
         });
 
-        // result là đối tượng ResponseData { success, message, data }
-        const orderId = result.data?.id || result.id || result.orderId || '';
+        if (result && result.success === false) {
+            throw new Error(result.message || 'Không thể tạo đơn hàng do thiếu nguyên liệu.');
+        }
+
+        const orderId = result.data?.orderId || result.data?.id || result.id || result.orderId || '';
         localStorage.setItem('lastOrderId', orderId);
         localStorage.setItem('lastOrderTotalAmount', String(result.data?.totalAmount || 0));
+
+        const selectedMethod = mapPaymentMethodToBackend(formData.paymentMethod);
+        const paymentUrl = result?.data?.paymentUrl;
+
+        if (selectedMethod !== 'CASH' && paymentUrl) {
+            localStorage.setItem('pendingPaymentOrderCode', result.data?.orderCode || '');
+            showCheckoutToast('Đang chuyển sang cổng thanh toán VNPAY...', 'info');
+            setTimeout(() => {
+                window.location.href = paymentUrl;
+            }, 350);
+            return;
+        }
+
         localStorage.removeItem('cart');
         
         // Reset voucher state
@@ -448,6 +495,7 @@ async function handleCheckoutSubmit(event) {
             selectedVoucher = null;
             updateSummaryTotals();
         }
+        showCheckoutError(error.message || 'Có lỗi xảy ra khi đặt hàng!');
         showCheckoutToast(error.message || 'Có lỗi xảy ra khi đặt hàng!', 'error');
     }
 }
