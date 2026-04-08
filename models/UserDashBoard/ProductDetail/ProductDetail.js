@@ -223,7 +223,7 @@ function pdAddToCart() {
 
 function pdBuyNow() {
     pdAddToCart();
-    if (typeof window.navigateTo === 'function') window.navigateTo('cart');
+    if (typeof window.navigateTo === 'function') window.navigateTo('checkout');
 }
 
 // ========== HELPERS ==========

@@ -14,14 +14,26 @@ let currentEditingCustomer = null;
 let allCustomers = [];
 let currentSearchKeyword = '';
 
+const customersSection = document.getElementById('customers');
+
 // ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
+function initializeCustomersPage() {
     initializeEventListeners();
     fetchAndRenderCustomers();
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeCustomersPage);
+} else {
+    initializeCustomersPage();
+}
 
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
+    const searchInput = customersSection?.querySelector('#searchInput') || document.getElementById('searchInput');
+    const btnSearch = customersSection?.querySelector('#btnSearch') || document.getElementById('btnSearch');
+    const btnShowAll = customersSection?.querySelector('#btnShowAll') || document.getElementById('btnShowAll');
+
     // Modal Controls
     document.getElementById('btnCloseModal')?.addEventListener('click', closeCustomerModal);
     document.getElementById('btnCancelModal')?.addEventListener('click', closeCustomerModal);
@@ -30,17 +42,19 @@ function initializeEventListeners() {
     document.getElementById('customerForm')?.addEventListener('submit', handleFormSubmit);
 
     // Search
-    document.getElementById('btnSearch')?.addEventListener('click', handleSearch);
-    document.getElementById('searchInput')?.addEventListener('keypress', (e) => {
+    btnSearch?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') handleSearch();
     });
 
     // Show All
-    document.getElementById('btnShowAll')?.addEventListener('click', () => {
-        document.getElementById('searchInput').value = '';
+    btnShowAll?.addEventListener('click', () => {
+        if (searchInput) {
+            searchInput.value = '';
+        }
         currentSearchKeyword = '';
-        fetchAndRenderCustomers();
-        document.getElementById('btnShowAll').style.display = 'none';
+        applySearchAndRenderCustomers();
+        btnShowAll.style.display = 'none';
     });
 
     // Export Excel
@@ -75,28 +89,41 @@ function initializeEventListeners() {
 }
 
 // ========== FETCH & RENDER CUSTOMERS ==========
-async function fetchAndRenderCustomers(keyword = '') {
+async function fetchAndRenderCustomers() {
     try {
-        let url = CUSTOMERS_ENDPOINT;
-        if (keyword.trim()) {
-            url += `?search=${encodeURIComponent(keyword)}`;
-        }
-
-        const data = await fetchWithAuth(url);
+        const data = await fetchWithAuth(CUSTOMERS_ENDPOINT);
         
         allCustomers = Array.isArray(data) ? data : (data.data || data.content || []);
         
         // Filter users to only customers if you need, or just show all users
         // allCustomers = allCustomers.filter(u => u.roleName === 'CUSTOMER' || !u.roleName);
-        
-        renderTable(allCustomers);
-        updateTotalCount(allCustomers.length);
-        updateShowAllButton(keyword);
+
+        applySearchAndRenderCustomers();
     } catch (error) {
         console.error('Error fetching customers:', error);
         showTableEmpty();
         updateTotalCount(0);
+        updateShowAllButton('');
     }
+}
+
+function applySearchAndRenderCustomers() {
+    const filteredCustomers = filterCustomers(allCustomers, currentSearchKeyword);
+    renderTable(filteredCustomers);
+    updateTotalCount(filteredCustomers.length);
+    updateShowAllButton(currentSearchKeyword);
+}
+
+function filterCustomers(customers, keyword) {
+    const normalizedKeyword = normalizeSearchText(keyword);
+    if (!normalizedKeyword) {
+        return customers;
+    }
+
+    return customers.filter((customer) => {
+        const displayName = customer.fullName || customer.full_name || '';
+        return normalizeSearchText(displayName).includes(normalizedKeyword);
+    });
 }
 
 function renderTable(customers) {
@@ -154,7 +181,11 @@ function updateTotalCount(count) {
 }
 
 function updateShowAllButton(keyword) {
-    const btnShowAll = document.getElementById('btnShowAll');
+    const btnShowAll = customersSection?.querySelector('#btnShowAll') || document.getElementById('btnShowAll');
+    if (!btnShowAll) {
+        return;
+    }
+
     if (keyword && keyword.trim()) {
         btnShowAll.style.display = 'inline-flex';
     } else {
@@ -258,7 +289,7 @@ async function handleFormSubmit(e) {
 
         alert('Cập nhật khách hàng thành công!');
         closeCustomerModal();
-        fetchAndRenderCustomers(currentSearchKeyword);
+        fetchAndRenderCustomers();
     } catch (error) {
         console.error('Error submitting form:', error);
         alert('Có lỗi xảy ra. Vui lòng thử lại!');
@@ -277,7 +308,7 @@ async function handleDeleteCustomer(customerId, customerName) {
         });
 
         alert('Xóa khách hàng thành công!');
-        fetchAndRenderCustomers(currentSearchKeyword);
+        fetchAndRenderCustomers();
     } catch (error) {
         console.error('Error deleting customer:', error);
         alert('Có lỗi xảy ra khi xóa khách hàng!');
@@ -286,9 +317,10 @@ async function handleDeleteCustomer(customerId, customerName) {
 
 // ========== SEARCH OPERATION ==========
 function handleSearch() {
-    const keyword = document.getElementById('searchInput').value.trim();
+    const searchInput = customersSection?.querySelector('#searchInput') || document.getElementById('searchInput');
+    const keyword = searchInput?.value?.trim() || '';
     currentSearchKeyword = keyword;
-    fetchAndRenderCustomers(keyword);
+    applySearchAndRenderCustomers();
 }
 
 // ========== EXPORT EXCEL ==========
@@ -329,4 +361,18 @@ function getDisplayPhone(customer) {
     }
 
     return digits;
+}
+
+function normalizeSearchText(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    return String(value)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .trim();
 }
