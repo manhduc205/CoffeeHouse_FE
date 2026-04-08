@@ -204,6 +204,10 @@ tbody tr:last-child td {
   background: rgba(0, 0, 0, 0.5);
 }
 
+.modal.active {
+  display: block;
+}
+
 .modal-content {
   background: white;
   margin: 50px auto;

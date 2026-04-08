@@ -16,7 +16,8 @@ const PAGE_ROUTES = {
     category:      './CategoryPage/CategoryPage.html',
     payment:       './PaymentPage/PaymentPage.html',
     orderSuccess:  './OrderSuccess/OrderSuccess.html',
-    about:         './About/About.html'
+    about:         './About/About.html',
+    profile:       './ProfilePage/ProfilePage.html'
 };
 
 // ========== STATE ==========
@@ -257,6 +258,10 @@ function triggerPageInit(scriptSrc) {
         if (typeof window.initOrderSuccess === 'function') {
             window.initOrderSuccess();
         }
+    } else if (scriptSrc.includes('ProfilePage.js')) {
+        if (typeof window.initProfilePage === 'function') {
+            window.initProfilePage();
+        }
     }
 }
 
@@ -275,15 +280,48 @@ function updateActiveNav(routeKey) {
 }
 
 // ========== USER PROFILE ==========
-function loadUserProfile() {
+async function loadUserProfile() {
     try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+            currentUser = null;
+            sessionStorage.removeItem('user');
+            syncAuthUI();
+            return;
+        }
+
+        // Fetch user info from /users/me
+        const res = await fetchWithAuth('/users/me');
+        if (res && res.success && res.data) {
+            currentUser = res.data;
+            sessionStorage.setItem('user', JSON.stringify(currentUser));
+            
+            const name = currentUser.fullName || currentUser.username || 'Người dùng';
+            const initialEl = document.getElementById('userInitial');
+            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
+            
+            const nameEl = document.getElementById('dropdownUserName');
+            if (nameEl) nameEl.textContent = name;
+            
+            // Nếu đang ở trang profile, có thể cần update UI
+            if (currentRoute === 'profile' && typeof window.initProfilePage === 'function') {
+                window.initProfilePage();
+            }
+        }
+    } catch (e) { 
+        console.error('loadUserProfile error:', e);
+        // Fallback to local storage if API fails but token exists
         const userStr = sessionStorage.getItem('user');
-        currentUser = userStr ? JSON.parse(userStr) : null;
-        const name = currentUser?.fullname || currentUser?.username || 'Khách';
-        document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
-        const el = document.getElementById('dropdownUserName');
-        if (el) el.textContent = name;
-    } catch (e) { console.error('loadUserProfile:', e); }
+        if (userStr) {
+            currentUser = JSON.parse(userStr);
+            const name = currentUser.fullname || currentUser.username || 'Người dùng';
+            const initialEl = document.getElementById('userInitial');
+            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
+            const nameEl = document.getElementById('dropdownUserName');
+            if (nameEl) nameEl.textContent = name;
+        }
+    }
+    syncAuthUI();
 }
 
 function isLoggedIn() {
@@ -660,3 +698,4 @@ window.cart              = cart;
 // Expose 2 fetch helpers cho sub-page dùng trực tiếp (truyền endpoint tùy ý)
 window.fetchWithoutAuth  = fetchWithoutAuth;
 window.fetchWithAuth     = fetchWithAuth;
+window.loadUserProfile   = loadUserProfile;

@@ -248,18 +248,20 @@ function showEmptyCart() {
 function prefillCustomerInfo() {
     try {
         const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-        if (user.fullname) {
-            const parts = user.fullname.trim().split(' ');
+        if (user.fullName) {
+            const parts = user.fullName.trim().split(' ');
             formData.lastName = parts.pop() || '';
             formData.firstName = parts.join(' ') || formData.lastName;
         }
         formData.email = user.email || '';
-        formData.phone = user.phone || '';
+        formData.phone = user.phoneNumber || user.phone || '';
+        formData.address = user.address || '';
 
         document.getElementById('firstName') && (document.getElementById('firstName').value = formData.firstName);
         document.getElementById('lastName') && (document.getElementById('lastName').value = formData.lastName);
         document.getElementById('email') && (document.getElementById('email').value = formData.email);
         document.getElementById('phone') && (document.getElementById('phone').value = formData.phone);
+        document.getElementById('address') && (document.getElementById('address').value = formData.address);
     } catch (error) {
         console.warn('Không thể tự động điền thông tin người dùng:', error);
     }
