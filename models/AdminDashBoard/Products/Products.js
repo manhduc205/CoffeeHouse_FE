@@ -2,6 +2,7 @@
  * Products.js - Frontend Logic for Products Management
  * Handles CRUD operations, multi-size pricing, image upload, and modal management
  */
+import { exportToExcel } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080'; // Spring Boot API endpoint
@@ -49,6 +50,9 @@ function initializeEventListeners() {
     document.getElementById('productDetailModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'productDetailModal') closeProductDetailModal();
     });
+
+    // Export Excel
+    document.getElementById('btnExportExcel')?.addEventListener('click', handleExportExcel);
 }
 
 // ========== FETCH CATEGORIES FOR DROPDOWN ==========
@@ -347,6 +351,35 @@ function handleSearch() {
     fetchAndRenderProducts(keyword);
 }
 
+// ========== EXPORT EXCEL ==========
+function handleExportExcel() {
+    if (!allProducts || allProducts.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    exportToExcel({
+        filename: 'quan-ly-san-pham',
+        sheetName: 'Sản Phẩm',
+        title: 'DANH SÁCH SẢN PHẨM – COFFEEHOUSE',
+        headers: ['STT', 'Mã SP', 'Tên Sản Phẩm', 'Danh Mục', 'Trạng Thái', 'Giá Size M', 'Giá Size L', 'Giá Size XL', 'Mô Tả'],
+        rows: allProducts.map((p, idx) => {
+            const sizes = mapSizesToForm(p.sizes);
+            return [
+                idx + 1,
+                p.id,
+                p.name || '-',
+                getCategoryName(p.categoryId),
+                p.isActive ? 'Đang hoạt động' : 'Ngừng bán',
+                sizes.M || 0,
+                sizes.L || 0,
+                sizes.XL || 0,
+                p.description || '-'
+            ];
+        })
+    });
+}
+
 // ========== IMAGE HANDLING ==========
 function previewImage(input) {
     const fileName = document.getElementById('fileName');
@@ -532,3 +565,11 @@ function formatPrice(price) {
         currency: 'VND'
     }).format(price || 0);
 }
+
+// Expose functions to window
+window.openProductDetailModal = openProductDetailModal;
+window.openProductModal = openProductModal;
+window.handleDeleteProduct = handleDeleteProduct;
+window.updateDetailPrice = updateDetailPrice;
+window.previewImage = previewImage;
+window.removeImage = removeImage;

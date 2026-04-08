@@ -4,6 +4,7 @@
  */
 
 import { fetchWithAuth } from '../../../utils/api.js';
+import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 // ========== ENDPOINTS ==========
 const IMPORTS_ENDPOINT = '/inventory-imports';
@@ -259,32 +260,26 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (allImports.length === 0) {
+    if (!allImports || allImports.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
-    // Tạo CSV content
-    const headers = ['STT', 'Ngày nhập', 'Nguyên liệu', 'Số lượng', 'Đơn vị', 'Tổng tiền', 'Ghi chú'];
-    const rows = allImports.map((imp, index) => [
-        index + 1,
-        formatDate(imp.importDate),
-        imp.ingredientName || '',
-        imp.importQuantity || 0,
-        imp.ingredientUnit || '',
-        imp.totalCost || 0,
-        imp.note || ''
-    ]);
-
-    const csvContent = [headers, ...rows]
-        .map(row => row.map(cell => `"${cell}"`).join(','))
-        .join('\n');
-
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `phieu-nhap-kho-${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
+    exportToExcel({
+        filename: 'phieu-nhap-kho',
+        sheetName: 'Phiếu Nhập',
+        title: 'DANH SÁCH PHIẾU NHẬP KHO – COFFEEHOUSE',
+        headers: ['STT', 'Ngày Nhập', 'Nguyên Liệu', 'Số Lượng', 'Đơn Vị', 'Tổng Tiền', 'Ghi Chú'],
+        rows: allImports.map((imp, index) => [
+            index + 1,
+            formatDateVN(imp.importDate),
+            imp.ingredientName || '-',
+            imp.importQuantity || 0,
+            imp.ingredientUnit || '-',
+            imp.totalCost || 0,
+            imp.note || '-'
+        ])
+    });
 }
 
 // ========== SIDEBAR TOGGLE ==========

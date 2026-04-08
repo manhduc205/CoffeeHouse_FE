@@ -4,6 +4,7 @@
  */
 
 import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const EMPLOYEES_ENDPOINT = '/employees';
@@ -351,43 +352,28 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (allEmployees.length === 0) {
+    if (!allEmployees || allEmployees.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
-    // Prepare CSV data
-    const headers = ['STT', 'Username', 'Họ tên', 'Email', 'Số điện thoại', 'Vai trò', 'Lương', 'Ngày vào làm', 'Địa chỉ'];
-    const rows = allEmployees.map((emp, idx) => [
-        idx + 1,
-        emp.username,
-        emp.fullname || emp.name,
-        emp.email,
-        getDisplayPhone(emp),
-        emp.role,
-        emp.salary,
-        formatDate(emp.createdAt),
-        emp.address || '-'
-    ]);
-
-    // Create CSV
-    let csv = headers.join(',') + '\n';
-    rows.forEach(row => {
-        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+    exportToExcel({
+        filename: 'quan-ly-nhan-vien',
+        sheetName: 'Nhân Viên',
+        title: 'DANH SÁCH NHÂN VIÊN – COFFEEHOUSE',
+        headers: ['STT', 'Username', 'Họ Tên', 'Email', 'Số Điện Thoại', 'Vai Trò', 'Lương', 'Ngày Vào Làm', 'Địa Chỉ'],
+        rows: allEmployees.map((emp, idx) => [
+            idx + 1,
+            emp.username || '-',
+            emp.fullName || emp.fullname || emp.name || '-',
+            emp.email || '-',
+            getDisplayPhone(emp) || '-',
+            emp.roleName || emp.role || 'N/A',
+            emp.salary || 0,
+            formatDateVN(emp.hireDate || emp.createdAt),
+            emp.address || '-'
+        ])
     });
-
-    // Download CSV
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `employees_${new Date().getTime()}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    alert('Xuất Excel thành công!');
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -457,7 +443,19 @@ function formatDateForInput(dateString) {
 }
 
 function getDisplayPhone(employee) {
-    const rawPhone = employee?.phoneNumber ?? employee?.phone ?? '';
+    // Chỉ lấy username làm SĐT nếu username toàn chữ số và có độ dài hợp lệ (9-11 số)
+    const usernameAsPhone = (employee?.username && /^\d{9,11}$/.test(employee.username)) ? employee.username : '';
+    const rawPhone = employee?.phoneNumber ?? employee?.phone ?? usernameAsPhone;
+    
+    if (!rawPhone) return '';
+
     const digits = String(rawPhone).replace(/\D/g, '');
+    if (!digits) return '';
+
+    // Bù số 0 nếu DB lưu thiếu (ví dụ lưu kiểu số làm mất số 0 đầu)
+    if (digits.length === 9) {
+        return `0${digits}`;
+    }
+
     return digits;
 }
