@@ -42,6 +42,8 @@
 
     <div class="checkout-container">
         <form id="checkoutForm" class="checkout-form surface-card" novalidate>
+            <div id="checkoutErrorBanner" class="checkout-error-banner" role="alert" aria-live="polite" style="display:none;"></div>
+
             <!-- Khách hàng -->
             <div class="form-section">
                 <h2 class="form-section-title">Thông tin khách hàng</h2>
@@ -101,23 +103,12 @@
                     </label>
 
                     <label class="payment-option">
-                        <input type="radio" name="paymentMethod" value="card">
+                        <input type="radio" name="paymentMethod" value="banking">
                         <div class="payment-label">
                             <span class="payment-icon">💳</span>
                             <div class="payment-text">
-                                <div class="payment-name">Thẻ nội địa/ quốc tế</div>
-                                <div class="payment-desc">Bảo mật bởi cổng thanh toán VNPAY</div>
-                            </div>
-                        </div>
-                    </label>
-
-                    <label class="payment-option">
-                        <input type="radio" name="paymentMethod" value="qr">
-                        <div class="payment-label">
-                            <span class="payment-icon">📱</span>
-                            <div class="payment-text">
-                                <div class="payment-name">Quét mã QR</div>
-                                <div class="payment-desc">Hỗ trợ mọi ứng dụng ngân hàng</div>
+                                <div class="payment-name">Chuyển khoản qua VNPAY</div>
+                                <div class="payment-desc">Hỗ trợ thẻ và app ngân hàng</div>
                             </div>
                         </div>
                     </label>

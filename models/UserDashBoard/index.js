@@ -49,8 +49,40 @@ document.addEventListener('DOMContentLoaded', () => {
     syncAuthUI();
     loadCart();
     initializeEventListeners();
-    navigateTo('home');
+
+    const handledPaymentReturn = handlePaymentGatewayReturn();
+    if (!handledPaymentReturn) {
+        navigateTo('home');
+    }
 });
+
+function handlePaymentGatewayReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const gateway = (params.get('paymentGateway') || '').toLowerCase();
+    if (gateway !== 'vnpay') {
+        return false;
+    }
+
+    const success = (params.get('success') || '').toLowerCase() === 'true';
+    const orderCode = params.get('orderCode') || localStorage.getItem('pendingPaymentOrderCode') || '';
+    const message = params.get('message') || (success ? 'Thanh toán thành công' : 'Thanh toán thất bại hoặc đã hủy');
+
+    sessionStorage.setItem('lastPaymentResult', JSON.stringify({
+        gateway: 'vnpay',
+        success,
+        orderCode,
+        message
+    }));
+
+    if (success) {
+        localStorage.removeItem('cart');
+    }
+    localStorage.removeItem('pendingPaymentOrderCode');
+
+    window.history.replaceState({}, document.title, window.location.pathname);
+    navigateTo('orderSuccess');
+    return true;
+}
 
 // ========== AUTH CHECK ==========
 function checkAuthToken() {
