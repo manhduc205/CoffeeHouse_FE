@@ -737,9 +737,11 @@ function closeSizeModal() {
 function addToCart(item, productSizeId, size, price) {
     const cartItemId = `${item.id}-${productSizeId}`;
     const existingItem = cart.find((i) => i.cartId === cartItemId);
+    const normalizedSize = String(size || 'M').trim() || 'M';
 
     if (existingItem) {
         existingItem.qty++;
+        existingItem.size = existingItem.size || normalizedSize;
     } else {
         cart.push({
             cartId: cartItemId,
@@ -748,7 +750,7 @@ function addToCart(item, productSizeId, size, price) {
             name: item.name || item.productName,
             image: normalizeProductImageUrl(item.image || item.imageUrl),
             price: parseInt(price),
-            size: size,
+            size: normalizedSize,
             qty: 1,
             notes: "",
         });
@@ -971,11 +973,15 @@ async function processPayment() {
             alert("Lỗi: Sản phẩm trong giỏ hàng thiếu thông tin kích thước.");
             throw new Error("Missing product_size_id");
         }
+
+        const sizeName = String(item.size || 'M').trim() || 'M';
+
         return {
             productSizeId: Number(item.product_size_id),
             quantity: item.qty,
             price: Number(item.price),
-            note: item.notes || ""
+            note: item.notes || "",
+            sizeName,
         };
     });
 
