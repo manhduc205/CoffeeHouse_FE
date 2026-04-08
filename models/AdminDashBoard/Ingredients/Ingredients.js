@@ -2,6 +2,7 @@
  * Ingredients.js - Frontend Logic for Ingredients Management
  * Handles CRUD operations, modal management, search, and API integration
  */
+import { exportToExcel } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080';
@@ -245,38 +246,23 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (allIngredients.length === 0) {
+    if (!allIngredients || allIngredients.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
-    // Prepare CSV data
-    const headers = ['STT', 'Tên nguyên liệu', 'Đơn vị tính', 'Tồn kho'];
-    const rows = allIngredients.map((ing, idx) => [
-        idx + 1,
-        ing.name || '-',
-        ing.unit || '-',
-        ing.stockQuantity ?? 0
-    ]);
-
-    // Create CSV
-    let csv = headers.join(',') + '\n';
-    rows.forEach(row => {
-        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+    exportToExcel({
+        filename: 'quan-ly-nguyen-lieu',
+        sheetName: 'Nguyên Liệu',
+        title: 'DANH SÁCH NGUYÊN LIỆU – COFFEEHOUSE',
+        headers: ['STT', 'Tên Nguyên Liệu', 'Đơn Vị Tính', 'Tồn Kho'],
+        rows: allIngredients.map((ing, idx) => [
+            idx + 1,
+            ing.name || '-',
+            ing.unit || '-',
+            ing.stockQuantity ?? 0
+        ])
     });
-
-    // Download CSV
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `ingredients_${new Date().getTime()}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    alert('Xuất Excel thành công!');
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -304,3 +290,7 @@ function escapeJson(obj) {
 function formatNumber(num) {
     return new Intl.NumberFormat('vi-VN').format(num ?? 0);
 }
+
+// Expose functions to window
+window.openIngredientModal = openIngredientModal;
+window.handleDeleteIngredient = handleDeleteIngredient;

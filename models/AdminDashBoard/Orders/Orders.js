@@ -2,6 +2,7 @@
  * Orders.js - Frontend Logic for Orders Management
  * Handles CRUD operations, modal management, search, filtering, and API integration
  */
+import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080/api';
@@ -274,7 +275,50 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (!allOrders || allOrders.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    exportToExcel({
+        filename: 'quan-ly-don-hang',
+        sheetName: 'Đơn Hàng',
+        title: 'DANH SÁCH ĐƠN HÀNG – COFFEEHOUSE',
+        headers: ['STT', 'Mã Đơn Hàng', 'Khách Hàng', 'Tổng Tiền', 'Trạng Thái Đơn', 'Trạng Thái TT', 'Ngày Tạo'],
+        rows: allOrders.map((order, index) => [
+            index + 1,
+            `#${order.id}`,
+            order.customerName || 'N/A',
+            order.totalAmount || 0,
+            getOrderStatusLabel(order.orderStatus),
+            getPaymentStatusLabel(order.paymentStatus),
+            formatDateVN(order.createdAt)
+        ])
+    });
+}
+
+function getOrderStatusLabel(status) {
+    const map = {
+        'PENDING': 'Chờ xử lý',
+        'AWAITING_PAYMENT': 'Chờ thanh toán',
+        'PREPARING': 'Đang pha chế',
+        'READY': 'Sẵn sàng',
+        'SHIPPING': 'Đang giao',
+        'COMPLETED': 'Hoàn thành',
+        'CANCELLED': 'Đã hủy'
+    };
+    return map[status] || status;
+}
+
+function getPaymentStatusLabel(status) {
+    const map = {
+        'PENDING': 'Chờ xử lý',
+        'AWAITING_PAYMENT': 'Chờ thanh toán',
+        'PAID': 'Đã thanh toán',
+        'REFUNDED': 'Hoàn tiền',
+        'UNPAID': 'Chưa thanh toán'
+    };
+    return map[status] || status;
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -342,3 +386,9 @@ function escapeHtml(text) {
     div.textContent = text;
     return div.innerHTML;
 }
+
+// Expose functions to window because they are used in inline onclick in HTML
+window.handleViewDetails = handleViewDetails;
+window.openStatusModal = openStatusModal;
+window.handleDeleteOrder = handleDeleteOrder;
+window.escapeHtml = escapeHtml;

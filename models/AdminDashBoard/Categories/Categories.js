@@ -2,6 +2,8 @@
  * Categories.js - Frontend Logic for Categories Management
  * Handles CRUD operations, modal management, search, and API integration
  */
+import { exportToExcel } from '../../../utils/excel.js';
+
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080';
@@ -231,38 +233,24 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (allCategories.length === 0) {
+    if (!allCategories || allCategories.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
-    // Prepare CSV data
-    const headers = ['STT', 'Tên danh mục', 'Mô tả'];
-    const rows = allCategories.map((cat, idx) => [
-        idx + 1,
-        cat.name || '-',
-        cat.description || '-'
-    ]);
-
-    // Create CSV
-    let csv = headers.join(',') + '\n';
-    rows.forEach(row => {
-        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+    exportToExcel({
+        filename: 'quan-ly-danh-muc',
+        sheetName: 'Danh Mục',
+        title: 'DANH SÁCH DANH MỤC – COFFEEHOUSE',
+        headers: ['STT', 'Tên Danh Mục', 'Mô Tả'],
+        rows: allCategories.map((cat, idx) => [
+            idx + 1,
+            cat.name || '-',
+            cat.description || '-'
+        ])
     });
-
-    // Download CSV
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `categories_${new Date().getTime()}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    alert('Xuất Excel thành công!');
 }
+
 
 // ========== SIDEBAR TOGGLE ==========
 function toggleSidebar() {
@@ -285,3 +273,8 @@ function escapeJson(obj) {
         return '{}';
     }
 }
+
+// Expose functions to window
+window.openCategoryModal = openCategoryModal;
+window.handleDeleteCategory = handleDeleteCategory;
+
