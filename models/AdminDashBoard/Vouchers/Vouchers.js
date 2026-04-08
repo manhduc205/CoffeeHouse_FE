@@ -2,6 +2,7 @@
  * Vouchers.js - Frontend Logic for Vouchers Management
  * Handles CRUD operations, modal management, search, and API integration
  */
+import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080';
@@ -382,7 +383,31 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (!allVouchers || allVouchers.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    exportToExcel({
+        filename: 'quan-ly-khuyen-mai',
+        sheetName: 'Khuyến Mãi',
+        title: 'DANH SÁCH KHUYẾN MÃI – COFFEEHOUSE',
+        headers: ['STT', 'Mã Voucher', 'Tên Voucher', 'Điểm Đổi', 'Loại Giảm', 'Giá Trị', 'Đơn Tối Thiểu', 'Số Lượng', 'Đã Dùng', 'Ngày Bắt Đầu', 'Ngày Kết Thúc', 'Trạng Thái'],
+        rows: allVouchers.map((v, idx) => [
+            idx + 1,
+            `#${v.id}`,
+            v.name || '-',
+            v.pointCost || 0,
+            v.discountType === 'FIXED' ? 'Cố định (VNĐ)' : 'Phần trăm (%)',
+            v.discountType === 'FIXED' ? (v.discountValue || 0) : `${v.discountValue}%`,
+            v.minBillTotal || 0,
+            v.quantity || 0,
+            v.usedCount || 0,
+            formatDateVN(v.startDate),
+            formatDateVN(v.endDate),
+            v.isActive ? 'Kích hoạt' : 'Không kích hoạt'
+        ])
+    });
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -491,3 +516,7 @@ function escapeHtml(text) {
     div.textContent = text;
     return div.innerHTML;
 }
+
+// Expose functions to window
+window.openVoucherModal = openVoucherModal;
+window.handleDeleteVoucher = handleDeleteVoucher;

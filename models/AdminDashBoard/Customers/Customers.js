@@ -4,6 +4,7 @@
  */
 
     import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+    import { exportToExcel } from '../../../utils/excel.js';
 
 // ========== API CONFIGURATION ==========
 const CUSTOMERS_ENDPOINT = '/users';
@@ -325,8 +326,25 @@ function handleSearch() {
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    // Placeholder for Excel export functionality
-    alert('Chức năng xuất Excel sẽ được triển khai sớm!');
+    if (!allCustomers || allCustomers.length === 0) {
+        alert('Không có dữ liệu để xuất!');
+        return;
+    }
+
+    exportToExcel({
+        filename: 'quan-ly-khach-hang',
+        sheetName: 'Khách Hàng',
+        title: 'DANH SÁCH KHÁCH HÀNG – COFFEEHOUSE',
+        headers: ['STT', 'Mã KH', 'Họ Tên', 'Số Điện Thoại', 'Email', 'Điểm Tích Lũy'],
+        rows: allCustomers.map((cust, idx) => [
+            idx + 1,
+            cust.id,
+            cust.fullName || cust.full_name || '-',
+            getDisplayPhone(cust) || '-',
+            cust.email || '-',
+            cust.points || 0
+        ])
+    });
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -348,14 +366,16 @@ function formatPoints(points) {
 }
 
 function getDisplayPhone(customer) {
-    const rawPhone = customer?.phoneNumber ?? customer?.phone ?? '';
+    // Chỉ lấy username làm SĐT nếu username toàn chữ số và có độ dài hợp lệ (9-11 số)
+    const usernameAsPhone = (customer?.username && /^\d{9,11}$/.test(customer.username)) ? customer.username : '';
+    const rawPhone = customer?.phoneNumber ?? customer?.phone ?? usernameAsPhone;
+    
+    if (!rawPhone) return '';
+
     const digits = String(rawPhone).replace(/\D/g, '');
+    if (!digits) return '';
 
-    if (!digits) {
-        return '';
-    }
-
-    // If backend stores phone as number, leading zero may be lost (e.g. 987654321 -> 0987654321)
+    // Bù số 0 nếu DB lưu thiếu (ví dụ lưu kiểu số làm mất số 0 đầu)
     if (digits.length === 9) {
         return `0${digits}`;
     }
