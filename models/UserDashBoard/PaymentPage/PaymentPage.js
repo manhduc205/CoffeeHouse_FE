@@ -99,7 +99,7 @@ async function handleConfirmPayment() {
         // Simulate payment processing
         await new Promise(resolve => setTimeout(resolve, 1500));
 
-        showNotification('Thanh toán thành công!', 'success');
+        window.showNotification?.({ status: 200, message: 'Thanh toán thành công!' }, 200);
 
         // Save payment information
         localStorage.setItem('paymentMethod', selectedPaymentMethod);
@@ -112,7 +112,7 @@ async function handleConfirmPayment() {
 
     } catch (error) {
         console.error('Error processing payment:', error);
-        showNotification('Lỗi khi xử lý thanh toán!', 'error');
+        window.showNotification?.(error, 500, 'Lỗi khi xử lý thanh toán!');
     }
 }
 
@@ -122,46 +122,6 @@ function showProcessing() {
     const originalText = btn.textContent;
     btn.textContent = '⏳ Đang xử lý...';
     btn.disabled = true;
-}
-
-// ========== SHOW NOTIFICATION ==========
-function showNotification(message, type = 'info') {
-    const notification = document.createElement('div');
-    const bgColor = type === 'error' ? 'linear-gradient(135deg, #f56565, #e53e3e)' :
-                    type === 'success' ? 'linear-gradient(135deg, #B6DA9F, #9FC885)' :
-                    'linear-gradient(135deg, #4299e1, #3182ce)';
-
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${bgColor};
-        color: white;
-        padding: 16px 24px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 9999;
-        animation: slideIn 0.3s ease;
-        font-weight: 600;
-    `;
-    notification.textContent = message;
-
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(100px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-    `;
-    document.head.appendChild(style);
-    document.body.appendChild(notification);
-
-    if (type !== 'success') {
-        setTimeout(() => {
-            notification.style.animation = 'slideIn 0.3s ease reverse';
-            setTimeout(() => notification.remove(), 300);
-        }, 3000);
-    }
 }
 
 // ========== UTILITY FUNCTIONS ==========

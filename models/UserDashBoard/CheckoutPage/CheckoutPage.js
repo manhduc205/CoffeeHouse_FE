@@ -274,15 +274,15 @@ function showEmptyCart() {
 // ========== PREFILL USER INFO ==========
 function prefillCustomerInfo() {
     const applyUserDataToForm = (user = {}) => {
-        const fullName = (user.fullName || user.fullname || '').trim();
+        const fullName = (user.fullName || user.fullname || user.full_name || user.name || '').trim();
         if (fullName) {
             const parts = fullName.split(/\s+/);
             formData.lastName = parts.pop() || '';
             formData.firstName = parts.join(' ') || formData.lastName;
         }
 
-        formData.email = user.email || formData.email || '';
-        formData.phone = user.phoneNumber || user.phone || formData.phone || '';
+        formData.email = user.email || user.mail || formData.email || '';
+        formData.phone = user.phoneNumber || user.phone || user.phone_number || formData.phone || '';
         formData.address = user.address || formData.address || '';
 
         const firstNameEl = document.getElementById('firstName');
@@ -303,26 +303,6 @@ function prefillCustomerInfo() {
         applyUserDataToForm(user);
     } catch (error) {
         console.warn('Không thể tự động điền thông tin người dùng:', error);
-    }
-
-    // Ưu tiên dữ liệu mới nhất từ backend để luôn đúng user đang đăng nhập
-    if (typeof window.fetchWithAuth === 'function') {
-        window.fetchWithAuth('/users/me')
-            .then((res) => {
-                const profile = (res && res.success) ? res.data : (res?.data || res);
-                if (!profile || typeof profile !== 'object') return;
-
-                applyUserDataToForm(profile);
-                try {
-                    const oldUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-                    sessionStorage.setItem('user', JSON.stringify({ ...oldUser, ...profile }));
-                } catch {
-                    // ignore storage update errors
-                }
-            })
-            .catch((error) => {
-                console.warn('Không thể lấy profile để prefill checkout:', error);
-            });
     }
 }
 
@@ -465,12 +445,12 @@ async function handleCheckoutSubmit(event) {
     clearCheckoutError();
 
     if (cartItems.length === 0) {
-        showCheckoutToast('Giỏ hàng trống!', 'error');
+        window.showNotification?.('Giỏ hàng trống!', 'error');
         return;
     }
 
     if (!validateForm()) {
-        showCheckoutToast('Vui lòng điền đầy đủ thông tin!', 'error');
+        window.showNotification?.('Vui lòng điền đầy đủ thông tin!', 'error');
         return;
     }
 
@@ -520,7 +500,7 @@ async function handleCheckoutSubmit(event) {
         if (selectedMethod !== 'CASH' && paymentUrl) {
             sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
             localStorage.setItem('pendingPaymentOrderCode', result.data?.orderCode || '');
-            showCheckoutToast('Đang chuyển sang cổng thanh toán VNPAY...', 'info');
+            window.showNotification?.('Đang chuyển sang cổng thanh toán VNPAY...', 'info');
             setTimeout(() => {
                 window.location.href = paymentUrl;
             }, 350);
@@ -533,7 +513,7 @@ async function handleCheckoutSubmit(event) {
         // Reset voucher state
         selectedVoucher = null;
         
-        showCheckoutToast('Đặt hàng thành công! Đang chuyển đến trang xác nhận.', 'success');
+        window.showNotification?.('Đặt hàng thành công! Đang chuyển đến trang xác nhận.', 'success');
 
         setTimeout(() => {
             navigateToRoute('orderSuccess', '../OrderSuccess/OrderSuccess.html');
@@ -545,7 +525,7 @@ async function handleCheckoutSubmit(event) {
             updateSummaryTotals();
         }
         showCheckoutError(error.message || 'Có lỗi xảy ra khi đặt hàng!');
-        showCheckoutToast(error.message || 'Có lỗi xảy ra khi đặt hàng!', 'error');
+        window.showNotification?.(error, 'error', 'Có lỗi xảy ra khi đặt hàng!');
     }
 }
 
@@ -569,47 +549,6 @@ function goBackToCart() {
 function goToMenuPage() {
     sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
     navigateToRoute('menu', '../MenuPage/MenuPage.html');
-}
-
-// ========== TOAST ==========
-function showCheckoutToast(message, type = 'info') {
-    const colors = {
-        error: 'linear-gradient(135deg, #f56565, #e53e3e)',
-        success: 'linear-gradient(135deg, #B6DA9F, #9FC885)',
-        info: 'linear-gradient(135deg, #4299e1, #3182ce)'
-    };
-
-    const toast = document.createElement('div');
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${colors[type] || colors.info};
-        color: #fff;
-        padding: 16px 24px;
-        border-radius: 10px;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-        z-index: 4000;
-        font-weight: 600;
-        animation: checkoutToastIn 0.3s ease;
-    `;
-    toast.textContent = message;
-
-    const animationStyle = document.createElement('style');
-    animationStyle.textContent = `
-        @keyframes checkoutToastIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    `;
-    document.head.appendChild(animationStyle);
-    document.body.appendChild(toast);
-
-    setTimeout(() => {
-        toast.style.transition = 'opacity 0.3s ease';
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-    }, 2500);
 }
 
 // ========== GLOBAL EXPOSE ==========

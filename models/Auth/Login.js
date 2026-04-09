@@ -3,7 +3,7 @@
  * Handles login/signup navigation, form validation, and API integration
  */
 
-import { loginApi } from '../../utils/api.js';
+import { loginApi, fetchWithAuth } from '../../utils/api.js';
 
 // ========== DOM ELEMENTS ==========
 const loginForm = document.getElementById('loginForm');
@@ -127,11 +127,24 @@ async function loginAs() {
                 determinedUserType = 'barista';
             }
 
-            sessionStorage.setItem('user', JSON.stringify({ 
-                username: decodedToken.sub, 
-                id: decodedToken.id, 
-                role: determinedUserType 
-            }));
+            const fallbackUser = {
+                username: decodedToken.sub,
+                id: decodedToken.id,
+                role: determinedUserType
+            };
+
+            let resolvedUser = fallbackUser;
+            try {
+                const meResponse = await fetchWithAuth('/users/me');
+                const profile = (meResponse && meResponse.success) ? meResponse.data : (meResponse?.data || meResponse);
+                if (profile && typeof profile === 'object') {
+                    resolvedUser = { ...fallbackUser, ...profile, role: determinedUserType };
+                }
+            } catch (profileError) {
+                console.warn('Không thể lấy thông tin /users/me ngay sau login, dùng dữ liệu fallback từ token.', profileError);
+            }
+
+            sessionStorage.setItem('user', JSON.stringify(resolvedUser));
             sessionStorage.setItem('userType', determinedUserType);
 
             // Remember username if checkbox is checked

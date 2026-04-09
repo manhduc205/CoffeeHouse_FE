@@ -1,5 +1,14 @@
 import { BASE_URL } from './config.js';
 
+function createApiError(response, data) {
+    const status = response?.status;
+    const message = data?.message || `HTTP error! status: ${status}`;
+    const error = new Error(message);
+    error.status = status;
+    error.data = data;
+    return error;
+}
+
 /**
  * Hàm gọi API không đính kèm JWT (Dùng cho Public endpoints: Login, Đăng ký, etc.)
  * @param {string} endpoint - API endpoint (ví dụ: '/auth/login')
@@ -22,7 +31,7 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
         console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
 
         if (!response.ok) {
-            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+            throw createApiError(response, data);
         }
 
         return data;
@@ -39,7 +48,10 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
  */
 export async function fetchWithAuth(endpoint, options = {}) {
     try {
-        const token = sessionStorage.getItem('authToken');
+        const token = sessionStorage.getItem('authToken')
+            || sessionStorage.getItem('token')
+            || localStorage.getItem('authToken')
+            || localStorage.getItem('token');
         const url = `${BASE_URL}${endpoint}`;
 
         const defaultHeaders = {
@@ -63,16 +75,21 @@ export async function fetchWithAuth(endpoint, options = {}) {
         if (response.status === 401) {
             console.error('Unauthorized - Token expired or invalid');
             sessionStorage.removeItem('authToken');
+            sessionStorage.removeItem('token');
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('token');
             sessionStorage.removeItem('user');
             window.location.href = '/models/Auth/Login.html';
-            throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+            const unauthorizedError = new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+            unauthorizedError.status = 401;
+            throw unauthorizedError;
         }
 
         const data = await response.json();
         console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
 
         if (!response.ok) {
-            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+            throw createApiError(response, data);
         }
 
         return data;
@@ -87,4 +104,9 @@ export async function loginApi(credentials) {
         method: 'POST',
         body: JSON.stringify(credentials),
     });
+}
+
+if (typeof window !== 'undefined') {
+    window.fetchWithAuth = fetchWithAuth;
+    window.fetchWithoutAuth = fetchWithoutAuth;
 }

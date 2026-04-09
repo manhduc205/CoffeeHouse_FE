@@ -3,8 +3,9 @@
  * Handles View, Edit, Delete operations with Points and Status tracking
  */
 
-    import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+    import { fetchWithAuth } from '../../../utils/api.js';
     import { exportToExcel } from '../../../utils/excel.js';
+    import { notifyFromApi, notifyMessage } from '../../../utils/notification.js';
 
 // ========== API CONFIGURATION ==========
 const CUSTOMERS_ENDPOINT = '/users';
@@ -202,7 +203,7 @@ window.handleDeleteCustomer = handleDeleteCustomer;
 function openEditModalById(customerId) {
     const customer = allCustomers.find((item) => Number(item.id) === Number(customerId));
     if (!customer) {
-        alert('Không tìm thấy thông tin khách hàng để chỉnh sửa!');
+        notifyMessage('Không tìm thấy thông tin khách hàng để chỉnh sửa!', 404);
         return;
     }
 
@@ -256,12 +257,12 @@ async function handleFormSubmit(e) {
         ?? currentEditingCustomer?.role;
 
     if (!fullName || !phone) {
-        alert('Họ tên và số điện thoại không được để trống!');
+        notifyMessage('Họ tên và số điện thoại không được để trống!', 400);
         return;
     }
 
     if (!/^\d{10,11}$/.test(phone)) {
-        alert('Số điện thoại không hợp lệ!');
+        notifyMessage('Số điện thoại không hợp lệ!', 400);
         return;
     }
 
@@ -279,21 +280,24 @@ async function handleFormSubmit(e) {
 
     try {
         if (!customerId) {
-            alert('Lỗi: Không tìm thấy mã khách hàng!');
+            notifyMessage('Lỗi: Không tìm thấy mã khách hàng!', 404);
             return;
         }
 
-        await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
+        const data = await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
             method: 'PUT',
             body: JSON.stringify(payload)
         });
 
-        alert('Cập nhật khách hàng thành công!');
+        notifyFromApi({
+            status: data?.status || data?.code || 200,
+            message: data?.message || 'Cập nhật khách hàng thành công!'
+        }, 'Cập nhật khách hàng thành công!', { fallbackStatus: 200 });
         closeCustomerModal();
         fetchAndRenderCustomers();
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
     }
 }
 
@@ -308,11 +312,11 @@ async function handleDeleteCustomer(customerId, customerName) {
             method: 'DELETE'
         });
 
-        alert('Xóa khách hàng thành công!');
+        notifyFromApi({ status: 200, message: 'Xóa khách hàng thành công!' }, 'Xóa khách hàng thành công!', { fallbackStatus: 200 });
         fetchAndRenderCustomers();
     } catch (error) {
         console.error('Error deleting customer:', error);
-        alert('Có lỗi xảy ra khi xóa khách hàng!');
+        notifyFromApi(error, 'Có lỗi xảy ra khi xóa khách hàng!');
     }
 }
 
@@ -327,7 +331,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allCustomers || allCustomers.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        notifyMessage('Không có dữ liệu để xuất!', 400);
         return;
     }
 

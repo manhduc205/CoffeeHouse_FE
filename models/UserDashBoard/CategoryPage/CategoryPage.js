@@ -4,9 +4,8 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
-const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
+const PRODUCTS_ENDPOINT = '/products';
+const CATEGORIES_ENDPOINT = '/categories';
 
 // ========== STATE ==========
 let categoryId = null;
@@ -47,10 +46,8 @@ function initializeEventListeners() {
 // ========== LOAD CATEGORY DETAILS ==========
 async function loadCategoryDetails() {
     try {
-        const response = await fetch(`${CATEGORIES_ENDPOINT}/${categoryId}`);
-        if (!response.ok) throw new Error('Failed to load category');
-
-        const category = await response.json();
+        const response = await window.fetchWithoutAuth(`${CATEGORIES_ENDPOINT}/${categoryId}`);
+        const category = response?.data || response;
         categoryName = category.name;
 
         document.getElementById('categoryTitle').textContent = `☕ ${escapeHtml(category.name)}`;
@@ -64,10 +61,8 @@ async function loadCategoryDetails() {
 // ========== LOAD PRODUCTS ==========
 async function loadProducts() {
     try {
-        const response = await fetch(PRODUCTS_ENDPOINT);
-        if (!response.ok) throw new Error('Failed to load products');
-
-        const products = await response.json();
+        const response = await window.fetchWithoutAuth(PRODUCTS_ENDPOINT);
+        const products = Array.isArray(response) ? response : (response?.data || response?.content || []);
         allProducts = products.filter(p => p.categoryId == categoryId);
         filteredProducts = [...allProducts];
         sortProducts();
@@ -206,7 +201,7 @@ function selectProductForOrder(productJson) {
         showSizeSelector(product, sizes);
     } catch (error) {
         console.error('Error parsing product:', error);
-        alert('Lỗi khi xử lý sản phẩm!');
+        window.showNotification?.('Lỗi khi xử lý sản phẩm!', 500);
     }
 }
 
@@ -281,10 +276,10 @@ function addToCart(product, size, quantity) {
 
         localStorage.setItem('cart', JSON.stringify(cart));
         updateCartBadge();
-        showNotification(`Đã thêm ${product.name} (${size.size}) vào giỏ hàng!`);
+        window.showNotification?.(`Đã thêm ${product.name} (${size.size}) vào giỏ hàng!`, 200);
     } catch (error) {
         console.error('Error adding to cart:', error);
-        alert('Lỗi khi thêm vào giỏ hàng!');
+        window.showNotification?.('Lỗi khi thêm vào giỏ hàng!', 500);
     }
 }
 
@@ -300,40 +295,6 @@ function updateCartBadge() {
     } catch (error) {
         console.error('Error updating cart badge:', error);
     }
-}
-
-// ========== SHOW NOTIFICATION ==========
-function showNotification(message) {
-    const notification = document.createElement('div');
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: linear-gradient(135deg, #B6DA9F, #9FC885);
-        color: white;
-        padding: 16px 24px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 9999;
-        animation: slideIn 0.3s ease;
-        font-weight: 600;
-    `;
-    notification.textContent = message;
-
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(100px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-    `;
-    document.head.appendChild(style);
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.style.animation = 'slideIn 0.3s ease reverse';
-        setTimeout(() => notification.remove(), 300);
-    }, 3000);
 }
 
 // ========== UTILITY FUNCTIONS ==========
