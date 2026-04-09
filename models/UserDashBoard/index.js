@@ -7,17 +7,17 @@
 const BASE_URL = 'http://localhost:8080';
 
 const PAGE_ROUTES = {
-    home:          './HomePage/HomePage.html',
-    menu:          './MenuPage/MenuPage.html',
-    cart:          './CartPage/CartPage.html',
-    checkout:      './CheckoutPage/CheckoutPage.html',
-    myOrders:      './MyOrders/MyOrders.html',
+    home: './HomePage/HomePage.html',
+    menu: './MenuPage/MenuPage.html',
+    cart: './CartPage/CartPage.html',
+    checkout: './CheckoutPage/CheckoutPage.html',
+    myOrders: './MyOrders/MyOrders.html',
     productDetail: './ProductDetail/ProductDetail.html',
-    category:      './CategoryPage/CategoryPage.html',
-    payment:       './PaymentPage/PaymentPage.html',
-    orderSuccess:  './OrderSuccess/OrderSuccess.html',
-    about:         './About/About.html',
-    profile:       './ProfilePage/ProfilePage.html'
+    category: './CategoryPage/CategoryPage.html',
+    payment: './PaymentPage/PaymentPage.html',
+    orderSuccess: './OrderSuccess/OrderSuccess.html',
+    about: './About/About.html',
+    profile: './ProfilePage/ProfilePage.html'
 };
 
 // ========== STATE ==========
@@ -30,13 +30,13 @@ function getFullImageUrl(rawUrl) {
     if (!rawUrl) return '';
     const trimmed = String(rawUrl).trim();
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    
+
     // Convert anything starting with src/Assets to Assets/
     let cleanPath = trimmed.replace(/\\/g, '/');
     cleanPath = cleanPath.replace(/^src\/Assets\//i, 'Assets/');
     cleanPath = cleanPath.replace(/^\/+/, ''); // remove heading slashes
     if (!cleanPath.startsWith('Assets/')) cleanPath = 'Assets/' + cleanPath;
-    
+
     return `${BASE_URL}/${cleanPath}`;
 }
 window.getFullImageUrl = getFullImageUrl;
@@ -207,7 +207,7 @@ async function loadPage(pagePath) {
         const response = await fetch(pagePath);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const html = await response.text();
-        
+
         // Tạo một template tạm để xử lý HTML
         const temp = document.createElement('div');
         temp.innerHTML = html;
@@ -218,7 +218,7 @@ async function loadPage(pagePath) {
             // Check nếu style này đã tồn tại chưa (tránh duplicate)
             const styleId = style.getAttribute('id') || `style-${Math.random().toString(36).substr(2, 9)}`;
             if (!style.getAttribute('id')) style.setAttribute('id', styleId);
-            
+
             const existing = document.getElementById(styleId);
             if (!existing) {
                 document.head.appendChild(style.cloneNode(true));
@@ -243,7 +243,7 @@ async function loadPage(pagePath) {
                     triggerPageInit(script.src);
                 }
             } else {
-                try { eval(script.textContent); } catch(e) { console.error('Script eval error:', e); }
+                try { eval(script.textContent); } catch (e) { console.error('Script eval error:', e); }
             }
         }
     } catch (error) {
@@ -323,24 +323,24 @@ async function loadUserProfile() {
         }
 
         // Fetch user info from /users/me
-            const res = await window.fetchWithAuth('/users/me');
+        const res = await window.fetchWithAuth('/users/me');
         if (res && res.success && res.data) {
             currentUser = res.data;
             sessionStorage.setItem('user', JSON.stringify(currentUser));
-            
+
             const name = currentUser.fullName || currentUser.username || 'Người dùng';
             const initialEl = document.getElementById('userInitial');
             if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
-            
+
             const nameEl = document.getElementById('dropdownUserName');
             if (nameEl) nameEl.textContent = name;
-            
+
             // Nếu đang ở trang profile, có thể cần update UI
             if (currentRoute === 'profile' && typeof window.initProfilePage === 'function') {
                 window.initProfilePage();
             }
         }
-    } catch (e) { 
+    } catch (e) {
         console.error('loadUserProfile error:', e);
         // Fallback to local storage if API fails but token exists
         const userStr = sessionStorage.getItem('user');
@@ -395,7 +395,7 @@ async function loadCart() {
     if (token) {
         try {
             // Gọi endpoint myCart
-                const res = await window.fetchWithAuth('/cart-items/myCart');
+            const res = await window.fetchWithAuth('/cart-items/myCart');
             if (res && res.success && Array.isArray(res.data)) {
                 cart = await enrichCartItems(res.data);
                 localStorage.setItem('cart', JSON.stringify(cart));
@@ -425,20 +425,20 @@ async function enrichCartItems(cartItems) {
 
         return cartItems.map(item => {
             let foundProduct = null;
-            let foundSize    = null;
+            let foundSize = null;
             for (const p of products) {
                 const size = (p.sizes || []).find(s => s.id === item.productSizeId);
                 if (size) { foundProduct = p; foundSize = size; break; }
             }
             return {
-                cartItemId:   item.id,
-                userId:       item.userId,
+                cartItemId: item.id,
+                userId: item.userId,
                 productSizeId: item.productSizeId,
-                quantity:     item.quantity,
-                id:           foundProduct?.id    ?? null,
-                productName:  foundProduct?.name  ?? 'Sản phẩm',
-                size:         foundSize?.sizeName  ?? 'M',
-                price:        foundSize?.price     ?? 0,
+                quantity: item.quantity,
+                id: foundProduct?.id ?? null,
+                productName: foundProduct?.name ?? 'Sản phẩm',
+                size: foundSize?.sizeName ?? 'M',
+                price: foundSize?.price ?? 0,
                 productImage: foundProduct?.imageUrl ?? '☕',
             };
         });
@@ -472,7 +472,7 @@ function saveCart() {
  */
 async function addToCart(product, size, quantity = 1) {
     const token = sessionStorage.getItem('authToken');
-    const user  = JSON.parse(sessionStorage.getItem('user') || '{}');
+    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
 
     if (!token || !user.id) {
         window.showNotification?.('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
@@ -483,15 +483,15 @@ async function addToCart(product, size, quantity = 1) {
     }
 
     const newItem = {
-        cartItemId:    null,
-        id:            product.id,
-        productName:   product.name,
-        price:         size.price,
-        size:          size.sizeName || size.size,
+        cartItemId: null,
+        id: product.id,
+        productName: product.name,
+        price: size.price,
+        size: size.sizeName || size.size,
         quantity,
-        productImage:  product.imageUrl || product.image || '☕',
+        productImage: product.imageUrl || product.image || '☕',
         productSizeId: size.id,
-        userId:        user.id || null,
+        userId: user.id || null,
     };
 
     const existingIdx = cart.findIndex(c =>
@@ -501,7 +501,7 @@ async function addToCart(product, size, quantity = 1) {
     try {
         if (existingIdx >= 0) {
             const existing = cart[existingIdx];
-            const newQty   = existing.quantity + quantity;
+            const newQty = existing.quantity + quantity;
             if (existing.cartItemId) {
                 // Gọi PUT /cart-items/{id}
                 await window.fetchWithAuth(`/cart-items/${existing.cartItemId}`, {
@@ -536,7 +536,7 @@ async function addToCart(product, size, quantity = 1) {
  * Xóa cart item – gọi DELETE /cart-items/{id} nếu có token
  */
 async function removeFromCart(index) {
-    const item  = cart[index];
+    const item = cart[index];
     if (!item) return;
     const token = sessionStorage.getItem('authToken');
     if (token && item.cartItemId) {
@@ -591,17 +591,17 @@ function renderCartDrawer() {
     if (checkoutBtn) checkoutBtn.disabled = false;
 
     list.innerHTML = cart.map((item, idx) => {
-        const fullImg = item.productImage && item.productImage !== '☕' 
-            ? window.getFullImageUrl(item.productImage) 
+        const fullImg = item.productImage && item.productImage !== '☕'
+            ? window.getFullImageUrl(item.productImage)
             : null;
 
         return `
         <div class="cart-item">
             <div class="cart-item__icon">
                 ${fullImg
-                    ? `<img src="${fullImg}" alt="${escapeHtml(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
-                    : `☕`
-                }
+                ? `<img src="${fullImg}" alt="${escapeHtml(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
+                : `☕`
+            }
             </div>
             <div class="cart-item__info">
                 <div class="cart-item-name">${escapeHtml(item.productName)} <span style="font-weight:500;color:#9ca3af;font-size:0.78em;">${escapeHtml(item.size || 'M')}</span></div>
@@ -642,16 +642,16 @@ function escapeHtml(text) {
 }
 
 // ========== GLOBALS (for sub-pages) ==========
-window.PAGE_ROUTES       = PAGE_ROUTES;
-window.navigateTo        = navigateTo;
-window.addToCart         = addToCart;
-window.removeFromCart    = removeFromCart;
-window.formatCurrency    = formatCurrency;
-window.escapeHtml        = escapeHtml;
-window.loadPage          = loadPage;
-window.updateCartBadge   = updateCartBadge;
-window.openCartDrawer    = openCartDrawer;
-window.closeCartDrawer   = closeCartDrawer;
-window.loadCart          = loadCart;
-window.cart              = cart;
-window.loadUserProfile   = loadUserProfile;
+window.PAGE_ROUTES = PAGE_ROUTES;
+window.navigateTo = navigateTo;
+window.addToCart = addToCart;
+window.removeFromCart = removeFromCart;
+window.formatCurrency = formatCurrency;
+window.escapeHtml = escapeHtml;
+window.loadPage = loadPage;
+window.updateCartBadge = updateCartBadge;
+window.openCartDrawer = openCartDrawer;
+window.closeCartDrawer = closeCartDrawer;
+window.loadCart = loadCart;
+window.cart = cart;
+window.loadUserProfile = loadUserProfile;
