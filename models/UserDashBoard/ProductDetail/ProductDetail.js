@@ -3,6 +3,7 @@
  */
 
 const SELECTED_PRODUCT_KEY = 'selectedProductData';
+const BUY_NOW_CHECKOUT_KEY = 'buyNowCheckoutItems';
 
 let pdProduct          = null;
 let pdAllCategories    = [];
@@ -221,9 +222,46 @@ function pdAddToCart() {
     }
 }
 
-function pdBuyNow() {
-    pdAddToCart();
-    if (typeof window.navigateTo === 'function') window.navigateTo('checkout');
+async function pdBuyNow() {
+    if (!pdProduct) return;
+    if (!pdSelectedSizeId && pdProduct.sizes?.length > 0) {
+        window.showNotification?.('Vui lòng chọn kích cỡ!', 'error');
+        return;
+    }
+
+    // Ensure checkout can prefill latest logged-in user profile immediately.
+    if (typeof window.fetchWithAuth === 'function') {
+        try {
+            const res = await window.fetchWithAuth('/users/me');
+            const profile = (res && res.success) ? res.data : (res?.data || res);
+            if (profile && typeof profile === 'object') {
+                const oldUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+                sessionStorage.setItem('user', JSON.stringify({ ...oldUser, ...profile }));
+            }
+        } catch {
+            // Keep Buy Now flow working even if profile refresh fails.
+        }
+    }
+
+    const checkoutItem = {
+        cartItemId: null,
+        id: pdProduct.id,
+        productName: pdProduct.name,
+        price: pdSelectedSizePrice,
+        size: pdSelectedSizeName,
+        quantity: pdSelectedQty,
+        productImage: pdProduct.imageUrl || pdProduct.image || '☕',
+        productSizeId: pdSelectedSizeId,
+        userId: JSON.parse(sessionStorage.getItem('user') || '{}')?.id || null,
+    };
+
+    sessionStorage.setItem(BUY_NOW_CHECKOUT_KEY, JSON.stringify([checkoutItem]));
+
+    if (typeof window.navigateTo === 'function') {
+        window.navigateTo('checkout');
+    } else {
+        window.location.href = '../CheckoutPage/CheckoutPage.html';
+    }
 }
 
 // ========== HELPERS ==========

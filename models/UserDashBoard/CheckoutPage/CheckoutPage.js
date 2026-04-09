@@ -6,6 +6,7 @@
 // ========== API CONFIGURATION ==========
 const SHIPPING_FEE = 0; // Tạm thời set = 0 theo yêu cầu
 const VOUCHERS_ENDPOINT = '/vouchers/my-vouchers/available';
+const BUY_NOW_CHECKOUT_KEY = 'buyNowCheckoutItems';
 
 // ========== STATE ==========
 let cartItems = [];
@@ -83,6 +84,20 @@ function initializeEventListeners() {
 
 // ========== LOAD CART ITEMS ==========
 function loadCartItems() {
+    const buyNowRaw = sessionStorage.getItem(BUY_NOW_CHECKOUT_KEY);
+    if (buyNowRaw) {
+        try {
+            const buyNowItems = JSON.parse(buyNowRaw);
+            if (Array.isArray(buyNowItems) && buyNowItems.length > 0) {
+                cartItems = buyNowItems;
+                return;
+            }
+        } catch (error) {
+            console.error('Error parsing buy-now checkout items:', error);
+        }
+        sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
+    }
+
     try {
         cartItems = JSON.parse(localStorage.getItem('cart') || '[]');
     } catch (error) {
@@ -258,24 +273,56 @@ function showEmptyCart() {
 
 // ========== PREFILL USER INFO ==========
 function prefillCustomerInfo() {
-    try {
-        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-        if (user.fullName) {
-            const parts = user.fullName.trim().split(' ');
+    const applyUserDataToForm = (user = {}) => {
+        const fullName = (user.fullName || user.fullname || '').trim();
+        if (fullName) {
+            const parts = fullName.split(/\s+/);
             formData.lastName = parts.pop() || '';
             formData.firstName = parts.join(' ') || formData.lastName;
         }
-        formData.email = user.email || '';
-        formData.phone = user.phoneNumber || user.phone || '';
-        formData.address = user.address || '';
 
-        document.getElementById('firstName') && (document.getElementById('firstName').value = formData.firstName);
-        document.getElementById('lastName') && (document.getElementById('lastName').value = formData.lastName);
-        document.getElementById('email') && (document.getElementById('email').value = formData.email);
-        document.getElementById('phone') && (document.getElementById('phone').value = formData.phone);
-        document.getElementById('address') && (document.getElementById('address').value = formData.address);
+        formData.email = user.email || formData.email || '';
+        formData.phone = user.phoneNumber || user.phone || formData.phone || '';
+        formData.address = user.address || formData.address || '';
+
+        const firstNameEl = document.getElementById('firstName');
+        const lastNameEl = document.getElementById('lastName');
+        const emailEl = document.getElementById('email');
+        const phoneEl = document.getElementById('phone');
+        const addressEl = document.getElementById('address');
+
+        if (firstNameEl) firstNameEl.value = formData.firstName;
+        if (lastNameEl) lastNameEl.value = formData.lastName;
+        if (emailEl) emailEl.value = formData.email;
+        if (phoneEl) phoneEl.value = formData.phone;
+        if (addressEl) addressEl.value = formData.address;
+    };
+
+    try {
+        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
+        applyUserDataToForm(user);
     } catch (error) {
         console.warn('Không thể tự động điền thông tin người dùng:', error);
+    }
+
+    // Ưu tiên dữ liệu mới nhất từ backend để luôn đúng user đang đăng nhập
+    if (typeof window.fetchWithAuth === 'function') {
+        window.fetchWithAuth('/users/me')
+            .then((res) => {
+                const profile = (res && res.success) ? res.data : (res?.data || res);
+                if (!profile || typeof profile !== 'object') return;
+
+                applyUserDataToForm(profile);
+                try {
+                    const oldUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+                    sessionStorage.setItem('user', JSON.stringify({ ...oldUser, ...profile }));
+                } catch {
+                    // ignore storage update errors
+                }
+            })
+            .catch((error) => {
+                console.warn('Không thể lấy profile để prefill checkout:', error);
+            });
     }
 }
 
@@ -471,6 +518,7 @@ async function handleCheckoutSubmit(event) {
         const paymentUrl = result?.data?.paymentUrl;
 
         if (selectedMethod !== 'CASH' && paymentUrl) {
+            sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
             localStorage.setItem('pendingPaymentOrderCode', result.data?.orderCode || '');
             showCheckoutToast('Đang chuyển sang cổng thanh toán VNPAY...', 'info');
             setTimeout(() => {
@@ -480,6 +528,7 @@ async function handleCheckoutSubmit(event) {
         }
 
         localStorage.removeItem('cart');
+        sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
         
         // Reset voucher state
         selectedVoucher = null;
@@ -513,10 +562,12 @@ function navigateToRoute(routeKey, fallbackPath) {
 }
 
 function goBackToCart() {
+    sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
     navigateToRoute('cart', '../CartPage/CartPage.html');
 }
 
 function goToMenuPage() {
+    sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
     navigateToRoute('menu', '../MenuPage/MenuPage.html');
 }
 
