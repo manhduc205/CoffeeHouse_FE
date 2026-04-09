@@ -3,8 +3,9 @@
  * Handles CRUD operations, modal management, search, and API integration
  */
 
-import { fetchWithAuth, fetchWithoutAuth } from '../../../utils/api.js';
+import { fetchWithAuth } from '../../../utils/api.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
+import { notifyFromApi, notifyMessage } from '../../../utils/notification.js';
 
 // ========== API CONFIGURATION ==========
 const EMPLOYEES_ENDPOINT = '/employees';
@@ -66,7 +67,7 @@ function initializeEventListeners() {
     });
 }
 
-// ========== LOAD ROLES DROPDOWN ==========
+// ========== LOAD ROLES DROPDOWN ==========fetchwi
 async function loadRolesForDropdown() {
     try {
         const responseData = await fetchWithAuth(ROLES_ENDPOINT);
@@ -267,47 +268,47 @@ async function handleFormSubmit(e) {
 
     // Validation
     if (!username) {
-        alert('Username không được để trống!');
+        notifyMessage('Username không được để trống!', 400);
         return;
     }
 
     if (currentMode === 'add' && !password) {
-        alert('Mật khẩu không được để trống!');
+        notifyMessage('Mật khẩu không được để trống!', 400);
         return;
     }
 
     if (!fullname) {
-        alert('Họ tên không được để trống!');
+        notifyMessage('Họ tên không được để trống!', 400);
         return;
     }
 
     if (!email || !isValidEmail(email)) {
-        alert('Email không hợp lệ!');
+        notifyMessage('Email không hợp lệ!', 400);
         return;
     }
 
     if (!phoneNumber) {
-        alert('Số điện thoại không được để trống!');
+        notifyMessage('Số điện thoại không được để trống!', 400);
         return;
     }
 
     if (!/^\d{10,11}$/.test(phoneNumber)) {
-        alert('Số điện thoại phải có 10-11 chữ số!');
+        notifyMessage('Số điện thoại phải có 10-11 chữ số!', 400);
         return;
     }
 
     if (!roleId) {
-        alert('Vai trò không được để trống!');
+        notifyMessage('Vai trò không được để trống!', 400);
         return;
     }
 
     if (isNaN(salary) || salary < 0) {
-        alert('Lương phải là số dương!');
+        notifyMessage('Lương phải là số dương!', 400);
         return;
     }
 
     if (!createdAt) {
-        alert('Ngày vào làm không được để trống!');
+        notifyMessage('Ngày vào làm không được để trống!', 400);
         return;
     }
 
@@ -341,13 +342,16 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
-        alert(currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!');
+        notifyFromApi({
+            status: data?.status || data?.code || 200,
+            message: data?.message || (currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!')
+        }, currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!', { fallbackStatus: 200 });
 
         closeEmployeeModal();
         fetchAndRenderEmployees(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
     }
 }
 
@@ -362,11 +366,11 @@ async function handleDeleteEmployee(employeeId) {
             method: 'DELETE'
         });
 
-        alert('Xóa nhân viên thành công!');
+        notifyFromApi({ status: 200, message: 'Xóa nhân viên thành công!' }, 'Xóa nhân viên thành công!', { fallbackStatus: 200 });
         fetchAndRenderEmployees(); // Refresh list
     } catch (error) {
         console.error('Error deleting employee:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
     }
 }
 
@@ -381,7 +385,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allEmployees || allEmployees.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        notifyMessage('Không có dữ liệu để xuất!', 400);
         return;
     }
 

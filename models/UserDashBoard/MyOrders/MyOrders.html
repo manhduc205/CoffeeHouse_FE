@@ -242,14 +242,7 @@
 
     async function loadMyOrders() {
         try {
-            const token = sessionStorage.getItem('authToken') || localStorage.getItem('token');
-            const response = await fetch('http://localhost:8080/orders/myOrder', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-            const result = await response.json();
+            const result = await window.fetchWithAuth('/orders/myOrder');
             const orders = result.data || result || [];
             
             if (Array.isArray(orders)) orders.sort((a, b) => b.id - a.id);
@@ -260,12 +253,8 @@
             console.error('Lỗi khi fetch đơn hàng:', error);
             try {
                 // Fallback route
-                const token = sessionStorage.getItem('authToken') || localStorage.getItem('token');
-                const fbResponse = await fetch('http://localhost:8080/orders', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (fbResponse.ok) {
-                    const fbResult = await fbResponse.json();
+                const fbResult = await window.fetchWithAuth('/orders');
+                if (fbResult) {
                     let allOrders = fbResult.data || fbResult.content || fbResult || [];
                     
                     const user = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -287,11 +276,8 @@
         // Cố gắng kéo Tên Sản Phẩm và Giá từ Products Local Storage / API nếu order item thiếu.
         let cachedProducts = [];
         try {
-            const pRes = await fetch('http://localhost:8080/products');
-            if(pRes.ok) {
-                const data = await pRes.json();
-                cachedProducts = data.data || data || [];
-            }
+            const data = await window.fetchWithoutAuth('/products');
+            cachedProducts = data.data || data || [];
         } catch(e){}
 
         const user = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -411,7 +397,7 @@
                 </div>
                 
                 <div class="order-footer">
-                    <button class="btn-action btn-outline" onclick="alert('Tính năng xem tracking/bill chi tiết sẽ ra mắt sớm!')">
+                    <button class="btn-action btn-outline" onclick="if(window.showNotification) window.showNotification('Tính năng xem tracking/bill chi tiết sẽ ra mắt sớm!', 200);">
                         <i class="fa-solid fa-file-invoice"></i> Tra cứu
                     </button>
                     ${(statusStr === 'COMPLETED' || statusStr === 'CANCELLED') ? `

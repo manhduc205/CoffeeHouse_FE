@@ -4,8 +4,7 @@
  */
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080';
-const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
+const ORDERS_ENDPOINT = '/orders';
 
 // ========== STATE ==========
 let allOrders = [];
@@ -30,22 +29,7 @@ function initializeEventListeners() {
 // ========== LOAD ORDERS ==========
 async function loadOrders() {
     try {
-        const token = sessionStorage.getItem('authToken') || sessionStorage.getItem('token');
-        
-        // Use the proper endpoint which is inside OrderController mapped to /api/orders
-        const apiUrl = 'http://localhost:8080/orders/myOrder'; 
-        
-        const response = await fetch(apiUrl, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            }
-        });
-        
-        if (!response.ok) throw new Error('Failed to load orders');
-
-        const result = await response.json();
+        const result = await window.fetchWithAuth('/orders/myOrder');
         
         // The API returns a wrapper: { success: true, message: "...", data: [...] }
         const data = result.data || result; // handle both wrapper and unwrapped just in case
@@ -59,6 +43,7 @@ async function loadOrders() {
         renderOrders();
     } catch (error) {
         console.error('Error loading orders:', error);
+        window.showNotification?.(error, error?.status || 500, 'Không thể tải danh sách đơn hàng!');
         showEmptyState();
     }
 }
@@ -263,21 +248,19 @@ async function cancelOrder(orderId) {
     if (!confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) return;
 
     try {
-        const response = await fetch(`${ORDERS_ENDPOINT}/${orderId}`, {
+        const result = await window.fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}`, {
             method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify({ status: 'CANCELLED' })
         });
 
-        if (!response.ok) throw new Error('Failed to cancel order');
-
-        showNotification('Đã hủy đơn hàng!', 'success');
+        window.showNotification?.({
+            status: result?.status || result?.code || 200,
+            message: result?.message || 'Đã hủy đơn hàng!'
+        }, 200, 'Đã hủy đơn hàng!');
         loadOrders();
     } catch (error) {
         console.error('Error cancelling order:', error);
-        showNotification('Không thể hủy đơn hàng!', 'error');
+        window.showNotification?.(error, error?.status || 500, 'Không thể hủy đơn hàng!');
     }
 }
 
@@ -285,44 +268,6 @@ async function cancelOrder(orderId) {
 function goToMenu() {
     // Navigate to menu page
     window.location.href = './MenuPage.html';
-}
-
-// ========== SHOW NOTIFICATION ==========
-function showNotification(message, type = 'info') {
-    const notification = document.createElement('div');
-    const bgColor = type === 'error' ? 'linear-gradient(135deg, #f56565, #e53e3e)' :
-                    type === 'success' ? 'linear-gradient(135deg, #B6DA9F, #9FC885)' :
-                    'linear-gradient(135deg, #4299e1, #3182ce)';
-
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${bgColor};
-        color: white;
-        padding: 16px 24px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 9999;
-        animation: slideIn 0.3s ease;
-        font-weight: 600;
-    `;
-    notification.textContent = message;
-
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(100px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-    `;
-    document.head.appendChild(style);
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.style.animation = 'slideIn 0.3s ease reverse';
-        setTimeout(() => notification.remove(), 300);
-    }, 3000);
 }
 
 // ========== UTILITY FUNCTIONS ==========
