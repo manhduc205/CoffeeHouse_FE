@@ -4,21 +4,21 @@
  */
 
 // ========== CONFIG ==========
-import CONFIG from './config.js';
-const BASE_URL = CONFIG.BASE_URL;
+import { BASE_URL } from '../../utils/config.js';
 
+console.log('API Base URL:', BASE_URL);
 const PAGE_ROUTES = {
-    home: './HomePage/HomePage.html',
-    menu: './MenuPage/MenuPage.html',
-    cart: './CartPage/CartPage.html',
-    checkout: './CheckoutPage/CheckoutPage.html',
-    myOrders: './MyOrders/MyOrders.html',
-    productDetail: './ProductDetail/ProductDetail.html',
-    category: './CategoryPage/CategoryPage.html',
-    payment: './PaymentPage/PaymentPage.html',
-    orderSuccess: './OrderSuccess/OrderSuccess.html',
-    about: './About/About.html',
-    profile: './ProfilePage/ProfilePage.html'
+    home: '/models/UserDashBoard/HomePage/HomePage.html',
+    menu: '/models/UserDashBoard/MenuPage/MenuPage.html',
+    cart: '/models/UserDashBoard/CartPage/CartPage.html',
+    checkout: '/models/UserDashBoard/CheckoutPage/CheckoutPage.html',
+    myOrders: '/models/UserDashBoard/MyOrders/MyOrders.html',
+    productDetail: '/models/UserDashBoard/ProductDetail/ProductDetail.html',
+    category: '/models/UserDashBoard/CategoryPage/CategoryPage.html',
+    payment: '/models/UserDashBoard/PaymentPage/PaymentPage.html',
+    orderSuccess: '/models/UserDashBoard/OrderSuccess/OrderSuccess.html',
+    about: '/models/UserDashBoard/About/About.html',
+    profile: '/models/UserDashBoard/ProfilePage/ProfilePage.html'
 };
 
 // ========== STATE ==========
