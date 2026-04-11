@@ -135,6 +135,12 @@ async function fetchAndRenderReport() {
         return;
     }
 
+    const dateRangeValid = new Date(fromDate) <= new Date(toDate);
+    if (!dateRangeValid) {
+        showError('Khoảng ngày không hợp lệ: Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.');
+        return;
+    }
+
     // Determine actual sort_by for API
     let apiSortBy = 'desc';
     if (sortSelect === 'asc' || sortSelect === 'top_5_low') {
@@ -147,6 +153,10 @@ async function fetchAndRenderReport() {
     url.searchParams.append('from_date', fromDate);
     url.searchParams.append('to_date', toDate);
     url.searchParams.append('sort_by', apiSortBy);
+    url.searchParams.append('dateRangeValid', String(dateRangeValid));
+    if (categoryId !== 'all') {
+        url.searchParams.append('category_id', categoryId);
+    }
 
     try {
         hideError();
@@ -198,12 +208,7 @@ function applyFilter(event) {
 function applyLocalFilterAndRender() {
     let filteredProducts = [...rawProductDetails];
 
-    // Local Category Filter
-    if (currentFilter.categoryId !== 'all') {
-        const cat = allCategories.find(c => c.id == currentFilter.categoryId);
-        const targetName = cat ? cat.name : '';
-        filteredProducts = filteredProducts.filter(p => (p.categoryName || '').toLowerCase() === targetName.toLowerCase());
-    }
+    // Category filter is handled by backend via category_id query param.
 
     // Local Top 5 Filter
     if (currentFilter.sortBy === 'top_5_high' || currentFilter.sortBy === 'top_5_low') {
@@ -307,15 +312,14 @@ function setupEventListeners() {
         form.addEventListener('submit', applyFilter);
     }
 
-    // Lọc local nếu đổi Category
-    document.getElementById('category-select')?.addEventListener('change', () => { 
+    // Chỉ cập nhật state khi đổi Category; việc lọc chỉ chạy khi submit form.
+    document.getElementById('category-select')?.addEventListener('change', () => {
         currentFilter.categoryId = document.getElementById('category-select').value;
-        applyLocalFilterAndRender(); 
     });
-    
-    // Tìm URL mới nếu đổi Sort
-    document.getElementById('sort-select')?.addEventListener('change', () => { 
-        fetchAndRenderReport(); 
+
+    // Chỉ cập nhật state khi đổi Sort; việc lọc chỉ chạy khi submit form.
+    document.getElementById('sort-select')?.addEventListener('change', () => {
+        currentFilter.sortBy = document.getElementById('sort-select').value;
     });
 }
 
