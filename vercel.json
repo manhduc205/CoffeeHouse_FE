@@ -1,0 +1,37 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/login",
+      "destination": "/models/Auth/Login.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/models/Auth/Signup.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/models/AdminDashBoard/index.html"
+    },
+    {
+      "source": "/barista",
+      "destination": "/models/BaristaDashBoard/index.html"
+    },
+    {
+      "source": "/employee",
+      "destination": "/models/EmployeeDashBoard/MasterLayout.html"
+    },
+    {
+      "source": "/shipper",
+      "destination": "/models/ShipperDashBoard/index.html"
+    },
+    {
+      "source": "/user",
+      "destination": "/models/UserDashBoard/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
