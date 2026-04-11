@@ -3,11 +3,11 @@
  * Handles CRUD operations, multi-size pricing, image upload, and modal management
  */
 import { exportToExcel } from '../../../utils/excel.js';
+import { fetchWithAuth } from '../../../utils/api.js';
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080'; // Spring Boot API endpoint
-const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
-const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
+const PRODUCTS_ENDPOINT = '/products';
+const CATEGORIES_ENDPOINT = '/categories';
 
 // ========== STATE ==========
 let currentMode = 'add'; // 'add' or 'edit'
@@ -58,10 +58,7 @@ function initializeEventListeners() {
 // ========== FETCH CATEGORIES FOR DROPDOWN ==========
 async function loadCategoriesForDropdown() {
     try {
-        const response = await fetch(CATEGORIES_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(CATEGORIES_ENDPOINT);
         allCategories = extractListData(data);
         const categorySelect = document.getElementById('productCategory');
 
@@ -87,10 +84,7 @@ async function loadCategoriesForDropdown() {
 // ========== FETCH & RENDER PRODUCTS ==========
 async function fetchAndRenderProducts(keyword = '') {
     try {
-        const response = await fetch(PRODUCTS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(PRODUCTS_ENDPOINT);
         allProducts = extractListData(data);
         const filteredProducts = filterProductsByKeyword(allProducts, keyword);
 
@@ -300,20 +294,18 @@ async function handleFormSubmit(e) {
     }
 
     try {
-        let url = PRODUCTS_ENDPOINT;
+        let endpoint = PRODUCTS_ENDPOINT;
         let method = 'POST';
 
         if (currentMode === 'edit' && productId) {
-            url += `/${productId}`;
+            endpoint += `/${productId}`;
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
+        await fetchWithAuth(endpoint, {
             method: method,
             body: formData
         });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         alert(currentMode === 'add' ? 'Thêm sản phẩm thành công!' : 'Cập nhật sản phẩm thành công!');
         closeProductModal();
@@ -331,11 +323,9 @@ async function handleDeleteProduct(productId) {
     }
 
     try {
-        const response = await fetch(`${PRODUCTS_ENDPOINT}/${productId}`, {
+        await fetchWithAuth(`${PRODUCTS_ENDPOINT}/${productId}`, {
             method: 'DELETE'
         });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         alert('Xóa sản phẩm thành công!');
         fetchAndRenderProducts();
@@ -441,6 +431,7 @@ function buildImageCandidates(rawImageUrl) {
 
     const trimmed = String(rawImageUrl).trim();
     const candidates = [];
+    const API_BASE_URL = 'http://localhost:8080'; // Local reference for image URLs
 
     // Already full URL
     if (/^https?:\/\//i.test(trimmed)) {
