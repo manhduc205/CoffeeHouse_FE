@@ -248,9 +248,8 @@ async function cancelOrder(orderId) {
     if (!confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) return;
 
     try {
-        const result = await window.fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ status: 'CANCELLED' })
+        const result = await window.fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}/cancel`, {
+            method: 'PUT'
         });
 
         window.showNotification?.({
