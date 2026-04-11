@@ -3,7 +3,8 @@
  * Handles form validation, API integration, and signup process
  */
 
-import { fetchWithAuth } from '../../utils/api.js';
+import { fetchWithoutAuth } from '../../utils/api.js';
+import { showNotification } from '../../utils/notification.js';
 // ========== DOM ELEMENTS ==========
 const signupForm = document.getElementById('signupForm');
 const fullnameInput = document.getElementById('fullName') || document.getElementById('fullname');
@@ -16,7 +17,7 @@ const confirmPasswordInput = document.getElementById('confirmPassword');
 const termsCheckbox = document.getElementById('terms');
 const togglePassword1Btn = document.getElementById('togglePassword1');
 const togglePassword2Btn = document.getElementById('togglePassword2');
-const alertBox = document.getElementById('alertBox');
+// const alertBox = document.getElementById('alertBox'); // No longer needed as we use global notifications
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -126,7 +127,7 @@ async function handleSignup(e) {
     const errors = validateAllFields();
 
     if (errors.length > 0) {
-        showAlert(errors.join('<br>'), 'error');
+        showNotification({ message: errors.join('<br>') }, 'error');
         return;
     }
 
@@ -148,29 +149,39 @@ async function handleSignup(e) {
         };
 
         // Make API call
-        const data = await fetchWithAuth('/users', {
+        const responseData = await fetchWithoutAuth('/users', {
             method: 'POST',
             body: JSON.stringify(signupData)
         });
 
-        // Store auth token and user data
-        if (data.token) {
-            sessionStorage.setItem('authToken', data.token);
-            sessionStorage.setItem('user', JSON.stringify(data.user || signupData));
-            sessionStorage.setItem('userType', 'customer');
+        // Store auth token and user data if included (auto-login support)
+        if (responseData.success) {
+            if (responseData.data && responseData.data.token) {
+                const token = responseData.data.token;
+                sessionStorage.setItem('authToken', token);
+                sessionStorage.setItem('user', JSON.stringify(responseData.data.user || signupData));
+                sessionStorage.setItem('userType', 'customer');
 
-            showAlert('Đăng ký thành công! Đang chuyển hướng...', 'success');
+                showNotification('Đăng ký thành công! Đang chuyển hướng...', 'success');
 
-            // Redirect after 1 second
-            setTimeout(() => {
-                window.location.href = '../UserDashBoard/index.html';
-            }, 1000);
+                // Redirect after 1 second
+                setTimeout(() => {
+                    window.location.href = '../UserDashBoard/index.html';
+                }, 1000);
+            } else {
+                showNotification('Đăng ký thành công! Vui lòng đăng nhập.', 'success');
+                
+                // Redirect to login after 2 seconds
+                setTimeout(() => {
+                    window.location.href = './Login.html';
+                }, 2000);
+            }
         } else {
-            throw new Error('No token received from server');
+            throw new Error(responseData.message || 'Đăng ký thất bại.');
         }
     } catch (error) {
         console.error('Signup error:', error);
-        showAlert(error.message || 'Đăng ký thất bại. Vui lòng thử lại.', 'error');
+        showNotification(error, 'error', 'Đăng ký thất bại. Vui lòng thử lại.');
 
         // Remove loading state
         const submitBtn = signupForm.querySelector('button[type="submit"]');
@@ -247,27 +258,4 @@ function checkExistingToken() {
     }
 }
 
-// ========== ALERT HELPER ==========
-function showAlert(message, type = 'info') {
-    // Clear existing alerts
-    alertBox.innerHTML = '';
-
-    // Create alert element
-    const alertDiv = document.createElement('div');
-    alertDiv.className = `alert alert-${type}`;
-    alertDiv.setAttribute('role', 'alert');
-    alertDiv.innerHTML = message;
-
-    // Add to alert box
-    alertBox.appendChild(alertDiv);
-
-    // Auto-remove success alerts after 3 seconds
-    if (type === 'success') {
-        setTimeout(() => {
-            alertDiv.remove();
-        }, 3000);
-    }
-
-    // Scroll to alert
-    alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
+// Local showAlert removed in favor of global showNotification

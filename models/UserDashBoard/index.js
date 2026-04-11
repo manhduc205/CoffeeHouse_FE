@@ -241,7 +241,9 @@ async function loadPage(pagePath) {
                     s.onload = () => { triggerPageInit(script.src); };
                     document.body.appendChild(s);
                 } else {
-                    triggerPageInit(script.src);
+                    // Defer để đảm bảo container.innerHTML đã được browser render
+                    // trước khi các hàm init của trang con cố gắng truy cập DOM
+                    setTimeout(() => triggerPageInit(script.src), 0);
                 }
             } else {
                 try { eval(script.textContent); } catch (e) { console.error('Script eval error:', e); }
@@ -481,7 +483,7 @@ async function addToCart(product, size, quantity = 1) {
     if (!token || !user.id) {
         window.showNotification?.('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
         setTimeout(() => {
-            window.location.href = '../Auth/Login.html';
+            window.location.href = '/models/Auth/Login.html';
         }, 1500);
         return;
     }
