@@ -481,7 +481,7 @@ async function addToCart(product, size, quantity = 1) {
     if (!token || !user.id) {
         window.showNotification?.('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
         setTimeout(() => {
-            window.location.href = '../Auth/Login.html';
+            window.location.href = '/models/Auth/Login.html';
         }, 1500);
         return;
     }
