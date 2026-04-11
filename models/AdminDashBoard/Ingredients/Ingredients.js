@@ -4,10 +4,10 @@
  */
 import { exportToExcel } from '../../../utils/excel.js';
 import { showNotification } from '../../../utils/notification.js';
+import { fetchWithAuth } from '../../../utils/api.js';
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080';
-const INGREDIENTS_ENDPOINT = `${API_BASE_URL}/ingredients`;
+const INGREDIENTS_ENDPOINT = '/ingredients';
 
 // ========== STATE ==========
 let currentMode = 'add'; // 'add' or 'edit'
@@ -53,15 +53,12 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderIngredients(keyword = '') {
     try {
-        let url = INGREDIENTS_ENDPOINT;
+        let endpoint = INGREDIENTS_ENDPOINT;
         if (keyword.trim()) {
-            url = `${INGREDIENTS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
+            endpoint = `${INGREDIENTS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
         }
 
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(endpoint);
         // Handle both direct array and wrapped response (ResponseData.data)
         allIngredients = Array.isArray(data) ? data : (data.data || data.content || []);
         renderTable(allIngredients);
@@ -184,36 +181,26 @@ async function handleFormSubmit(e) {
     };
 
     try {
-        let url = INGREDIENTS_ENDPOINT;
+        let endpoint = INGREDIENTS_ENDPOINT;
         let method = 'POST';
 
         if (currentMode === 'edit' && ingredientId) {
-            url += `/${ingredientId}`;
+            endpoint += `/${ingredientId}`;
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
+        const result = await fetchWithAuth(endpoint, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
 
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            showNotification(result, response.status, 'Lưu nguyên liệu thất bại!');
-            return;
-        }
-
-        showNotification(result, response.status, currentMode === 'add' ? 'Thêm nguyên liệu thành công!' : 'Cập nhật nguyên liệu thành công!');
+        showNotification(result, 200, currentMode === 'add' ? 'Thêm nguyên liệu thành công!' : 'Cập nhật nguyên liệu thành công!');
 
         closeIngredientModal();
         fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Lưu nguyên liệu thất bại!');
     }
 }
 
@@ -224,22 +211,15 @@ async function handleDeleteIngredient(ingredientId) {
     }
 
     try {
-        const response = await fetch(`${INGREDIENTS_ENDPOINT}/${ingredientId}`, {
+        const result = await fetchWithAuth(`${INGREDIENTS_ENDPOINT}/${ingredientId}`, {
             method: 'DELETE'
         });
 
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            showNotification(result, response.status, 'Xóa nguyên liệu thất bại!');
-            return;
-        }
-
-        showNotification(result, response.status, 'Xóa nguyên liệu thành công!');
+        showNotification(result, 200, 'Xóa nguyên liệu thành công!');
         fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error deleting ingredient:', error);
-        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Xóa nguyên liệu thất bại!');
     }
 }
 
