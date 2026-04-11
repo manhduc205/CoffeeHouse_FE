@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <link rel="stylesheet" href="./Signup.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
+
 <body>
     <div class="signup-container">
         <div class="signup-header">
@@ -20,9 +22,10 @@
 
         <form id="signupForm" class="signup-form">
             <!-- Full Name -->
-            <div class="form-group">
+            <div class="form-group">js
                 <label for="fullname" class="form-label">Họ và tên</label>
-                <input type="text" id="fullname" name="fullname" class="form-input" placeholder="Nhập họ và tên" required>
+                <input type="text" id="fullname" name="fullname" class="form-input" placeholder="Nhập họ và tên"
+                    required>
             </div>
 
             <!-- Phone -->
@@ -40,20 +43,23 @@
             <!-- Address -->
             <div class="form-group">
                 <label for="address" class="form-label">Địa chỉ</label>
-                <textarea id="address" name="address" class="form-input form-textarea" placeholder="Nhập địa chỉ" rows="3" required></textarea>
+                <textarea id="address" name="address" class="form-input form-textarea" placeholder="Nhập địa chỉ"
+                    rows="3" required></textarea>
             </div>
 
             <!-- Username -->
             <div class="form-group">
                 <label for="username" class="form-label">Tên đăng nhập</label>
-                <input type="text" id="username" name="username" class="form-input" placeholder="Nhập tên đăng nhập" required>
+                <input type="text" id="username" name="username" class="form-input" placeholder="Nhập tên đăng nhập"
+                    required>
             </div>
 
             <!-- Password -->
             <div class="form-group">
                 <label for="password" class="form-label">Mật khẩu</label>
                 <div class="password-wrapper">
-                    <input type="password" id="password" name="password" class="form-input" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" required>
+                    <input type="password" id="password" name="password" class="form-input"
+                        placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" required>
                     <span class="toggle-password" id="togglePassword1">
                         <i class="fa-regular fa-eye"></i>
                     </span>
@@ -65,7 +71,8 @@
             <div class="form-group">
                 <label for="confirmPassword" class="form-label">Xác nhận mật khẩu</label>
                 <div class="password-wrapper">
-                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" placeholder="Xác nhận mật khẩu" required>
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-input"
+                        placeholder="Xác nhận mật khẩu" required>
                     <span class="toggle-password" id="togglePassword2">
                         <i class="fa-regular fa-eye"></i>
                     </span>
@@ -75,7 +82,8 @@
             <!-- Terms and Conditions -->
             <div class="form-checkbox-group">
                 <input type="checkbox" id="terms" name="terms" class="form-checkbox" required>
-                <label for="terms" class="form-checkbox-label">Tôi đồng ý với <a href="#" class="terms-link">Điều khoản dịch vụ</a> và <a href="#" class="terms-link">Chính sách bảo mật</a></label>
+                <label for="terms" class="form-checkbox-label">Tôi đồng ý với <a href="#" class="terms-link">Điều khoản
+                        dịch vụ</a> và <a href="#" class="terms-link">Chính sách bảo mật</a></label>
             </div>
 
             <!-- Submit Button -->
@@ -87,6 +95,7 @@
         </div>
     </div>
 
-    <script src="./Signup.js"></script>
+    <script type="module" src="./Signup.js"></script>
 </body>
+
 </html>

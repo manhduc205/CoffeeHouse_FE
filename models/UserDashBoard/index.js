@@ -412,6 +412,9 @@ async function loadCart() {
         cart = [];
         localStorage.setItem('cart', '[]');
     }
+    // QUAN TRỌNG: Đồng bộ window.cart sau mỗi lần loadCart()
+    // Nếu không, window.cart vẫn trỏ vào array rỗng lúc khởi tạo
+    window.cart = cart;
     updateCartBadge();
 }
 

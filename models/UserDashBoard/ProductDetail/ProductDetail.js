@@ -5,12 +5,12 @@
 const SELECTED_PRODUCT_KEY = 'selectedProductData';
 const BUY_NOW_CHECKOUT_KEY = 'buyNowCheckoutItems';
 
-let pdProduct          = null;
-let pdAllCategories    = [];
-let pdSelectedSizeId   = null;
+let pdProduct = null;
+let pdAllCategories = [];
+let pdSelectedSizeId = null;
 let pdSelectedSizePrice = 0;
-let pdSelectedSizeName  = '';
-let pdSelectedQty       = 1;
+let pdSelectedSizeName = '';
+let pdSelectedQty = 1;
 
 // ========== INIT ==========
 function initProductDetailPage() {
@@ -26,7 +26,7 @@ async function loadPandC() {
                 <span style="font-size:0.9rem;">Đang tải sản phẩm...</span>
             </div>`;
     }
-    
+
     await Promise.all([
         loadPdCategories(),
         loadPdProduct()
@@ -97,18 +97,18 @@ function renderPdProduct() {
 
     // Auto-select first size
     if (sizes.length > 0 && !pdSelectedSizeId) {
-        pdSelectedSizeId    = sizes[0].id;
+        pdSelectedSizeId = sizes[0].id;
         pdSelectedSizePrice = sizes[0].price;
-        pdSelectedSizeName  = sizes[0].sizeName;
+        pdSelectedSizeName = sizes[0].sizeName;
     }
 
     container.innerHTML = `
         <div class="product-images">
             <div class="main-image" id="mainImage">
                 ${pdProduct.imageUrl
-                    ? `<img src="${window.getFullImageUrl(pdProduct.imageUrl)}" alt="${pdEsc(pdProduct.name)}" />`
-                    : `<span>☕</span>`
-                }
+            ? `<img src="${window.getFullImageUrl(pdProduct.imageUrl)}" alt="${pdEsc(pdProduct.name)}" />`
+            : `<span>☕</span>`
+        }
             </div>
         </div>
 
@@ -157,9 +157,7 @@ function renderPdProduct() {
                 <button class="btn-add-cart" onclick="pdAddToCart()">
                     <i class="fa-solid fa-bag-shopping"></i> Thêm vào giỏ
                 </button>
-                <button class="btn-buy-now" onclick="pdBuyNow()">
-                    <i class="fa-solid fa-bolt"></i> Đặt ngay
-                </button>
+               
             </div>
 
             <div class="product-meta">
@@ -189,11 +187,11 @@ function pdSetSize(btn, id, price, name) {
     pdSelectedSizeId = id;
     pdSelectedSizePrice = price;
     pdSelectedSizeName = name;
-    
+
     // UI update
     document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    
+
     const priceEl = document.getElementById('displayPrice');
     if (priceEl) priceEl.textContent = pdFormat(price);
 }
@@ -282,7 +280,7 @@ function showPdError(msg) {
 }
 
 function pdEsc(t) { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
-function pdFormat(v) { return new Intl.NumberFormat('vi-VN', { style:'currency', currency:'VND', minimumFractionDigits:0 }).format(v); }
+function pdFormat(v) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', minimumFractionDigits: 0 }).format(v); }
 
 // ========== EXPOSE ==========
 window.initProductDetailPage = initProductDetailPage;

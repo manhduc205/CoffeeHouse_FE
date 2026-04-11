@@ -3,10 +3,7 @@
  * Handles form validation, API integration, and signup process
  */
 
-// ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080';
-const REGISTER_ENDPOINT = `${API_BASE_URL}/users`;
-
+import { fetchWithAuth } from '../../utils/api.js';
 // ========== DOM ELEMENTS ==========
 const signupForm = document.getElementById('signupForm');
 const fullnameInput = document.getElementById('fullName') || document.getElementById('fullname');
@@ -151,20 +148,10 @@ async function handleSignup(e) {
         };
 
         // Make API call
-        const response = await fetch(REGISTER_ENDPOINT, {
+        const data = await fetchWithAuth('/users', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
             body: JSON.stringify(signupData)
         });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
 
         // Store auth token and user data
         if (data.token) {
