@@ -4,6 +4,7 @@
  */
 import { exportToExcel } from '../../../utils/excel.js';
 import { fetchWithAuth } from '../../../utils/api.js';
+import { showNotification } from '../../../utils/notification.js';
 
 // ========== API CONFIGURATION ==========
 const PRODUCTS_ENDPOINT = '/products';
@@ -269,12 +270,12 @@ async function handleFormSubmit(e) {
     const sizes = buildSizesPayload();
 
     if (!productName || !categoryId) {
-        alert('Tên sản phẩm và danh mục không được để trống!');
+        showNotification('Tên sản phẩm và danh mục không được để trống!', 'error');
         return;
     }
 
     if (sizes.length === 0) {
-        alert('Vui lòng nhập ít nhất 1 giá size hợp lệ!');
+        showNotification('Vui lòng nhập ít nhất 1 giá size hợp lệ!', 'error');
         return;
     }
 
@@ -302,17 +303,17 @@ async function handleFormSubmit(e) {
             method = 'PUT';
         }
 
-        await fetchWithAuth(endpoint, {
+        const result = await fetchWithAuth(endpoint, {
             method: method,
             body: formData
         });
 
-        alert(currentMode === 'add' ? 'Thêm sản phẩm thành công!' : 'Cập nhật sản phẩm thành công!');
+        showNotification(result, 200, currentMode === 'add' ? 'Thêm sản phẩm thành công!' : 'Cập nhật sản phẩm thành công!');
         closeProductModal();
         fetchAndRenderProducts();
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Cập nhật sản phẩm thất bại!');
     }
 }
 
@@ -323,15 +324,15 @@ async function handleDeleteProduct(productId) {
     }
 
     try {
-        await fetchWithAuth(`${PRODUCTS_ENDPOINT}/${productId}`, {
+        const result = await fetchWithAuth(`${PRODUCTS_ENDPOINT}/${productId}`, {
             method: 'DELETE'
         });
 
-        alert('Xóa sản phẩm thành công!');
+        showNotification(result, 200, 'Xóa sản phẩm thành công!');
         fetchAndRenderProducts();
     } catch (error) {
         console.error('Error deleting product:', error);
-        alert('Có lỗi xảy ra khi xóa sản phẩm!');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Có lỗi xảy ra khi xóa sản phẩm!');
     }
 }
 
@@ -344,7 +345,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allProducts || allProducts.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        showNotification('Không có dữ liệu để xuất!', 'error');
         return;
     }
 

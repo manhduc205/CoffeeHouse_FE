@@ -2,11 +2,12 @@
  * Recipe.js - Refactored Frontend Logic for Recipe Management
  */
 import { showNotification } from '../../../utils/notification.js';
+import { fetchWithAuth } from '../../../utils/api.js';
+import { exportToExcel } from '../../../utils/excel.js';
 
-const API_BASE_URL = 'http://localhost:8080';
-const RECIPES_ENDPOINT = `${API_BASE_URL}/recipes`;
-const PRODUCTS_ENDPOINT = `${API_BASE_URL}/products`;
-const INGREDIENTS_ENDPOINT = `${API_BASE_URL}/ingredients`;
+const RECIPES_ENDPOINT = '/recipes';
+const PRODUCTS_ENDPOINT = '/products';
+const INGREDIENTS_ENDPOINT = '/ingredients';
 
 let currentMode = 'add';
 let allRecipes = [];
@@ -36,8 +37,7 @@ function initEvents() {
 // ========== DATA LOADING ==========
 async function loadProducts() {
     try {
-        const res = await fetch(PRODUCTS_ENDPOINT);
-        const data = await res.json();
+        const data = await fetchWithAuth(PRODUCTS_ENDPOINT);
         allProducts = Array.isArray(data) ? data : (data.data || []);
         populateSelect('productId', allProducts, '-- Chọn sản phẩm --');
     } catch (e) { console.error('Error loading products', e); }
@@ -45,8 +45,7 @@ async function loadProducts() {
 
 async function loadIngredients() {
     try {
-        const res = await fetch(INGREDIENTS_ENDPOINT);
-        const data = await res.json();
+        const data = await fetchWithAuth(INGREDIENTS_ENDPOINT);
         allIngredients = Array.isArray(data) ? data : (data.data || []);
     } catch (e) { console.error('Error loading ingredients', e); }
 }
@@ -64,9 +63,7 @@ function populateSelect(selectId, items, defaultText) {
 async function fetchAndRenderRecipes(productId = '') {
     try {
         const url = productId ? `${RECIPES_ENDPOINT}/product/${encodeURIComponent(productId)}` : RECIPES_ENDPOINT;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
+        const data = await fetchWithAuth(url);
         allRecipes = Array.isArray(data) ? data : (data.data || []);
         renderTable(allRecipes);
     } catch (e) {
@@ -280,23 +277,16 @@ async function handleFormSubmit(e) {
             method = 'PUT';
         }
 
-        const res = await fetch(url, {
+        const result = await fetchWithAuth(url, {
             method,
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
-        if (!res.ok) {
-            const errorData = await res.json().catch(() => ({}));
-            showNotification(errorData, res.status, 'Lưu công thức thất bại!');
-            return;
-        }
-        
         resetForm();
         fetchAndRenderRecipes();
-        showNotification('Thành công!', 'success');
+        showNotification(result, 200, 'Thành công!');
     } catch (error) {
-        showNotification('Lưu thất bại. Hãy kiểm tra lại backend.', 'error');
+        showNotification(error.data || error.message || 'Lưu thất bại.', error.status || 500, 'Lưu công thức thất bại!');
     }
 }
 
@@ -306,16 +296,16 @@ async function deleteRecipeGroup(productId) {
     try {
         await deleteGroupSilently(productId);
         fetchAndRenderRecipes();
-        showNotification('Đã xóa!', 'success');
+        showNotification({ message: 'Đã xóa thành công!' }, 200, 'Đã xóa!');
     } catch (e) {
-        showNotification('Lỗi xóa!', 'error');
+        showNotification(e.data || e.message || 'Lỗi xóa!', e.status || 500, 'Lỗi xóa!');
     }
 }
 
 async function deleteGroupSilently(productId) {
     const group = allRecipes.filter(r => r.productId === parseInt(productId));
     for (const r of group) {
-        await fetch(`${RECIPES_ENDPOINT}/${r.id}`, { method: 'DELETE' });
+        await fetchWithAuth(`${RECIPES_ENDPOINT}/${r.id}`, { method: 'DELETE' });
     }
 }
 
@@ -331,21 +321,24 @@ function handleSearch() {
 
 function handleExportExcel() {
     if (!allRecipes.length) return showNotification('Không có dữ liệu', 'error');
-    const headers = ['Mã sản phẩm', 'Tên sản phẩm', 'Mã nguyên liệu', 'Tên nguyên liệu', 'Số lượng'];
-    let csv = headers.join(',') + '\n';
-    
-    allRecipes.forEach(r => {
-        const p = allProducts.find(x => x.id === r.productId);
-        const i = allIngredients.find(x => x.id === r.ingredientId);
-        csv += `"${r.productId}","${p?.name || ''}","${r.ingredientId}","${i?.name || ''}","${r.baseAmount}"\n`;
-    });
 
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `cong-thuc-${Date.now()}.csv`;
-    link.click();
+    exportToExcel({
+        filename: 'quan-ly-cong-thuc',
+        sheetName: 'Công Thức',
+        title: 'DANH SÁCH CÔNG THỨC – COFFEEHOUSE',
+        headers: ['Mã sản phẩm', 'Tên sản phẩm', 'Mã nguyên liệu', 'Tên nguyên liệu', 'Số lượng'],
+        rows: allRecipes.map(r => {
+            const p = allProducts.find(x => x.id === r.productId);
+            const i = allIngredients.find(x => x.id === r.ingredientId);
+            return [
+                r.productId,
+                p?.name || '',
+                r.ingredientId,
+                i?.name || '',
+                r.baseAmount
+            ];
+        })
+    });
 }
 
 function escapeHtml(text) {

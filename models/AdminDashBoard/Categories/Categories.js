@@ -1,21 +1,18 @@
 import { exportToExcel } from '../../../utils/excel.js';
 import { showNotification } from '../../../utils/notification.js';
+import { fetchWithAuth } from '../../../utils/api.js';
 
-const API_BASE_URL = 'http://localhost:8080';
-const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
+const CATEGORIES_ENDPOINT = '/categories';
 
-// ========== STATE ==========
-let currentMode = 'add'; // 'add' or 'edit'
+let currentMode = 'add'; 
 let currentCategoryId = null;
 let allCategories = [];
 
-// ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
     initializeEventListeners();
     fetchAndRenderCategories();
 });
 
-// ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
     // Modal Controls
     document.getElementById('btnAddCategory')?.addEventListener('click', () => openCategoryModal('add'));
@@ -48,15 +45,12 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderCategories(keyword = '') {
     try {
-        let url = CATEGORIES_ENDPOINT;
+        let endpoint = CATEGORIES_ENDPOINT;
         if (keyword.trim()) {
-            url = `${CATEGORIES_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
+            endpoint = `${CATEGORIES_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
         }
 
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(endpoint);
         // Handle both direct array and wrapped response (ResponseData.data)
         allCategories = Array.isArray(data) ? data : (data.data || data.content || []);
         renderTable(allCategories);
@@ -165,36 +159,26 @@ async function handleFormSubmit(e) {
     };
 
     try {
-        let url = CATEGORIES_ENDPOINT;
+        let endpoint = CATEGORIES_ENDPOINT;
         let method = 'POST';
 
         if (currentMode === 'edit' && categoryId) {
-            url += `/${categoryId}`;
+            endpoint += `/${categoryId}`;
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
+        const result = await fetchWithAuth(endpoint, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
 
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            showNotification(result, response.status, 'Lưu danh mục thất bại!');
-            return;
-        }
-
-        showNotification(result, response.status, currentMode === 'add' ? 'Thêm danh mục thành công!' : 'Cập nhật danh mục thành công!');
+        showNotification(result, 200, currentMode === 'add' ? 'Thêm danh mục thành công!' : 'Cập nhật danh mục thành công!');
 
         closeCategoryModal();
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Lưu danh mục thất bại!');
     }
 }
 
@@ -205,22 +189,15 @@ async function handleDeleteCategory(categoryId) {
     }
 
     try {
-        const response = await fetch(`${CATEGORIES_ENDPOINT}/${categoryId}`, {
+        const result = await fetchWithAuth(`${CATEGORIES_ENDPOINT}/${categoryId}`, {
             method: 'DELETE'
         });
 
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            showNotification(result, response.status, 'Xóa danh mục thất bại!');
-            return;
-        }
-
-        showNotification(result, response.status, 'Xóa danh mục thành công!');
+        showNotification(result, 200, 'Xóa danh mục thành công!');
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error deleting category:', error);
-        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, 'Xóa danh mục thất bại!');
     }
 }
 
