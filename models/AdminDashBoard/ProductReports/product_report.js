@@ -3,8 +3,11 @@
  * Frontend Logic for Product Report page integrated with API
  */
 
-const PRODUCT_REPORTS_ENDPOINT = 'http://localhost:8080/product-report/data';
-const CATEGORIES_ENDPOINT = 'http://localhost:8080/product-report/categories';
+import { BASE_URL } from '../../../utils/config.js';
+
+const PRODUCT_REPORTS_ENDPOINT = `${BASE_URL}/product-report/data`;
+const CATEGORIES_ENDPOINT = `${BASE_URL}/product-report/categories`;
+const PLACEHOLDER_IMG = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50"><rect width="50" height="50" fill="#f3f4f6"/><text x="25" y="28" text-anchor="middle" font-family="Arial" font-size="7" fill="#9ca3af">No Image</text></svg>')}`;
 
 // ========== GLOBAL STATE ==========
 let allCategories = [];
@@ -78,6 +81,21 @@ function truncateText(text, maxLength) {
     return text;
 }
 
+function normalizeImageUrl(rawUrl) {
+    if (!rawUrl) return '';
+    const trimmed = String(rawUrl).trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed)) return trimmed;
+
+    let clean = trimmed.replace(/\\/g, '/');
+    clean = clean.replace(/^\.?\//, '');
+    clean = clean.replace(/^.*src\/assets\//i, 'Assets/');
+    clean = clean.replace(/^src\/assets\//i, 'Assets/');
+    clean = clean.replace(/^\/+/, '');
+
+    return `${BASE_URL}/${clean}`;
+}
+
 // ========== API INTEGRATION ==========
 async function fetchCategories() {
     try {
@@ -147,7 +165,9 @@ async function fetchAndRenderReport() {
         }
 
         if (!response.ok) {
-            throw new Error((json && json.message) ? json.message : `HTTP error! status: ${response.status}`);
+            const apiError = new Error((json && json.message) ? json.message : `HTTP error! status: ${response.status}`);
+            apiError.status = response.status;
+            throw apiError;
         }
         
         if (json.success && json.data) {
@@ -161,6 +181,7 @@ async function fetchAndRenderReport() {
         }
     } catch (error) {
         console.error('Lỗi khi tải dữ liệu báo cáo:', error);
+
         showError(error.message || 'Không thể tải dữ liệu báo cáo. Xin thử lại sau.');
         rawProductDetails = [];
         filterSummaryMap = null;
@@ -228,8 +249,8 @@ function updateTable(productsToRender) {
 
     productsToRender.forEach((product, index) => {
         const percent = product.percent || 0;
-        const placeholderImg = "https://via.placeholder.com/50?text=No+Image";
-        const imgUrl = product.imageUrl || placeholderImg;
+        const placeholderImg = PLACEHOLDER_IMG;
+        const imgUrl = normalizeImageUrl(product.imageUrl) || placeholderImg;
 
         const row = document.createElement('tr');
         row.innerHTML = `
