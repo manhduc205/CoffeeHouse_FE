@@ -4,7 +4,8 @@
  */
 
 // ========== CONFIG ==========
-const BASE_URL = 'http://localhost:8080';
+import CONFIG from './config.js';
+const BASE_URL = CONFIG.BASE_URL;
 
 const PAGE_ROUTES = {
     home: './HomePage/HomePage.html',
