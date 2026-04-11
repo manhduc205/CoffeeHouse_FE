@@ -72,6 +72,7 @@ export async function fetchWithAuth(endpoint, options = {}) {
             },
         });
 
+
         if (response.status === 401) {
             console.error('Unauthorized - Token expired or invalid');
             sessionStorage.removeItem('authToken');
