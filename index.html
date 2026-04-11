@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./index.css">
+    <link rel="stylesheet" href="./models/UserDashBoard/index.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="user-dashboard">
@@ -36,7 +36,7 @@
 
             <!-- Right Actions -->
             <div class="header-actions">
-                <a href="../Auth/Login.html" class="header-login-btn" id="btnLogin">
+                <a href="./models/Auth/Login.html" class="header-login-btn" id="btnLogin">
                     <i class="fa-solid fa-right-to-bracket"></i>
                     <span>Đăng nhập</span>
                 </a>
@@ -97,7 +97,7 @@
             <a href="#" class="mobile-nav__link nav-link" data-route="menu"><i class="fa-solid fa-utensils"></i> Thực đơn</a>
             <a href="#" class="mobile-nav__link nav-link" data-route="myOrders"><i class="fa-regular fa-receipt"></i> Đơn hàng</a>
             <a href="#" class="mobile-nav__link nav-link" data-route="about"><i class="fa-solid fa-circle-info"></i> Về chúng tôi</a>
-            <a href="../Auth/Login.html" class="mobile-nav__link" id="btnLoginMobile"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
+            <a href="./models/Auth/Login.html" class="mobile-nav__link" id="btnLoginMobile"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
             <a href="#" class="mobile-nav__link logout-link" id="btnLogoutMobile"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</a>
         </div>
     </header>
@@ -174,8 +174,8 @@
     </aside>
 
     <!-- ========== SCRIPTS ========== -->
-    <script type="module" src="../../utils/api.js"></script>
-    <script type="module" src="../../utils/notification.js"></script>
-    <script src="./index.js"></script>
+    <script type="module" src="./utils/api.js"></script>
+    <script type="module" src="./utils/notification.js"></script>
+    <script src="./models/UserDashBoard/index.js"></script>
 </body>
 </html>
