@@ -3,7 +3,7 @@
  */
 
 const SELECTED_PRODUCT_KEY = 'selectedProductData';
-const BUY_NOW_CHECKOUT_KEY = 'buyNowCheckoutItems';
+
 
 let pdProduct = null;
 let pdAllCategories = [];
@@ -253,7 +253,7 @@ async function pdBuyNow() {
         userId: JSON.parse(sessionStorage.getItem('user') || '{}')?.id || null,
     };
 
-    sessionStorage.setItem(BUY_NOW_CHECKOUT_KEY, JSON.stringify([checkoutItem]));
+    sessionStorage.setItem('buyNowCheckoutItems', JSON.stringify([checkoutItem]));
 
     if (typeof window.navigateTo === 'function') {
         window.navigateTo('checkout');

@@ -241,7 +241,9 @@ async function loadPage(pagePath) {
                     s.onload = () => { triggerPageInit(script.src); };
                     document.body.appendChild(s);
                 } else {
-                    triggerPageInit(script.src);
+                    // Defer để đảm bảo container.innerHTML đã được browser render
+                    // trước khi các hàm init của trang con cố gắng truy cập DOM
+                    setTimeout(() => triggerPageInit(script.src), 0);
                 }
             } else {
                 try { eval(script.textContent); } catch (e) { console.error('Script eval error:', e); }
