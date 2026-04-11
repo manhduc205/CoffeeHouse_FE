@@ -1,0 +1,62 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/login",
+      "destination": "/models/Auth/Login.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/models/Auth/Signup.html"
+    },
+    {
+      "source": "/admin(.*)",
+      "destination": "/models/AdminDashBoard/AdminLayout.html"
+    },
+    {
+      "source": "/barista(.*)",
+      "destination": "/models/BaristaDashBoard/BaristaDashLayout.html"
+    },
+    {
+      "source": "/employee(.*)",
+      "destination": "/models/EmployeeDashBoard/MasterLayout.html"
+    },
+    {
+      "source": "/shipper(.*)",
+      "destination": "/models/ShipperDashBoard/ShipperLayout.html"
+    },
+    {
+      "source": "/user(.*)",
+      "destination": "/models/UserDashBoard/index.html"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
