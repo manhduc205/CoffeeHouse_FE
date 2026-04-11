@@ -1,6 +1,7 @@
 /**
  * Recipe.js - Refactored Frontend Logic for Recipe Management
  */
+import { showNotification } from '../../../utils/notification.js';
 
 const API_BASE_URL = 'http://localhost:8080';
 const RECIPES_ENDPOINT = `${API_BASE_URL}/recipes`;
@@ -243,7 +244,7 @@ async function handleFormSubmit(e) {
     }
 
     if (checkDuplicates()) {
-        alert('Có nguyên liệu bị trùng lặp. Vui lòng kiểm tra lại!');
+        showNotification('Có nguyên liệu bị trùng lặp. Vui lòng kiểm tra lại!', 'error');
         return;
     }
 
@@ -259,7 +260,7 @@ async function handleFormSubmit(e) {
     });
 
     if (!ingredientsList.length) {
-        alert('Phải có ít nhất 1 nguyên liệu!');
+        showNotification('Phải có ít nhất 1 nguyên liệu!', 'error');
         return;
     }
 
@@ -285,13 +286,17 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
-        if (!res.ok) throw new Error('API Error');
+        if (!res.ok) {
+            const errorData = await res.json().catch(() => ({}));
+            showNotification(errorData, res.status, 'Lưu công thức thất bại!');
+            return;
+        }
         
         resetForm();
         fetchAndRenderRecipes();
-        alert('Thành công!');
+        showNotification('Thành công!', 'success');
     } catch (error) {
-        alert('Lưu thất bại. Hãy kiểm tra lại backend.');
+        showNotification('Lưu thất bại. Hãy kiểm tra lại backend.', 'error');
     }
 }
 
@@ -301,9 +306,9 @@ async function deleteRecipeGroup(productId) {
     try {
         await deleteGroupSilently(productId);
         fetchAndRenderRecipes();
-        alert('Đã xóa!');
+        showNotification('Đã xóa!', 'success');
     } catch (e) {
-        alert('Lỗi xóa!');
+        showNotification('Lỗi xóa!', 'error');
     }
 }
 
@@ -325,7 +330,7 @@ function handleSearch() {
 }
 
 function handleExportExcel() {
-    if (!allRecipes.length) return alert('Không có dữ liệu');
+    if (!allRecipes.length) return showNotification('Không có dữ liệu', 'error');
     const headers = ['Mã sản phẩm', 'Tên sản phẩm', 'Mã nguyên liệu', 'Tên nguyên liệu', 'Số lượng'];
     let csv = headers.join(',') + '\n';
     
@@ -350,3 +355,8 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 function formatNumber(num) { return new Intl.NumberFormat('vi-VN').format(num || 0); }
+
+// Expose functions to window (necessary for onclick attributes when using type="module")
+window.editRecipeGroup = editRecipeGroup;
+window.deleteRecipeGroup = deleteRecipeGroup;
+window.removeIngredientRow = removeIngredientRow;

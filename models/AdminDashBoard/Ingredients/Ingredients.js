@@ -3,6 +3,7 @@
  * Handles CRUD operations, modal management, search, and API integration
  */
 import { exportToExcel } from '../../../utils/excel.js';
+import { showNotification } from '../../../utils/notification.js';
 
 // ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080';
@@ -162,17 +163,17 @@ async function handleFormSubmit(e) {
 
     // Validation
     if (!name) {
-        alert('Tên nguyên liệu không được để trống!');
+        showNotification('Tên nguyên liệu không được để trống!', 'error');
         return;
     }
 
     if (!unit) {
-        alert('Đơn vị tính không được để trống!');
+        showNotification('Đơn vị tính không được để trống!', 'error');
         return;
     }
 
     if (isNaN(stockQuantity) || stockQuantity < 0) {
-        alert('Số lượng tồn kho phải là số không âm!');
+        showNotification('Số lượng tồn kho phải là số không âm!', 'error');
         return;
     }
 
@@ -199,18 +200,20 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
+        const result = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            showNotification(result, response.status, 'Lưu nguyên liệu thất bại!');
+            return;
         }
 
-        alert(currentMode === 'add' ? 'Thêm nguyên liệu thành công!' : 'Cập nhật nguyên liệu thành công!');
+        showNotification(result, response.status, currentMode === 'add' ? 'Thêm nguyên liệu thành công!' : 'Cập nhật nguyên liệu thành công!');
 
         closeIngredientModal();
         fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
     }
 }
 
@@ -225,16 +228,18 @@ async function handleDeleteIngredient(ingredientId) {
             method: 'DELETE'
         });
 
+        const result = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            showNotification(result, response.status, 'Xóa nguyên liệu thất bại!');
+            return;
         }
 
-        alert('Xóa nguyên liệu thành công!');
+        showNotification(result, response.status, 'Xóa nguyên liệu thành công!');
         fetchAndRenderIngredients(); // Refresh list
     } catch (error) {
         console.error('Error deleting ingredient:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
     }
 }
 
@@ -247,7 +252,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allIngredients || allIngredients.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        showNotification('Không có dữ liệu để xuất!', 'error');
         return;
     }
 

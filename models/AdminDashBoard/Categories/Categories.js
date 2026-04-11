@@ -1,11 +1,6 @@
-/**
- * Categories.js - Frontend Logic for Categories Management
- * Handles CRUD operations, modal management, search, and API integration
- */
 import { exportToExcel } from '../../../utils/excel.js';
+import { showNotification } from '../../../utils/notification.js';
 
-
-// ========== API CONFIGURATION ==========
 const API_BASE_URL = 'http://localhost:8080';
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
 
@@ -160,7 +155,7 @@ async function handleFormSubmit(e) {
 
     // Validation
     if (!name) {
-        alert('Tên danh mục không được để trống!');
+        showNotification('Tên danh mục không được để trống!', 'error');
         return;
     }
 
@@ -186,18 +181,20 @@ async function handleFormSubmit(e) {
             body: JSON.stringify(payload)
         });
 
+        const result = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            showNotification(result, response.status, 'Lưu danh mục thất bại!');
+            return;
         }
 
-        alert(currentMode === 'add' ? 'Thêm danh mục thành công!' : 'Cập nhật danh mục thành công!');
+        showNotification(result, response.status, currentMode === 'add' ? 'Thêm danh mục thành công!' : 'Cập nhật danh mục thành công!');
 
         closeCategoryModal();
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
     }
 }
 
@@ -212,16 +209,18 @@ async function handleDeleteCategory(categoryId) {
             method: 'DELETE'
         });
 
+        const result = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            showNotification(result, response.status, 'Xóa danh mục thất bại!');
+            return;
         }
 
-        alert('Xóa danh mục thành công!');
+        showNotification(result, response.status, 'Xóa danh mục thành công!');
         fetchAndRenderCategories(); // Refresh list
     } catch (error) {
         console.error('Error deleting category:', error);
-        alert(`Có lỗi xảy ra: ${error.message || 'Vui lòng thử lại!'}`);
+        showNotification(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', 'error');
     }
 }
 
@@ -234,7 +233,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allCategories || allCategories.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        showNotification('Không có dữ liệu để xuất!', 'error');
         return;
     }
 
