@@ -6,7 +6,6 @@
 // ========== API CONFIGURATION ==========
 const SHIPPING_FEE = 0; // Tạm thời set = 0 theo yêu cầu
 const VOUCHERS_ENDPOINT = '/vouchers/my-vouchers/available';
-const BUY_NOW_CHECKOUT_KEY = 'buyNowCheckoutItems';
 
 // ========== STATE ==========
 let cartItems = [];
@@ -24,6 +23,25 @@ let formData = {
     notes: '',
     paymentMethod: 'cash'
 };
+
+// Reset toàn bộ state mỗi lần vào trang Checkout (tránh state cũ khi SPA điều hướng lần 2)
+function resetCheckoutState() {
+    cartItems = [];
+    allVouchers = [];
+    selectedVoucher = null;
+    formData = {
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        address: '',
+        city: '',
+        district: '',
+        ward: '',
+        notes: '',
+        paymentMethod: 'cash'
+    };
+}
 
 function mapPaymentMethodToBackend(method) {
     switch (String(method || '').toLowerCase()) {
@@ -50,11 +68,29 @@ const escapeHtmlSafe = (text) => {
 };
 
 // ========== INITIALIZATION ==========
-function initCheckoutPage() {
-    loadCartItems();
-    fetchVouchers();
-    prefillCustomerInfo();
+async function initCheckoutPage() {
+    // Reset state mỗi lần vào trang
+    resetCheckoutState();
+
+    // Hiện loading trước khi fetch
+    const container = document.getElementById('summaryItems');
+    if (container) {
+        container.innerHTML = '<div style="text-align:center;padding:24px;color:#9ca3af;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải giỏ hàng...</div>';
+    }
+
+    // Fetch cart trực tiếp từ API (không phụ thuộc window.cart)
+    await fetchCartFromAPI();
+    renderOrderSummary();
+
+    // Prefill form song song với fetch vouchers
+    await Promise.all([
+        prefillCustomerInfo(),
+        fetchVouchers()
+    ]);
+
     initializeEventListeners();
+
+    // Re-render sau khi tất cả async xong
     renderOrderSummary();
 }
 
@@ -82,30 +118,68 @@ function initializeEventListeners() {
     document.getElementById('voucherSelect')?.addEventListener('change', handleVoucherChange);
 }
 
-// ========== LOAD CART ITEMS ==========
-function loadCartItems() {
-    const buyNowRaw = sessionStorage.getItem(BUY_NOW_CHECKOUT_KEY);
-    if (buyNowRaw) {
-        try {
-            const buyNowItems = JSON.parse(buyNowRaw);
-            if (Array.isArray(buyNowItems) && buyNowItems.length > 0) {
-                cartItems = buyNowItems;
-                return;
-            }
-        } catch (error) {
-            console.error('Error parsing buy-now checkout items:', error);
-        }
-        sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
+// ========== FETCH CART FROM API ==========
+async function fetchCartFromAPI() {
+    const token = sessionStorage.getItem('authToken');
+    if (!token) {
+        cartItems = [];
+        showEmptyCart();
+        return;
     }
 
     try {
-        cartItems = JSON.parse(localStorage.getItem('cart') || '[]');
-    } catch (error) {
-        console.error('Error parsing cart items:', error);
-        cartItems = [];
-    }
+        // Bước 1: Lấy danh sách cart items của user hiện tại
+        const cartRes = await window.fetchWithAuth('/cart-items/myCart');
+        if (!cartRes || !cartRes.success || !Array.isArray(cartRes.data) || cartRes.data.length === 0) {
+            cartItems = [];
+            showEmptyCart();
+            return;
+        }
 
-    if (!cartItems || cartItems.length === 0) {
+        const rawItems = cartRes.data;
+
+        // Bước 2: Enrich với thông tin sản phẩm (tên, giá, ảnh) từ /products
+        try {
+            const productsRes = await window.fetchWithoutAuth('/products');
+            const products = Array.isArray(productsRes)
+                ? productsRes
+                : (productsRes?.data || productsRes?.content || []);
+
+            cartItems = rawItems.map(item => {
+                let foundProduct = null;
+                let foundSize = null;
+                for (const p of products) {
+                    const size = (p.sizes || []).find(s => s.id === item.productSizeId);
+                    if (size) { foundProduct = p; foundSize = size; break; }
+                }
+                return {
+                    cartItemId: item.id,
+                    userId: item.userId,
+                    productSizeId: item.productSizeId,
+                    quantity: item.quantity,
+                    productName: foundProduct?.name ?? 'Sản phẩm',
+                    size: foundSize?.sizeName ?? 'M',
+                    price: foundSize?.price ?? 0,
+                    productImage: foundProduct?.imageUrl ?? '☕',
+                };
+            });
+        } catch (enrichErr) {
+            // Nếu không enrich được, vẫn hiển thị với thông tin cơ bản
+            console.warn('Không thể enrich cart items:', enrichErr);
+            cartItems = rawItems.map(item => ({
+                cartItemId: item.id,
+                userId: item.userId,
+                productSizeId: item.productSizeId,
+                quantity: item.quantity,
+                productName: 'Sản phẩm',
+                size: 'M',
+                price: 0,
+                productImage: '☕',
+            }));
+        }
+    } catch (err) {
+        console.error('fetchCartFromAPI error:', err);
+        cartItems = [];
         showEmptyCart();
     }
 }
@@ -272,7 +346,7 @@ function showEmptyCart() {
 }
 
 // ========== PREFILL USER INFO ==========
-function prefillCustomerInfo() {
+async function prefillCustomerInfo() {
     const applyUserDataToForm = (user = {}) => {
         const fullName = (user.fullName || user.fullname || user.full_name || user.name || '').trim();
         if (fullName) {
@@ -298,9 +372,27 @@ function prefillCustomerInfo() {
         if (addressEl) addressEl.value = formData.address;
     };
 
+    // Thử lấy từ sessionStorage trước
     try {
-        const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-        applyUserDataToForm(user);
+        const cachedUser = JSON.parse(sessionStorage.getItem('user') || 'null');
+        if (cachedUser && (cachedUser.fullName || cachedUser.email || cachedUser.username)) {
+            applyUserDataToForm(cachedUser);
+            return;
+        }
+    } catch (e) { /* ignore */ }
+
+    // Nếu sessionStorage chưa có user (race condition với loadUserProfile),
+    // thử gọi trực tiếp API để lấy thông tin mới nhất
+    try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) return;
+
+        const res = await window.fetchWithAuth('/users/me');
+        if (res && res.success && res.data) {
+            // Cập nhật lại sessionStorage để các nơi khác dùng được
+            sessionStorage.setItem('user', JSON.stringify(res.data));
+            applyUserDataToForm(res.data);
+        }
     } catch (error) {
         console.warn('Không thể tự động điền thông tin người dùng:', error);
     }
@@ -498,7 +590,6 @@ async function handleCheckoutSubmit(event) {
         const paymentUrl = result?.data?.paymentUrl;
 
         if (selectedMethod !== 'CASH' && paymentUrl) {
-            sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
             localStorage.setItem('pendingPaymentOrderCode', result.data?.orderCode || '');
             window.showNotification?.('Đang chuyển sang cổng thanh toán VNPAY...', 'info');
             setTimeout(() => {
@@ -508,7 +599,9 @@ async function handleCheckoutSubmit(event) {
         }
 
         localStorage.removeItem('cart');
-        sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
+        if (typeof window.loadCart === 'function') {
+            window.loadCart().catch(() => {});
+        }
 
         // Reset voucher state
         selectedVoucher = null;
@@ -542,12 +635,10 @@ function navigateToRoute(routeKey, fallbackPath) {
 }
 
 function goBackToCart() {
-    sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
     navigateToRoute('cart', '../CartPage/CartPage.html');
 }
 
 function goToMenuPage() {
-    sessionStorage.removeItem(BUY_NOW_CHECKOUT_KEY);
     navigateToRoute('menu', '../MenuPage/MenuPage.html');
 }
 
