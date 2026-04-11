@@ -3,10 +3,10 @@
  * Handles CRUD operations, modal management, search, and API integration
  */
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
+import { fetchWithAuth } from '../../../utils/api.js';
 
 // ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080';
-const VOUCHERS_ENDPOINT = `${API_BASE_URL}/vouchers`;
+const VOUCHERS_ENDPOINT = '/vouchers';
 
 // ========== STATE ==========
 let currentMode = 'add';
@@ -58,10 +58,7 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderVouchers(keyword = '') {
     try {
-        const response = await fetch(VOUCHERS_ENDPOINT);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchWithAuth(VOUCHERS_ENDPOINT);
         allVouchers = extractListData(data);
         const filteredVouchers = filterVouchersByKeyword(allVouchers, keyword);
 
@@ -323,27 +320,18 @@ async function handleFormSubmit(e) {
     };
 
     try {
-        let url = VOUCHERS_ENDPOINT;
+        let endpoint = VOUCHERS_ENDPOINT;
         let method = 'POST';
 
         if (currentMode === 'edit' && voucherId) {
-            url += `/${voucherId}`;
+            endpoint += `/${voucherId}`;
             method = 'PUT';
         }
 
-        const response = await fetch(url, {
+        await fetchWithAuth(endpoint, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => null);
-            const errorMessage = errorData?.message || `HTTP error! status: ${response.status}`;
-            throw new Error(errorMessage);
-        }
 
         alert(currentMode === 'add' ? 'Thêm khuyến mãi thành công!' : 'Cập nhật khuyến mãi thành công!');
         closeVoucherModal();
@@ -361,11 +349,9 @@ async function handleDeleteVoucher(voucherId) {
     }
 
     try {
-        const response = await fetch(`${VOUCHERS_ENDPOINT}/${voucherId}`, {
+        await fetchWithAuth(`${VOUCHERS_ENDPOINT}/${voucherId}`, {
             method: 'DELETE'
         });
-
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         alert('Xóa khuyến mãi thành công!');
         fetchAndRenderVouchers();
