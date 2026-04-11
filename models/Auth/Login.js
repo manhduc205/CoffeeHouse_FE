@@ -181,9 +181,9 @@ function redirectToAppropriatePages(userType) {
     const redirectMap = {
         customer: '../UserDashBoard/index.html',
         employee: '../EmployeeDashBoard/MasterLayout.html',
-        barista: '../BaristaDashBoard/index.html',
-        shipper: '../ShipperDashBoard/index.html',
-        admin: '../AdminDashBoard/index.html'
+        barista: '../BaristaDashBoard/BaristaDashLayout.html',
+        shipper: '../ShipperDashBoard/ShipperLayout.html',
+        admin: '../AdminDashBoard/AdminLayout.html'
     };
 
     const redirectPath = redirectMap[userType] || '../UserDashBoard/index.html';
