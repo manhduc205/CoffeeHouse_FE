@@ -3,18 +3,21 @@
  * Handles CRUD operations, multi-size pricing, image upload, and modal management
  */
 import { exportToExcel } from '../../../utils/excel.js';
-import { fetchWithAuth } from '../../../utils/api.js';
+import { fetchWithAuth, fetchProductWithAuthFormData } from '../../../utils/api.js';
+import { BASE_URL } from '../../../utils/config.js';
 import { showNotification } from '../../../utils/notification.js';
 
 // ========== API CONFIGURATION ==========
 const PRODUCTS_ENDPOINT = '/products';
 const CATEGORIES_ENDPOINT = '/categories';
+const IMAGE_PLACEHOLDER = buildInlinePlaceholderImage();
 
 // ========== STATE ==========
 let currentMode = 'add'; // 'add' or 'edit'
 let currentProductId = null;
 let allProducts = [];
 let allCategories = [];
+let hasExistingImage = false;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -220,8 +223,10 @@ function openProductModal(mode, product = null) {
     if (mode === 'add') {
         modalTitle.textContent = 'Thêm sản phẩm mới';
         document.getElementById('productId').value = '';
+        document.getElementById('deleteImageFlag').value = '0';
         document.getElementById('currentImage').style.display = 'none';
         document.getElementById('fileName').textContent = 'Chưa chọn tệp';
+        hasExistingImage = false;
         currentProductId = null;
     } else if (mode === 'edit' && product) {
         const sizes = mapSizesToForm(product.sizes);
@@ -235,6 +240,8 @@ function openProductModal(mode, product = null) {
         document.getElementById('priceL').value = sizes.L || '';
         document.getElementById('priceXL').value = sizes.XL || '';
         document.getElementById('productActive').checked = product.isActive !== false;
+        document.getElementById('deleteImageFlag').value = '0';
+        hasExistingImage = Boolean(product.imageUrl);
 
         if (product.imageUrl) {
             document.getElementById('currentImage').style.display = 'inline-block';
@@ -254,7 +261,9 @@ function openProductModal(mode, product = null) {
 function closeProductModal() {
     document.getElementById('productModal').classList.remove('active');
     document.getElementById('productForm').reset();
+    document.getElementById('deleteImageFlag').value = '0';
     document.getElementById('fileName').textContent = 'Chưa chọn tệp';
+    hasExistingImage = false;
 }
 
 // ========== FORM SUBMISSION ==========
@@ -266,6 +275,7 @@ async function handleFormSubmit(e) {
     const categoryId = document.getElementById('productCategory').value;
     const description = document.getElementById('productDescription').value.trim();
     const isActive = document.getElementById('productActive').checked;
+    const removeImage = document.getElementById('deleteImageFlag').value === '1';
     const imageFile = document.getElementById('productImage').files[0];
     const sizes = buildSizesPayload();
 
@@ -285,6 +295,7 @@ async function handleFormSubmit(e) {
         name: productName,
         description: description,
         isActive: isActive,
+        removeImage: removeImage,
         sizes: sizes
     };
 
@@ -303,9 +314,8 @@ async function handleFormSubmit(e) {
             method = 'PUT';
         }
 
-        const result = await fetchWithAuth(endpoint, {
+        const result = await fetchProductWithAuthFormData(endpoint, formData, {
             method: method,
-            body: formData
         });
 
         showNotification(result, 200, currentMode === 'add' ? 'Thêm sản phẩm thành công!' : 'Cập nhật sản phẩm thành công!');
@@ -393,6 +403,7 @@ function removeImage() {
     document.getElementById('productImage').value = '';
     document.getElementById('currentImage').style.display = 'none';
     document.getElementById('fileName').textContent = 'Chưa chọn tệp';
+    document.getElementById('deleteImageFlag').value = currentMode === 'edit' && hasExistingImage ? '1' : '0';
 }
 
 // ========== SIDEBAR TOGGLE ==========
@@ -415,7 +426,7 @@ function setImageSourceWithFallback(imgElement, rawImageUrl) {
 
     const applyNext = () => {
         if (index >= candidates.length) {
-            imgElement.src = 'https://via.placeholder.com/150';
+            imgElement.src = IMAGE_PLACEHOLDER;
             return;
         }
 
@@ -432,11 +443,25 @@ function buildImageCandidates(rawImageUrl) {
 
     const trimmed = String(rawImageUrl).trim();
     const candidates = [];
-    const API_BASE_URL = 'http://localhost:8080'; // Local reference for image URLs
+    const API_BASE_URL = String(BASE_URL || '').replace(/\/+$/, '');
 
     // Already full URL
     if (/^https?:\/\//i.test(trimmed)) {
         candidates.push(trimmed);
+
+        // If backend returned localhost URL, rewrite to deployed API host as fallback.
+        try {
+            const parsed = new URL(trimmed);
+            if (/^localhost$|^127\.0\.0\.1$/i.test(parsed.hostname)) {
+                const rewrittenPath = parsed.pathname.replace(/^\/+/, '');
+                if (rewrittenPath) {
+                    candidates.push(`${API_BASE_URL}/${rewrittenPath}`);
+                }
+            }
+        } catch (error) {
+            // Ignore malformed URL and keep existing candidate list.
+        }
+
         return candidates;
     }
 
@@ -476,6 +501,20 @@ function buildImageCandidates(rawImageUrl) {
     }
 
     return candidates;
+}
+
+function buildInlinePlaceholderImage() {
+    const svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">',
+        '<rect width="150" height="150" fill="#f3f4f6"/>',
+        '<rect x="15" y="15" width="120" height="120" rx="8" fill="#e5e7eb"/>',
+        '<path d="M38 103l24-25 18 16 14-13 18 22H38z" fill="#9ca3af"/>',
+        '<circle cx="63" cy="58" r="8" fill="#d1d5db"/>',
+        '<text x="75" y="130" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#6b7280">No image</text>',
+        '</svg>'
+    ].join('');
+
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 function extractFileNameFromPath(path) {
