@@ -4,8 +4,10 @@
  */
 
 // ========== API CONFIGURATION ==========
-const SHIPPING_FEE = 0; // Tạm thời set = 0 theo yêu cầu
+const SHIPPING_FEE = 30000;
 const VOUCHERS_ENDPOINT = '/vouchers/my-vouchers/available';
+const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
+const CHECKOUT_BACK_ROUTE_KEY = 'checkoutBackRoute';
 
 // ========== STATE ==========
 let cartItems = [];
@@ -78,7 +80,6 @@ async function initCheckoutPage() {
         container.innerHTML = '<div style="text-align:center;padding:24px;color:#9ca3af;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải giỏ hàng...</div>';
     }
 
-    // Fetch cart trực tiếp từ API (không phụ thuộc window.cart)
     await fetchCartFromAPI();
     renderOrderSummary();
 
@@ -600,7 +601,7 @@ async function handleCheckoutSubmit(event) {
 
         localStorage.removeItem('cart');
         if (typeof window.loadCart === 'function') {
-            window.loadCart().catch(() => {});
+            window.loadCart().catch(() => { });
         }
 
         // Reset voucher state
@@ -635,6 +636,19 @@ function navigateToRoute(routeKey, fallbackPath) {
 }
 
 function goBackToCart() {
+    const source = sessionStorage.getItem(CHECKOUT_SOURCE_KEY);
+
+    if (source === 'drawer') {
+        const backRoute = sessionStorage.getItem(CHECKOUT_BACK_ROUTE_KEY) || 'menu';
+        navigateToRoute(backRoute, '../MenuPage/MenuPage.html');
+        setTimeout(() => {
+            if (typeof window.openCartDrawer === 'function') {
+                window.openCartDrawer();
+            }
+        }, 120);
+        return;
+    }
+
     navigateToRoute('cart', '../CartPage/CartPage.html');
 }
 
