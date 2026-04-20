@@ -4,7 +4,6 @@
 
 const SELECTED_PRODUCT_KEY = 'selectedProductData';
 
-
 let pdProduct = null;
 let pdAllCategories = [];
 let pdSelectedSizeId = null;
@@ -157,7 +156,6 @@ function renderPdProduct() {
                 <button class="btn-add-cart" onclick="pdAddToCart()">
                     <i class="fa-solid fa-bag-shopping"></i> Thêm vào giỏ
                 </button>
-               
             </div>
 
             <div class="product-meta">
@@ -220,48 +218,6 @@ function pdAddToCart() {
     }
 }
 
-async function pdBuyNow() {
-    if (!pdProduct) return;
-    if (!pdSelectedSizeId && pdProduct.sizes?.length > 0) {
-        window.showNotification?.('Vui lòng chọn kích cỡ!', 'error');
-        return;
-    }
-
-    // Ensure checkout can prefill latest logged-in user profile immediately.
-    if (typeof window.fetchWithAuth === 'function') {
-        try {
-            const res = await window.fetchWithAuth('/users/me');
-            const profile = (res && res.success) ? res.data : (res?.data || res);
-            if (profile && typeof profile === 'object') {
-                const oldUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-                sessionStorage.setItem('user', JSON.stringify({ ...oldUser, ...profile }));
-            }
-        } catch {
-            // Keep Buy Now flow working even if profile refresh fails.
-        }
-    }
-
-    const checkoutItem = {
-        cartItemId: null,
-        id: pdProduct.id,
-        productName: pdProduct.name,
-        price: pdSelectedSizePrice,
-        size: pdSelectedSizeName,
-        quantity: pdSelectedQty,
-        productImage: pdProduct.imageUrl || pdProduct.image || '☕',
-        productSizeId: pdSelectedSizeId,
-        userId: JSON.parse(sessionStorage.getItem('user') || '{}')?.id || null,
-    };
-
-    sessionStorage.setItem('buyNowCheckoutItems', JSON.stringify([checkoutItem]));
-
-    if (typeof window.navigateTo === 'function') {
-        window.navigateTo('checkout');
-    } else {
-        window.location.href = '../CheckoutPage/CheckoutPage.html';
-    }
-}
-
 // ========== HELPERS ==========
 function getPdCategoryName(categoryId) {
     const cat = pdAllCategories.find(c => c.id === categoryId);
@@ -287,4 +243,3 @@ window.initProductDetailPage = initProductDetailPage;
 window.pdSetSize = pdSetSize;
 window.pdChangeQty = pdChangeQty;
 window.pdAddToCart = pdAddToCart;
-window.pdBuyNow = pdBuyNow;

@@ -3,6 +3,9 @@
  * Tích hợp API từ CartItemController
  */
 
+const SHIPPING_FEE = 30000;
+const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
+
 function initCartPage() {
     refreshCartData();
 }
@@ -29,6 +32,7 @@ async function refreshCartData() {
     if (typeof window.loadCart === 'function') {
         await window.loadCart();
     }
+
     renderCart();
 }
 
@@ -200,8 +204,8 @@ async function cpClearCart() {
 // ========== SUMMARY ==========
 function updateSummary(currentCart) {
     const subtotal = currentCart.reduce((s, i) => s + (i.price * i.quantity), 0);
-    const shipping = subtotal > 0 ? 30000 : 0; // Giả định phí ship 30k
-    const total    = subtotal + shipping;
+    const shipping = subtotal > 0 ? SHIPPING_FEE : 0;
+    const total = subtotal + shipping;
 
     const sub = document.getElementById('subtotalValue');
     const shp = document.getElementById('shippingValue');
@@ -212,20 +216,12 @@ function updateSummary(currentCart) {
     if (tot) tot.textContent = cpFmt(total);
 }
 
-// ========== PROMO ==========
-function applyPromo() {
-    const code = document.getElementById('promoCode')?.value.trim().toUpperCase();
-    if (!code) { window.showNotification?.('Vui lòng nhập mã khuyến mãi!', 'error'); return; }
-    const valid = { 'WELCOME10': 10, 'SAVE20': 20, 'COFFEE50': 50 };
-    if (valid[code]) window.showNotification?.(`✅ Mã "${code}" hợp lệ! Giảm ${valid[code]}%`);
-    else             window.showNotification?.('❌ Mã khuyến mãi không hợp lệ!', 'error');
-}
-
 // ========== NAVIGATION ==========
 function goToMenu()     { window.navigateTo?.('menu'); }
 function goToCheckout() {
     const currentCart = window.cart || [];
     if (!currentCart.length) { window.showNotification?.('Giỏ hàng trống!', 'error'); return; }
+    sessionStorage.setItem(CHECKOUT_SOURCE_KEY, 'cartPage');
     window.navigateTo?.('checkout');
 }
 
@@ -242,7 +238,6 @@ window.cpUpdateQty  = cpUpdateQty;
 window.cpRemoveItem = cpRemoveItem;
 window.cpClearCart  = cpClearCart;
 window.clearCart    = cpClearCart; // Alias cho HTML
-window.applyPromo   = applyPromo;
 window.goToMenu     = goToMenu;
 window.goToCheckout = goToCheckout;
 window.refreshCartPage = refreshCartData; // Expose for external reload

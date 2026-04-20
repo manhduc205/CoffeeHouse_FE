@@ -21,6 +21,9 @@ const PAGE_ROUTES = {
     profile: '/models/UserDashBoard/ProfilePage/ProfilePage.html'
 };
 
+const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
+const CHECKOUT_BACK_ROUTE_KEY = 'checkoutBackRoute';
+
 // ========== STATE ==========
 let cart = [];
 let currentUser = null;
@@ -632,6 +635,8 @@ function updateCartTotal() {
 
 function goToCheckout() {
     if (cart.length === 0) { window.showNotification?.('⚠️ Giỏ hàng trống!', 400); return; }
+    sessionStorage.setItem(CHECKOUT_SOURCE_KEY, 'drawer');
+    sessionStorage.setItem(CHECKOUT_BACK_ROUTE_KEY, currentRoute || 'home');
     closeCartDrawer();
     navigateTo('checkout');
 }

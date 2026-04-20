@@ -259,26 +259,6 @@
 }
 .btn-add-cart:hover { border-color: #22c55e; color: #15803d; background: #f0fdf4; }
 
-.btn-buy-now {
-    flex: 1;
-    padding: 14px 20px;
-    border: none;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #4ade80, #22c55e);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.9rem;
-    font-weight: 800;
-    color: #052e10;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-shadow: 0 4px 16px rgba(34,197,94,0.35);
-    transition: all 0.18s ease;
-}
-.btn-buy-now:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34,197,94,0.45); }
-
 /* ===== META ===== */
 .product-meta {
     display: grid;
