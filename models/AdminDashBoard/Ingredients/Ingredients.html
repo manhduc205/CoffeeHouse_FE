@@ -2,111 +2,115 @@
 <link rel="stylesheet" href="./Ingredients.css">
 
 <section id="ingredients" class="content-section">
-                    <!-- Header Section -->
-                    <div class="section-header">
-                        <div class="header-title">
-                            <h2>📦 Quản lý Nguyên Liệu</h2>
-                            <p class="subtitle">Tổng số: <strong id="totalIngredients">0</strong> nguyên liệu</p>
-                        </div>
-                        <div class="header-actions">
-                            <!-- Button Xuất Excel -->
-                            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">
-                                📊 Xuất Excel
-                            </button>
+    <!-- Header Section -->
+    <div class="section-header">
+        <div class="header-title">
+            <h2>📦 Quản lý Nguyên Liệu</h2>
+            <p class="subtitle">Tổng số: <strong id="totalIngredients">0</strong> nguyên liệu</p>
+        </div>
+        <div class="header-actions">
+            <!-- Button Xuất Excel -->
+            <button id="btnExportExcel" class="btn-primary" style="background: #27ae60;">
+                📊 Xuất Excel
+            </button>
 
-                            <!-- Button Thêm mới -->
-                            <button id="btnAddIngredient" class="btn-primary">
-                                ➕ Thêm nguyên liệu mới
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Search Bar -->
-                    <div style="margin-bottom: 24px;">
-                        <div class="search-form">
-                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên nguyên liệu...">
-                            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
-                        </div>
-                    </div>
-
-                    <!-- Ingredients Table -->
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Tên Nguyên Liệu</th>
-                                    <th>Đơn vị</th>
-                                    <th>Số Lượng Tồn Kho</th>
-                                    <th>Trạng Thái</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ingredientsTableBody">
-                                <tr id="emptyState">
-                                    <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
-                                        📭 Không có nguyên liệu nào!
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-
-    <!-- ========== MODAL FORM THÊM/SỬA NGUYÊN LIỆU ========== -->
-    <div id="ingredientModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title-wrapper">
-                    <div class="modal-icon">📦</div>
-                    <h3 id="modalTitle">Thêm nguyên liệu mới</h3>
-                </div>
-                <button class="btn-close-modal" id="btnCloseModal">×</button>
-            </div>
-
-            <form id="ingredientForm">
-                <input type="hidden" id="ingredientId" name="ingredientId">
-
-                <div style="padding: 28px;">
-                    <!-- Tên Nguyên Liệu -->
-                    <div class="form-group">
-                        <label><span class="label-icon">📦</span> Tên nguyên liệu *</label>
-                        <input type="text" id="ingredientName" name="ingredientName" required placeholder="Nhập tên nguyên liệu (VD: Cà phê Arabica, Đường, Sữa...)">
-                    </div>
-
-                    <!-- Đơn vị -->
-                    <div class="form-group">
-                        <label><span class="label-icon">⚖️</span> Đơn vị *</label>
-                        <input type="text" id="ingredientUnit" name="ingredientUnit" required placeholder="Nhập đơn vị (VD: kg, lít, gói...)">
-                    </div>
-
-                    <!-- Số Lượng Tồn Kho -->
-                    <div class="form-group">
-                        <label><span class="label-icon">📊</span> Số Lượng Tồn Kho *</label>
-                        <input type="number" id="stockQuantity" name="stockQuantity" required min="0" step="0.01" placeholder="Nhập số lượng tồn kho">
-                    </div>
-
-                    <!-- Trạng Thái -->
-                    <div class="form-group">
-                        <label style="display: flex; align-items: center; gap: 8px;">
-                            <input type="checkbox" id="statusActive" name="statusActive" style="width: auto; cursor: pointer;">
-                            <span style="margin: 0;">🟢 Kích hoạt</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="form-actions">
-                    <button type="button" class="btn-cancel" id="btnCancelModal">
-                        <span>❌</span> Hủy bỏ
-                    </button>
-                    <button type="submit" id="submitBtn" class="btn-submit">
-                        <span>✅</span> Lưu lại
-                    </button>
-                </div>
-            </form>
+            <!-- Button Thêm mới -->
+            <button id="btnAddIngredient" class="btn-primary">
+                ➕ Thêm nguyên liệu mới
+            </button>
         </div>
     </div>
 
-    <!-- ========== SCRIPTS ========== -->
-    <script type="module" src="./Ingredients.js"></script>
+    <!-- Search Bar -->
+    <div style="margin-bottom: 24px;">
+        <div class="search-form">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên nguyên liệu...">
+            <button type="button" id="btnSearch" class="btn-primary">🔍 Tìm kiếm</button>
+        </div>
+    </div>
+
+    <!-- Ingredients Table -->
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên Nguyên Liệu</th>
+                    <th>Đơn vị</th>
+                    <th>Số Lượng Tồn Kho</th>
+                    <th>Trạng Thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="ingredientsTableBody">
+                <tr id="emptyState">
+                    <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+                        📭 Không có nguyên liệu nào!
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+<!-- ========== MODAL FORM THÊM/SỬA NGUYÊN LIỆU ========== -->
+<div id="ingredientModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title-wrapper">
+                <div class="modal-icon">📦</div>
+                <h3 id="modalTitle">Thêm nguyên liệu mới</h3>
+            </div>
+            <button class="btn-close-modal" id="btnCloseModal">×</button>
+        </div>
+
+        <form id="ingredientForm">
+            <input type="hidden" id="ingredientId" name="ingredientId">
+
+            <div style="padding: 28px;">
+                <!-- Tên Nguyên Liệu -->
+                <div class="form-group">
+                    <label><span class="label-icon">📦</span> Tên nguyên liệu *</label>
+                    <input type="text" id="ingredientName" name="ingredientName" required
+                        placeholder="Nhập tên nguyên liệu (VD: Cà phê Arabica, Đường, Sữa...)">
+                </div>
+
+                <!-- Đơn vị -->
+                <div class="form-group">
+                    <label><span class="label-icon">⚖️</span> Đơn vị *</label>
+                    <input type="text" id="ingredientUnit" name="ingredientUnit" required
+                        placeholder="Nhập đơn vị (VD: kg, lít, gói...)">
+                </div>
+
+                <!-- Số Lượng Tồn Kho -->
+                <div class="form-group" id="stockQuantityGroup">
+                    <label><span class="label-icon">📊</span> Số Lượng Tồn Kho *</label>
+                    <input type="number" id="stockQuantity" name="stockQuantity" required min="0" step="0.01"
+                        placeholder="Nhập số lượng tồn kho">
+                </div>
+
+                <!-- Trạng Thái -->
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="statusActive" name="statusActive"
+                            style="width: auto; cursor: pointer;">
+                        <span style="margin: 0;">🟢 Kích hoạt</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" id="btnCancelModal">
+                    <span>❌</span> Hủy bỏ
+                </button>
+                <button type="submit" id="submitBtn" class="btn-submit">
+                    <span>✅</span> Lưu lại
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== SCRIPTS ========== -->
+<script type="module" src="./Ingredients.js"></script>

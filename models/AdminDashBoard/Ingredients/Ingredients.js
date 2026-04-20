@@ -12,6 +12,7 @@ const INGREDIENTS_ENDPOINT = '/ingredients';
 // ========== STATE ==========
 let currentMode = 'add'; // 'add' or 'edit'
 let currentIngredientId = null;
+let currentStockQuantity = null;
 let allIngredients = [];
 
 // ========== INITIALIZATION ==========
@@ -123,6 +124,8 @@ function openIngredientModal(mode, ingredient = null) {
     const modal = document.getElementById('ingredientModal');
     const modalTitle = document.getElementById('modalTitle');
     const form = document.getElementById('ingredientForm');
+    const stockQuantityGroup = document.getElementById('stockQuantityGroup');
+    const stockQuantityInput = document.getElementById('stockQuantity');
 
     // Reset form
     form.reset();
@@ -131,12 +134,18 @@ function openIngredientModal(mode, ingredient = null) {
         modalTitle.textContent = 'Thêm nguyên liệu mới';
         document.getElementById('ingredientId').value = '';
         currentIngredientId = null;
+        currentStockQuantity = null;
+        stockQuantityGroup.style.display = '';
+        stockQuantityInput.required = true;
     } else if (mode === 'edit' && ingredient) {
         modalTitle.textContent = 'Sửa thông tin nguyên liệu';
         document.getElementById('ingredientId').value = ingredient.id || '';
         document.getElementById('ingredientName').value = ingredient.name || '';
         document.getElementById('ingredientUnit').value = ingredient.unit || '';
-        document.getElementById('stockQuantity').value = ingredient.stockQuantity ?? '';
+        stockQuantityInput.value = ingredient.stockQuantity ?? '';
+        currentStockQuantity = ingredient.stockQuantity ?? 0;
+        stockQuantityGroup.style.display = 'none';
+        stockQuantityInput.required = false;
         currentIngredientId = ingredient.id;
     }
 
@@ -156,7 +165,10 @@ async function handleFormSubmit(e) {
     const ingredientId = document.getElementById('ingredientId').value;
     const name = document.getElementById('ingredientName').value.trim();
     const unit = document.getElementById('ingredientUnit').value.trim();
-    const stockQuantity = parseFloat(document.getElementById('stockQuantity').value);
+    const stockQuantityInput = document.getElementById('stockQuantity');
+    const stockQuantity = currentMode === 'add'
+        ? parseFloat(stockQuantityInput.value)
+        : currentStockQuantity;
 
     // Validation
     if (!name) {
@@ -169,7 +181,7 @@ async function handleFormSubmit(e) {
         return;
     }
 
-    if (isNaN(stockQuantity) || stockQuantity < 0) {
+    if (currentMode === 'add' && (isNaN(stockQuantity) || stockQuantity < 0)) {
         showNotification('Số lượng tồn kho phải là số không âm!', 'error');
         return;
     }
