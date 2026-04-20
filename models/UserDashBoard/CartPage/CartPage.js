@@ -3,7 +3,6 @@
  * Tích hợp API từ CartItemController
  */
 
-const SHIPPING_FEE = 30000;
 const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
 
 function initCartPage() {
@@ -204,15 +203,12 @@ async function cpClearCart() {
 // ========== SUMMARY ==========
 function updateSummary(currentCart) {
     const subtotal = currentCart.reduce((s, i) => s + (i.price * i.quantity), 0);
-    const shipping = subtotal > 0 ? SHIPPING_FEE : 0;
-    const total = subtotal + shipping;
+    const total = subtotal;
 
     const sub = document.getElementById('subtotalValue');
-    const shp = document.getElementById('shippingValue');
     const tot = document.getElementById('totalValue');
 
     if (sub) sub.textContent = cpFmt(subtotal);
-    if (shp) shp.textContent = subtotal > 0 ? cpFmt(shipping) : '0 ₫';
     if (tot) tot.textContent = cpFmt(total);
 }
 

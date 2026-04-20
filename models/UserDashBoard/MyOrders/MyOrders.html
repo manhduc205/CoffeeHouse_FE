@@ -172,6 +172,25 @@
     text-align: right;
 }
 
+.summary-row.address-row {
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.summary-row.address-row .summary-label {
+    flex: 0 0 42%;
+    padding-top: 2px;
+}
+
+.summary-row.address-row .summary-value {
+    flex: 1;
+    text-align: right;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    white-space: normal;
+    word-break: break-word;
+}
+
 /* Footer / Actions */
 .order-footer {
     padding: 16px 24px;
@@ -385,9 +404,9 @@
                             <span class="summary-value">${getOrderTypeLabel(order.orderType || order.order_type)}</span>
                         </div>
                         ${address ? `
-                        <div class="summary-row" style="flex-direction:column;gap:4px;">
+                        <div class="summary-row address-row">
                             <span class="summary-label">Địa chỉ giao hàng</span>
-                            <span class="summary-value" style="text-align:right;font-size:0.9rem;line-height:1.4;">${escapeHtml(address)}</span>
+                            <span class="summary-value">${escapeHtml(address)}</span>
                         </div>` : ''}
                         
                         <div class="summary-row total">
@@ -398,9 +417,6 @@
                 </div>
                 
                 <div class="order-footer">
-                    <button class="btn-action btn-outline" onclick="if(window.showNotification) window.showNotification('Tính năng xem tracking/bill chi tiết sẽ ra mắt sớm!', 200);">
-                        <i class="fa-solid fa-file-invoice"></i> Tra cứu
-                    </button>
                     ${(statusStr === 'PENDING' && orderId) ? `
                         <button class="btn-action btn-outline" onclick='cancelOrder(${JSON.stringify(orderId)})'>
                             <i class="fa-solid fa-ban"></i> Hủy đơn
