@@ -10,13 +10,11 @@ const CHECKS_ENDPOINT = '/inventory-checks';
 
 // ========== STATE ==========
 let allChecks = [];
-let currentDate = new Date().toISOString().split('T')[0]; // yyyy-MM-dd
 let currentEditItem = null;
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
     initializeEventListeners();
-    initializeDatePicker();
     fetchAndRenderChecks();
 });
 
@@ -34,17 +32,6 @@ function initializeEventListeners() {
     document.getElementById('checkModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'checkModal') closeCheckModal();
     });
-    document.getElementById('checkDateFilter')?.addEventListener('change', (e) => {
-        currentDate = e.target.value;
-        fetchAndRenderChecks();
-    });
-}
-
-function initializeDatePicker() {
-    const datePicker = document.getElementById('checkDateFilter');
-    if (datePicker) {
-        datePicker.value = currentDate;
-    }
 }
 
 // ========== FETCH & RENDER CHECKS ==========
@@ -54,7 +41,7 @@ async function fetchAndRenderChecks(keyword = '') {
         if (keyword.trim()) {
             endpoint = `${CHECKS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
         } else {
-            endpoint = `${CHECKS_ENDPOINT}/by-date?date=${currentDate}`;
+            endpoint = CHECKS_ENDPOINT;
         }
 
         const response = await fetchWithAuth(endpoint);
@@ -254,7 +241,8 @@ function handleExportExcel() {
     const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `kiem-kho-${currentDate}.csv`;
+    const exportDate = new Date().toISOString().split('T')[0];
+    link.download = `kiem-kho-${exportDate}.csv`;
     link.click();
 }
 
