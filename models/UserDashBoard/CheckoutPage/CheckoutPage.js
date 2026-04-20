@@ -4,7 +4,6 @@
  */
 
 // ========== API CONFIGURATION ==========
-const SHIPPING_FEE = 30000;
 const VOUCHERS_ENDPOINT = '/vouchers/my-vouchers/available';
 const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
 const CHECKOUT_BACK_ROUTE_KEY = 'checkoutBackRoute';
@@ -448,15 +447,11 @@ function renderOrderSummary() {
 // ========== UPDATE SUMMARY TOTALS ==========
 function updateSummaryTotals() {
     const subtotal = calculateSubtotal();
-    const shipping = cartItems.length ? SHIPPING_FEE : 0;
     const discount = selectedVoucher ? calculateDiscount(subtotal, selectedVoucher) : 0;
-    const total = Math.max(0, subtotal + shipping - discount);
+    const total = Math.max(0, subtotal - discount);
 
     if (document.getElementById('subtotal')) {
         document.getElementById('subtotal').textContent = formatCurrencySafe(subtotal);
-    }
-    if (document.getElementById('shipping')) {
-        document.getElementById('shipping').textContent = formatCurrencySafe(shipping);
     }
 
     // Show/hide discount row
@@ -561,7 +556,7 @@ async function handleCheckoutSubmit(event) {
         shippingAddress: addressParts,
         receiverName: `${formData.firstName} ${formData.lastName}`.trim(),
         receiverPhone: formData.phone,
-        shippingFee: (cartItems.length ? SHIPPING_FEE : 0),
+        shippingFee: 0,
         note: formData.notes || null,
         voucherId: selectedVoucher ? selectedVoucher.id : null,
         items: cartItems.map(item => ({
