@@ -2,14 +2,51 @@
  * Orders.js - Frontend Logic for Orders Management
  * Handles CRUD operations, modal management, search, filtering, and API integration
  */
+import { fetchWithAuth } from '../../../utils/api.js';
+import { BASE_URL } from '../../../utils/config.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
-// ========== API CONFIGURATION ==========
-const API_BASE_URL = 'http://localhost:8080/api';
-const ORDERS_ENDPOINT = `${API_BASE_URL}/orders`;
+const ORDERS_ENDPOINT = '/orders';
+const ORDERS_API_URL = `${BASE_URL}${ORDERS_ENDPOINT}`;
+
+const ORDER_STATUS_MAP = {
+    'PENDING': { label: 'Chờ xử lý', className: 'status-pending' },
+    'PREPARING': { label: 'Đang pha chế', className: 'status-preparing' },
+    'READY': { label: 'Sẵn sàng', className: 'status-ready' },
+    'SHIPPING': { label: 'Đang giao', className: 'status-shipping' },
+    'COMPLETED': { label: 'Hoàn thành', className: 'status-completed' },
+    'CANCELLED': { label: 'Đã hủy', className: 'status-cancelled' }
+};
+
+const PAYMENT_STATUS_MAP = {
+    'PENDING': { label: 'Chờ xử lý', className: 'payment-pending' },
+    'PAID': { label: 'Đã thanh toán', className: 'payment-paid' },
+    'REFUNDED': { label: 'Hoàn tiền', className: 'payment-refunded' },
+    'UNPAID': { label: 'Chưa thanh toán', className: 'payment-unpaid' }
+};
+
+const ORDER_TYPE_MAP = {
+    'AT_COUNTER': 'Tại quầy',
+    'TAKEAWAY': 'Mang về',
+    'DELIVERY': 'Giao hàng',
+    'ONLINE': 'Online'
+};
+
+const PAYMENT_METHOD_MAP = {
+    'CASH': 'Tiền mặt',
+    'BANKING': 'Chuyển khoản',
+    'VNPAY': 'VNPAY',
+    'MOMO': 'MoMo'
+};
 
 // ========== STATE ==========
 let allOrders = [];
+let displayedOrders = [];
+let currentFilters = {
+    keyword: '',
+    dateFrom: '',
+    dateTo: ''
+};
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,6 +56,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ========== EVENT LISTENERS ==========
 function initializeEventListeners() {
+    // Table action buttons (details / update / cancel / delete)
+    document.getElementById('ordersTableBody')?.addEventListener('click', handleTableActionClick);
+
     // Details Modal Controls
     document.getElementById('btnCloseDetailsModal')?.addEventListener('click', closeDetailsModal);
     document.getElementById('btnCloseDetailsModal2')?.addEventListener('click', closeDetailsModal);
@@ -33,14 +73,19 @@ function initializeEventListeners() {
     // Search
     document.getElementById('btnSearch')?.addEventListener('click', handleSearch);
     document.getElementById('searchInput')?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') handleSearch();
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleSearch();
+        }
     });
+    document.getElementById('dateFromInput')?.addEventListener('change', handleSearch);
+    document.getElementById('dateToInput')?.addEventListener('change', handleSearch);
+
+    // Refresh
+    document.getElementById('btnRefresh')?.addEventListener('click', handleRefresh);
 
     // Export Excel
     document.getElementById('btnExportExcel')?.addEventListener('click', handleExportExcel);
-
-    // Sidebar Toggle
-    document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
 
     // Close modals when clicking outside
     document.getElementById('detailsModal')?.addEventListener('click', (e) => {
@@ -52,85 +97,166 @@ function initializeEventListeners() {
     });
 }
 
+// ========== TABLE ACTIONS ==========
+function handleTableActionClick(event) {
+    const btn = event.target.closest('button[data-action]');
+    if (!btn) return;
+
+    const action = btn.getAttribute('data-action');
+    const orderIdRaw = btn.getAttribute('data-order-id');
+    if (!orderIdRaw) return;
+
+    const orderId = Number(orderIdRaw);
+
+    if (!Number.isFinite(orderId)) return;
+
+    if (action === 'view') {
+        handleViewDetails(orderId);
+        return;
+    }
+
+    if (action === 'edit') {
+        openStatusModal(orderId);
+        return;
+    }
+
+    if (action === 'cancel') {
+        handleCancelOrder(orderId);
+        return;
+    }
+
+    if (action === 'delete') {
+        handleDeleteOrder(orderId);
+    }
+}
+
 // ========== FETCH & RENDER DATA ==========
-async function fetchAndRenderOrders(keyword = '', dateFrom = '', dateTo = '') {
+async function fetchAndRenderOrders() {
     try {
-        let url = ORDERS_ENDPOINT;
-        const params = [];
-
-        if (keyword.trim()) {
-            params.push(`search=${encodeURIComponent(keyword)}`);
+        console.info(`[Orders API] GET ${ORDERS_API_URL}`);
+        const response = await fetchWithAuth(ORDERS_ENDPOINT, { method: 'GET' });
+        if (response?.success === false) {
+            throw new Error(response?.message || 'Không thể tải danh sách đơn hàng');
         }
 
-        if (dateFrom) {
-            params.push(`dateFrom=${encodeURIComponent(dateFrom)}`);
-        }
+        const incomingOrders = Array.isArray(response?.data)
+            ? response.data
+            : (Array.isArray(response) ? response : []);
 
-        if (dateTo) {
-            params.push(`dateTo=${encodeURIComponent(dateTo)}`);
-        }
+        allOrders = incomingOrders.sort((a, b) => {
+            const dateA = parseApiDate(a?.createdAt)?.getTime() || 0;
+            const dateB = parseApiDate(b?.createdAt)?.getTime() || 0;
+            return dateB - dateA;
+        });
 
-        if (params.length > 0) {
-            url += `?${params.join('&')}`;
-        }
-
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-        allOrders = await response.json();
-        renderTable(allOrders);
-        updateTotalCount(allOrders.length);
+        applyFiltersAndRender();
     } catch (error) {
         console.error('Error fetching orders:', error);
-        showTableEmpty();
+        allOrders = [];
+        displayedOrders = [];
+        showTableEmpty('Không thể tải dữ liệu đơn hàng!');
         updateTotalCount(0);
     }
 }
 
+function applyFiltersAndRender() {
+    displayedOrders = filterOrders(allOrders, currentFilters);
+    renderTable(displayedOrders);
+    updateTotalCount(displayedOrders.length);
+}
+
+function filterOrders(orders, filters) {
+    if (!Array.isArray(orders)) return [];
+
+    const normalizedKeyword = normalizeSearchText(filters.keyword || '');
+    const fromDate = filters.dateFrom ? new Date(filters.dateFrom) : null;
+    const toDate = filters.dateTo ? new Date(filters.dateTo) : null;
+
+    if (fromDate) {
+        fromDate.setHours(0, 0, 0, 0);
+    }
+
+    if (toDate) {
+        toDate.setHours(23, 59, 59, 999);
+    }
+
+    return orders.filter(order => {
+        const orderDate = parseApiDate(order?.createdAt);
+
+        if (fromDate && (!orderDate || orderDate < fromDate)) {
+            return false;
+        }
+
+        if (toDate && (!orderDate || orderDate > toDate)) {
+            return false;
+        }
+
+        if (!normalizedKeyword) {
+            return true;
+        }
+
+        const searchableFields = [
+            order?.id,
+            order?.orderCode,
+            order?.customerName,
+            order?.receiverName,
+            order?.receiverPhone,
+            order?.customerPhone,
+            order?.shippingAddress
+        ];
+
+        return searchableFields.some(value =>
+            normalizeSearchText(value).includes(normalizedKeyword)
+        );
+    });
+}
+
 function renderTable(orders) {
     const tbody = document.getElementById('ordersTableBody');
+    if (!tbody) return;
 
     if (!orders || orders.length === 0) {
-        tbody.innerHTML = `
-            <tr id="emptyState">
-                <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
-                    📭 Không có đơn hàng nào!
-                </td>
-            </tr>
-        `;
+        showTableEmpty('Không có đơn hàng nào!');
         return;
     }
 
     tbody.innerHTML = orders.map((order, index) => `
         <tr>
             <td>${index + 1}</td>
-            <td><strong>#${escapeHtml(order.id || '')}</strong></td>
-            <td>${escapeHtml(order.customerName || 'N/A')}</td>
+            <td><strong>#${escapeHtml(order.orderCode || order.id || '')}</strong></td>
+            <td>${escapeHtml(order.customerName || order.receiverName || 'Khách lẻ')}</td>
             <td>${formatCurrency(order.totalAmount || 0)}</td>
-            <td>${getOrderStatusBadge(order.orderStatus || 'PENDING')}</td>
+            <td>${getOrderStatusBadge(order.status || 'PENDING')}</td>
             <td>${getPaymentStatusBadge(order.paymentStatus || 'PENDING')}</td>
             <td>${formatDate(order.createdAt || '')}</td>
             <td>
-                <button class="btn-view" onclick="handleViewDetails(${escapeHtml(JSON.stringify(order))})" title="Xem chi tiết">
-                    👁️ Chi tiết
+                <button class="btn-view" data-action="view" data-order-id="${escapeHtml(order.id ?? '')}" title="Xem chi tiết">
+                    Chi tiết
                 </button>
-                <button class="btn-edit" onclick="openStatusModal(${order.id})" title="Cập nhật trạng thái">
-                    ✏️ Trạng thái
+                <button class="btn-edit" data-action="edit" data-order-id="${escapeHtml(order.id ?? '')}" title="Cập nhật trạng thái">
+                    Sửa 
                 </button>
-                <button class="btn-delete" onclick="handleDeleteOrder(${order.id})" title="Xóa">
-                    🗑️ Xóa
+                ${canCancelOrder(order) ? `
+                    <button class="btn-cancel-order" data-action="cancel" data-order-id="${escapeHtml(order.id ?? '')}" title="Hủy đơn">
+                        Hủy
+                    </button>
+                ` : ''}
+                <button class="btn-delete" data-action="delete" data-order-id="${escapeHtml(order.id ?? '')}" title="Xóa">
+                    Xóa
                 </button>
             </td>
         </tr>
     `).join('');
 }
 
-function showTableEmpty() {
+function showTableEmpty(message = 'Không có đơn hàng nào!') {
     const tbody = document.getElementById('ordersTableBody');
+    if (!tbody) return;
+
     tbody.innerHTML = `
         <tr id="emptyState">
             <td colspan="8" style="padding: 40px; text-align: center; color: #999;">
-                📭 Không có đơn hàng nào!
+                📭 ${escapeHtml(message)}
             </td>
         </tr>
     `;
@@ -141,38 +267,101 @@ function updateTotalCount(count) {
 }
 
 // ========== DETAILS MODAL MANAGEMENT ==========
-function handleViewDetails(order) {
+function handleViewDetails(orderId) {
+    const order = findOrderById(orderId);
+    if (!order) {
+        alert('Không tìm thấy thông tin đơn hàng!');
+        return;
+    }
+
     const detailsContent = document.getElementById('detailsContent');
+    if (!detailsContent) return;
+
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemsHtml = items.length > 0
+        ? `<table class="data-table" style="margin-top: 16px;">
+                <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Size</th>
+                        <th>SL</th>
+                        <th>Đơn giá</th>
+                        <th>Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${items.map(item => {
+                        const quantity = Number(item?.quantity) || 0;
+                        const price = Number(item?.priceAtPurchase) || 0;
+                        const lineTotal = item?.lineTotal ?? (quantity * price);
+                        return `
+                            <tr>
+                                <td>${escapeHtml(item?.productName || 'Sản phẩm')}</td>
+                                <td>${escapeHtml(item?.sizeName || '-')}</td>
+                                <td>${quantity}</td>
+                                <td>${formatCurrency(price)}</td>
+                                <td>${formatCurrency(lineTotal)}</td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>`
+        : '<p style="margin-top: 12px; color: #718096;">Không có chi tiết món trong đơn này.</p>';
 
     detailsContent.innerHTML = `
         <div class="detail-row">
-            <div class="detail-label">Order ID:</div>
-            <div class="detail-value"><strong>#${escapeHtml(order.id || '')}</strong></div>
+            <div class="detail-label">Mã đơn:</div>
+            <div class="detail-value"><strong>#${escapeHtml(order.orderCode || order.id || '')}</strong></div>
         </div>
         <div class="detail-row">
             <div class="detail-label">Khách hàng:</div>
-            <div class="detail-value">${escapeHtml(order.customerName || 'N/A')}</div>
+            <div class="detail-value">${escapeHtml(order.customerName || order.receiverName || 'Khách lẻ')}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Loại đơn:</div>
+            <div class="detail-value">${escapeHtml(getOrderTypeLabel(order.orderType))}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Người nhận:</div>
+            <div class="detail-value">${escapeHtml(order.receiverName || '-')}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">SĐT nhận:</div>
+            <div class="detail-value">${escapeHtml(order.receiverPhone || order.customerPhone || '-')}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Địa chỉ giao:</div>
+            <div class="detail-value">${escapeHtml(order.shippingAddress || '-')}</div>
         </div>
         <div class="detail-row">
             <div class="detail-label">Tổng tiền:</div>
             <div class="detail-value"><strong>${formatCurrency(order.totalAmount || 0)}</strong></div>
         </div>
         <div class="detail-row">
-            <div class="detail-label">Order Status:</div>
-            <div class="detail-value">${getOrderStatusBadge(order.orderStatus || 'PENDING')}</div>
+            <div class="detail-label">Phí giao hàng:</div>
+            <div class="detail-value">${formatCurrency(order.shippingFee || 0)}</div>
         </div>
         <div class="detail-row">
-            <div class="detail-label">Payment Status:</div>
+            <div class="detail-label">Trạng thái đơn:</div>
+            <div class="detail-value">${getOrderStatusBadge(order.status || 'PENDING')}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Trạng thái thanh toán:</div>
             <div class="detail-value">${getPaymentStatusBadge(order.paymentStatus || 'PENDING')}</div>
         </div>
         <div class="detail-row">
-            <div class="detail-label">Ngày tạo:</div>
+            <div class="detail-label">Phương thức thanh toán:</div>
+            <div class="detail-value">${escapeHtml(getPaymentMethodLabel(order.paymentMethod))}</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Ngày tạo đơn:</div>
             <div class="detail-value">${formatDate(order.createdAt || '')}</div>
         </div>
         <div class="detail-row">
-            <div class="detail-label">Mô tả:</div>
-            <div class="detail-value">${escapeHtml(order.notes || 'Không có')}</div>
+            <div class="detail-label">Ghi chú:</div>
+            <div class="detail-value">${escapeHtml(order.note || 'Không có')}</div>
         </div>
+        ${itemsHtml}
     `;
 
     document.getElementById('detailsModal').classList.add('active');
@@ -187,14 +376,17 @@ async function openStatusModal(orderId) {
     document.getElementById('statusOrderId').value = orderId;
 
     try {
-        const response = await fetch(`${ORDERS_ENDPOINT}/${orderId}`);
-        if (!response.ok) throw new Error('Failed to fetch order');
+        const order = findOrderById(orderId);
+        if (!order) {
+            throw new Error('Không tìm thấy đơn hàng cần cập nhật');
+        }
 
-        const order = await response.json();
-        document.getElementById('orderStatus').value = order.orderStatus || 'PENDING';
-        document.getElementById('paymentStatus').value = order.paymentStatus || 'PENDING';
+        setSelectValue('orderStatus', normalizeOrderStatus(order.status || 'PENDING'), 'PENDING');
+        setSelectValue('paymentStatus', normalizePaymentStatus(order.paymentStatus || 'UNPAID'), 'UNPAID');
     } catch (error) {
         console.error('Error fetching order details:', error);
+        alert(error.message || 'Không thể mở form cập nhật trạng thái');
+        return;
     }
 
     document.getElementById('statusModal').classList.add('active');
@@ -219,27 +411,52 @@ async function handleStatusSubmit(e) {
     }
 
     const payload = {
-        orderStatus: orderStatus,
+        status: orderStatus,
         paymentStatus: paymentStatus
     };
 
     try {
-        const response = await fetch(`${ORDERS_ENDPOINT}/${orderId}/status`, {
+        const response = await fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (response?.success === false) {
+            throw new Error(response?.message || 'Cập nhật trạng thái thất bại');
+        }
 
-        alert('Cập nhật trạng thái đơn hàng thành công!');
+        alert(response?.message || 'Cập nhật trạng thái đơn hàng thành công!');
         closeStatusModal();
-        fetchAndRenderOrders();
+        await fetchAndRenderOrders();
     } catch (error) {
         console.error('Error updating status:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại!');
+        alert(error.message || 'Có lỗi xảy ra. Vui lòng thử lại!');
+    }
+}
+
+// ========== CANCEL OPERATION ==========
+async function handleCancelOrder(orderId) {
+    const order = findOrderById(orderId);
+    const orderCode = order?.orderCode || orderId;
+
+    if (!confirm(`Bạn có chắc chắn muốn hủy đơn #${orderCode} không?`)) {
+        return;
+    }
+
+    try {
+        const response = await fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}/cancel`, {
+            method: 'PUT'
+        });
+
+        if (response?.success === false) {
+            throw new Error(response?.message || 'Hủy đơn thất bại');
+        }
+
+        alert(response?.message || 'Hủy đơn hàng thành công!');
+        await fetchAndRenderOrders();
+    } catch (error) {
+        console.error('Error cancelling order:', error);
+        alert(error.message || 'Có lỗi xảy ra khi hủy đơn hàng!');
     }
 }
 
@@ -250,145 +467,224 @@ async function handleDeleteOrder(orderId) {
     }
 
     try {
-        const response = await fetch(`${ORDERS_ENDPOINT}/${orderId}`, {
+        const response = await fetchWithAuth(`${ORDERS_ENDPOINT}/${orderId}`, {
             method: 'DELETE'
         });
 
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        if (response?.success === false) {
+            throw new Error(response?.message || 'Xóa đơn hàng thất bại');
+        }
 
-        alert('Xóa đơn hàng thành công!');
-        fetchAndRenderOrders();
+        alert(response?.message || 'Xóa đơn hàng thành công!');
+        await fetchAndRenderOrders();
     } catch (error) {
         console.error('Error deleting order:', error);
-        alert('Có lỗi xảy ra khi xóa đơn hàng!');
+        alert(error.message || 'Có lỗi xảy ra khi xóa đơn hàng!');
     }
 }
 
 // ========== SEARCH OPERATION ==========
 function handleSearch() {
-    const keyword = document.getElementById('searchInput').value.trim();
-    const dateFrom = document.getElementById('dateFromInput').value;
-    const dateTo = document.getElementById('dateToInput').value;
+    currentFilters.keyword = document.getElementById('searchInput')?.value?.trim() || '';
+    currentFilters.dateFrom = document.getElementById('dateFromInput')?.value || '';
+    currentFilters.dateTo = document.getElementById('dateToInput')?.value || '';
 
-    fetchAndRenderOrders(keyword, dateFrom, dateTo);
+    applyFiltersAndRender();
+}
+
+async function handleRefresh() {
+    const searchInput = document.getElementById('searchInput');
+    const dateFromInput = document.getElementById('dateFromInput');
+    const dateToInput = document.getElementById('dateToInput');
+
+    if (searchInput) searchInput.value = '';
+    if (dateFromInput) dateFromInput.value = '';
+    if (dateToInput) dateToInput.value = '';
+
+    currentFilters.keyword = '';
+    currentFilters.dateFrom = '';
+    currentFilters.dateTo = '';
+
+    await fetchAndRenderOrders();
 }
 
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
-    if (!allOrders || allOrders.length === 0) {
+    if (!displayedOrders || displayedOrders.length === 0) {
         alert('Không có dữ liệu để xuất!');
         return;
     }
 
+    const subtitleParts = [];
+    if (currentFilters.keyword) {
+        subtitleParts.push(`Từ khóa: ${currentFilters.keyword}`);
+    }
+    if (currentFilters.dateFrom || currentFilters.dateTo) {
+        subtitleParts.push(`Ngày: ${currentFilters.dateFrom || '...'} - ${currentFilters.dateTo || '...'}`);
+    }
+    subtitleParts.push(`Số lượng: ${displayedOrders.length}`);
+
     exportToExcel({
         filename: 'quan-ly-don-hang',
         sheetName: 'Đơn Hàng',
-        title: 'DANH SÁCH ĐƠN HÀNG – COFFEEHOUSE',
-        headers: ['STT', 'Mã Đơn Hàng', 'Khách Hàng', 'Tổng Tiền', 'Trạng Thái Đơn', 'Trạng Thái TT', 'Ngày Tạo'],
-        rows: allOrders.map((order, index) => [
+        title: 'DANH SÁCH ĐƠN HÀNG - ADMIN COFFEEHOUSE',
+        subtitle: subtitleParts.join(' | '),
+        headers: [
+            'STT',
+            'Mã đơn',
+            'Khách hàng',
+            'SĐT nhận',
+            'Loại đơn',
+            'Trạng thái đơn',
+            'Trạng thái thanh toán',
+            'Phương thức thanh toán',
+            'Tổng tiền',
+            'Phí giao',
+            'Địa chỉ giao',
+            'Ghi chú',
+            'Ngày tạo'
+        ],
+        rows: displayedOrders.map((order, index) => [
             index + 1,
-            `#${order.id}`,
-            order.customerName || 'N/A',
-            order.totalAmount || 0,
-            getOrderStatusLabel(order.orderStatus),
+            `#${order.orderCode || order.id}`,
+            order.customerName || order.receiverName || 'Khách lẻ',
+            order.receiverPhone || order.customerPhone || '',
+            getOrderTypeLabel(order.orderType),
+            getOrderStatusLabel(order.status),
             getPaymentStatusLabel(order.paymentStatus),
-            formatDateVN(order.createdAt)
+            getPaymentMethodLabel(order.paymentMethod),
+            order.totalAmount || 0,
+            order.shippingFee || 0,
+            order.shippingAddress || '',
+            order.note || '',
+            formatDateVN(normalizeDateString(order.createdAt) || '')
         ])
     });
 }
 
 function getOrderStatusLabel(status) {
-    const map = {
-        'PENDING': 'Chờ xử lý',
-        'AWAITING_PAYMENT': 'Chờ thanh toán',
-        'PREPARING': 'Đang pha chế',
-        'READY': 'Sẵn sàng',
-        'SHIPPING': 'Đang giao',
-        'COMPLETED': 'Hoàn thành',
-        'CANCELLED': 'Đã hủy'
-    };
-    return map[status] || status;
+    const normalizedStatus = normalizeOrderStatus(status);
+    return ORDER_STATUS_MAP[normalizedStatus]?.label || normalizedStatus || 'Không xác định';
 }
 
 function getPaymentStatusLabel(status) {
-    const map = {
-        'PENDING': 'Chờ xử lý',
-        'AWAITING_PAYMENT': 'Chờ thanh toán',
-        'PAID': 'Đã thanh toán',
-        'REFUNDED': 'Hoàn tiền',
-        'UNPAID': 'Chưa thanh toán'
-    };
-    return map[status] || status;
-}
-
-// ========== SIDEBAR TOGGLE ==========
-function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    sidebar.classList.toggle('collapsed');
+    const normalizedStatus = normalizePaymentStatus(status);
+    return PAYMENT_STATUS_MAP[normalizedStatus]?.label || normalizedStatus || 'Không xác định';
 }
 
 // ========== BADGE HELPERS ==========
 function getOrderStatusBadge(status) {
-    const statusMap = {
-        'PENDING': { label: 'Chờ xử lý', class: 'badge-pending' },
-        'AWAITING_PAYMENT': { label: 'Chờ thanh toán', class: 'badge-awaiting-payment' },
-        'PREPARING': { label: 'Đang pha chế', class: 'badge-preparing' },
-        'READY': { label: 'Sẵn sàng', class: 'badge-ready' },
-        'SHIPPING': { label: 'Đang giao', class: 'badge-shipping' },
-        'COMPLETED': { label: 'Hoàn thành', class: 'badge-completed' },
-        'CANCELLED': { label: 'Đã hủy', class: 'badge-cancelled' }
-    };
-
-    const info = statusMap[status] || statusMap['PENDING'];
-    return `<span class="badge ${info.class}">${info.label}</span>`;
+    const normalizedStatus = normalizeOrderStatus(status);
+    const info = ORDER_STATUS_MAP[normalizedStatus] || ORDER_STATUS_MAP['PENDING'];
+    return `<span class="status-badge ${info.className}">${info.label}</span>`;
 }
 
 function getPaymentStatusBadge(status) {
-    const statusMap = {
-        'PENDING': { label: 'Chờ xử lý', class: 'payment-pending' },
-        'AWAITING_PAYMENT': { label: 'Chờ thanh toán', class: 'payment-awaiting' },
-        'PAID': { label: 'Đã thanh toán', class: 'payment-paid' },
-        'REFUNDED': { label: 'Hoàn tiền', class: 'payment-refunded' },
-        'UNPAID': { label: 'Chưa thanh toán', class: 'payment-unpaid' }
-    };
+    const normalizedStatus = normalizePaymentStatus(status);
+    const info = PAYMENT_STATUS_MAP[normalizedStatus] || PAYMENT_STATUS_MAP['PENDING'];
+    return `<span class="payment-badge ${info.className}">${info.label}</span>`;
+}
 
-    const info = statusMap[status] || statusMap['PENDING'];
-    return `<span class="payment-badge ${info.class}">${info.label}</span>`;
+function normalizeOrderStatus(status) {
+    if (status === 'AWAITING_PAYMENT') {
+        return 'PENDING';
+    }
+
+    return status;
+}
+
+function normalizePaymentStatus(status) {
+    if (status === 'AWAITING_PAYMENT') {
+        return 'UNPAID';
+    }
+
+    return status;
+}
+
+function getOrderTypeLabel(orderType) {
+    return ORDER_TYPE_MAP[orderType] || orderType || '-';
+}
+
+function getPaymentMethodLabel(paymentMethod) {
+    return PAYMENT_METHOD_MAP[paymentMethod] || paymentMethod || '-';
+}
+
+function canCancelOrder(order) {
+    const status = order?.status;
+    return status !== 'CANCELLED' && status !== 'COMPLETED';
+}
+
+function findOrderById(orderId) {
+    return allOrders.find(order => Number(order?.id) === Number(orderId));
+}
+
+function setSelectValue(selectId, value, fallback = '') {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+
+    const hasValue = Array.from(select.options).some(option => option.value === value);
+    select.value = hasValue ? value : fallback;
 }
 
 // ========== UTILITY FUNCTIONS ==========
 function formatCurrency(amount) {
+    const numeric = Number(amount) || 0;
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency',
-        currency: 'VND'
-    }).format(amount || 0);
+        currency: 'VND',
+        minimumFractionDigits: 0
+    }).format(numeric);
 }
 
 function formatDate(dateString) {
-    if (!dateString) return '-';
-    try {
-        const date = new Date(dateString);
-        return new Intl.DateTimeFormat('vi-VN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        }).format(date);
-    } catch (e) {
+    const date = parseApiDate(dateString);
+    if (!date) {
         return '-';
     }
+
+    return new Intl.DateTimeFormat('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+    }).format(date);
+}
+
+function parseApiDate(dateString) {
+    if (!dateString) return null;
+
+    const normalized = normalizeDateString(dateString);
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function normalizeDateString(dateString) {
+    if (!dateString || typeof dateString !== 'string') {
+        return dateString;
+    }
+
+    return dateString.replace(/(\.\d{3})\d+/, '$1');
 }
 
 function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
+    if (text === null || text === undefined) return '';
+
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = String(text);
     return div.innerHTML;
 }
 
-// Expose functions to window because they are used in inline onclick in HTML
+function normalizeSearchText(text) {
+    return String(text ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+}
+
+// Expose functions for compatibility
 window.handleViewDetails = handleViewDetails;
 window.openStatusModal = openStatusModal;
 window.handleDeleteOrder = handleDeleteOrder;
-window.escapeHtml = escapeHtml;
+window.handleCancelOrder = handleCancelOrder;

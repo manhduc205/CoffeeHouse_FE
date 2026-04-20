@@ -5,6 +5,7 @@
 
 import { initMasterLayout, formatCurrency } from '../MasterLayout.js';
 import { fetchWithAuth } from '../../../utils/api.js';
+import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 // ========== ORDER API SERVICE FUNCTIONS ==========
 /**
@@ -137,6 +138,26 @@ let currentFilter = {
 };
 let currentOrderDetailId = null;
 
+const ORDER_STATUS_MAP = {
+    'PENDING': { text: 'Chờ xác nhận', class: 'status-pending' },
+    'PREPARING': { text: 'Đang pha chế', class: 'status-preparing' },
+    'READY': { text: 'Pha chế xong', class: 'status-ready' },
+    'SHIPPING': { text: 'Đang giao', class: 'status-shipping' },
+    'COMPLETED': { text: 'Hoàn thành', class: 'status-completed' },
+    'CANCELLED': { text: 'Đã hủy', class: 'status-cancelled' }
+};
+
+const PAYMENT_STATUS_MAP = {
+    'PAID': { text: 'Đã thanh toán', class: 'payment-paid' },
+    'UNPAID': { text: 'Chưa thanh toán', class: 'payment-unpaid' },
+    'REFUNDED': { text: 'Đã hoàn tiền', class: 'payment-refunded' }
+};
+
+const ORDER_TYPE_MAP = {
+    'AT_COUNTER': 'Tại quầy',
+    'TAKEAWAY': 'Mang về'
+};
+
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', async function() {
     initMasterLayout('order_list', 'Quản Lý Đơn Hàng');
@@ -174,20 +195,7 @@ function renderOrders() {
     const tbody = document.getElementById('order-table-body');
     if (!tbody) return;
 
-    // Filter orders
-    let filteredOrders = orders;
-
-    if (currentFilter.status) {
-        filteredOrders = filteredOrders.filter(order => order.status === currentFilter.status);
-    }
-
-    if (currentFilter.search) {
-        const searchLower = currentFilter.search.toLowerCase();
-        filteredOrders = filteredOrders.filter(order =>
-            (order.orderCode && order.orderCode.toLowerCase().includes(searchLower)) ||
-            (order.customerPhone && order.customerPhone.includes(searchLower))
-        );
-    }
+    const filteredOrders = getFilteredOrders();
 
     tbody.innerHTML = '';
 
@@ -208,33 +216,33 @@ function renderOrders() {
     });
 }
 
+function getFilteredOrders() {
+    let filteredOrders = [...orders];
+
+    if (currentFilter.status) {
+        filteredOrders = filteredOrders.filter(order => order.status === currentFilter.status);
+    }
+
+    if (currentFilter.search) {
+        const searchLower = currentFilter.search.toLowerCase();
+        filteredOrders = filteredOrders.filter(order =>
+            (order.orderCode && order.orderCode.toLowerCase().includes(searchLower)) ||
+            (order.customerPhone && order.customerPhone.includes(searchLower))
+        );
+    }
+
+    return filteredOrders;
+}
+
 function createOrderRow(order) {
     const tr = document.createElement('tr');
 
-    // Status text and class
-    const statusMap = {
-        'PENDING': { text: 'Chờ xác nhận', class: 'status-pending' },
-        'PREPARING': { text: 'Đang pha chế', class: 'status-preparing' },
-        'READY': { text: 'Pha chế xong', class: 'status-ready' },
-        'SHIPPING': { text: 'Đang giao', class: 'status-shipping' },
-        'COMPLETED': { text: 'Hoàn thành', class: 'status-completed' },
-        'CANCELLED': { text: 'Đã hủy', class: 'status-cancelled' }
-    };
-
-    const statusInfo = statusMap[order.status] || statusMap['PENDING'];
-
-    // Payment status
-    const paymentMap = {
-        'PAID': { text: 'Đã thanh toán', class: 'payment-paid' },
-        'UNPAID': { text: 'Chưa thanh toán', class: 'payment-unpaid' },
-        'REFUNDED': { text: 'Đã hoàn tiền', class: 'payment-refunded' }
-    };
-
-    const paymentInfo = paymentMap[order.paymentStatus] || paymentMap['UNPAID'];
+    const statusInfo = ORDER_STATUS_MAP[order.status] || ORDER_STATUS_MAP['PENDING'];
+    const paymentInfo = PAYMENT_STATUS_MAP[order.paymentStatus] || PAYMENT_STATUS_MAP['UNPAID'];
 
     // Order type
     const orderTypeClass = order.orderType === 'AT_COUNTER' ? 'badge-counter' : 'badge-takeaway';
-    const orderTypeText = order.orderType === 'AT_COUNTER' ? 'Tại quầy' : 'Mang về';
+    const orderTypeText = ORDER_TYPE_MAP[order.orderType] || 'Mang về';
 
     tr.innerHTML = `
         <td>
@@ -713,7 +721,59 @@ function closeInvoice() {
 
 // ========== EXPORT EXCEL ==========
 function exportExcel() {
-    alert('Chức năng xuất Excel đang được phát triển.');
+    const exportOrders = getFilteredOrders();
+
+    if (!exportOrders.length) {
+        alert('Không có dữ liệu đơn hàng để xuất Excel!');
+        return;
+    }
+
+    const filterSummary = [];
+    if (currentFilter.status) {
+        filterSummary.push(`Trạng thái: ${ORDER_STATUS_MAP[currentFilter.status]?.text || currentFilter.status}`);
+    }
+    if (currentFilter.search) {
+        filterSummary.push(`Từ khóa: ${currentFilter.search}`);
+    }
+    filterSummary.push(`Số lượng: ${exportOrders.length}`);
+
+    exportToExcel({
+        filename: 'danh-sach-don-hang-nhan-vien',
+        sheetName: 'Đơn Hàng',
+        title: 'DANH SÁCH ĐƠN HÀNG - NHÂN VIÊN',
+        subtitle: filterSummary.join(' | '),
+        headers: [
+            'STT',
+            'Mã đơn',
+            'Khách hàng',
+            'SĐT',
+            'Loại đơn',
+            'Số bàn',
+            'Tổng tiền',
+            'Thanh toán',
+            'Trạng thái',
+            'Ghi chú',
+            'Thời gian tạo'
+        ],
+        rows: exportOrders.map((order, idx) => {
+            const orderTypeText = ORDER_TYPE_MAP[order.orderType] || order.orderType || '-';
+            const tableText = order.orderType === 'AT_COUNTER' && order.tableNumber ? `Bàn ${order.tableNumber}` : '--';
+
+            return [
+                idx + 1,
+                `#${order.orderCode || order.id || ''}`,
+                order.customerName || 'Khách lẻ',
+                order.customerPhone || '',
+                orderTypeText,
+                tableText,
+                order.totalAmount || 0,
+                PAYMENT_STATUS_MAP[order.paymentStatus]?.text || order.paymentStatus || 'Chưa thanh toán',
+                ORDER_STATUS_MAP[order.status]?.text || order.status || 'Chờ xác nhận',
+                order.note || '',
+                formatDateVN(order.createdAt || '')
+            ];
+        })
+    });
 }
 
 // ========== LOADING & ERROR HANDLING ==========
