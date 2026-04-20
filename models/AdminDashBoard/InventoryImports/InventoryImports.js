@@ -5,6 +5,7 @@
 
 import { fetchWithAuth } from '../../../utils/api.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
+import { showNotification } from '../../../utils/notification.js';
 
 // ========== ENDPOINTS ==========
 const IMPORTS_ENDPOINT = '/inventory-imports';
@@ -166,7 +167,7 @@ async function openImportModal(mode, importId = null) {
             calculateAndDisplayTotal();
         } catch (error) {
             console.error('Error loading import details:', error);
-            alert('Không thể tải thông tin phiếu nhập!');
+            showNotification(error.data || error.message || 'Không thể tải thông tin phiếu nhập!', error.status || 500, 'Không thể tải thông tin phiếu nhập!');
             return;
         }
     }
@@ -192,12 +193,12 @@ async function handleFormSubmit(e) {
 
     // Validation
     if (!ingredientId || !quantity || !unitPrice) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc!');
+        showNotification('Vui lòng điền đầy đủ thông tin bắt buộc!', 'error');
         return;
     }
 
     if (quantity <= 0 || unitPrice <= 0) {
-        alert('Số lượng và đơn giá phải lớn hơn 0!');
+        showNotification('Số lượng và đơn giá phải lớn hơn 0!', 'error');
         return;
     }
 
@@ -221,17 +222,17 @@ async function handleFormSubmit(e) {
             method = 'PUT';
         }
 
-        await fetchWithAuth(endpoint, {
+        const result = await fetchWithAuth(endpoint, {
             method: method,
             body: JSON.stringify(payload)
         });
 
-        alert(currentMode === 'add' ? 'Thêm phiếu nhập thành công!' : 'Cập nhật phiếu nhập thành công!');
+        showNotification(result, 200, currentMode === 'add' ? 'Thêm phiếu nhập thành công!' : 'Cập nhật phiếu nhập thành công!');
         closeImportModal();
         fetchAndRenderImports();
     } catch (error) {
         console.error('Error submitting form:', error);
-        alert('Có lỗi xảy ra: ' + (error.message || 'Vui lòng thử lại!'));
+        showNotification(error.data || error.message || 'Có lỗi xảy ra. Vui lòng thử lại!', error.status || 500, currentMode === 'add' ? 'Thêm phiếu nhập thất bại!' : 'Cập nhật phiếu nhập thất bại!');
     }
 }
 
@@ -240,15 +241,15 @@ async function handleDeleteImport(importId) {
     if (!confirm('Bạn có chắc chắn muốn xóa phiếu nhập này không?')) return;
 
     try {
-        await fetchWithAuth(`${IMPORTS_ENDPOINT}/${importId}`, {
+        const result = await fetchWithAuth(`${IMPORTS_ENDPOINT}/${importId}`, {
             method: 'DELETE'
         });
 
-        alert('Xóa phiếu nhập thành công!');
+        showNotification(result, 200, 'Xóa phiếu nhập thành công!');
         fetchAndRenderImports();
     } catch (error) {
         console.error('Error deleting import:', error);
-        alert('Có lỗi xảy ra khi xóa phiếu nhập!');
+        showNotification(error.data || error.message || 'Có lỗi xảy ra khi xóa phiếu nhập!', error.status || 500, 'Xóa phiếu nhập thất bại!');
     }
 }
 
@@ -261,7 +262,7 @@ function handleSearch() {
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (!allImports || allImports.length === 0) {
-        alert('Không có dữ liệu để xuất!');
+        showNotification('Không có dữ liệu để xuất!', 'error');
         return;
     }
 
