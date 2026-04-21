@@ -212,15 +212,6 @@
     align-items: center;
     gap: 8px;
 }
-.btn-reorder {
-    background: linear-gradient(135deg, #76A55B 0%, #5d8a43 100%);
-    color: white;
-    box-shadow: 0 4px 12px rgba(118, 165, 91, 0.3);
-}
-.btn-reorder:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(118, 165, 91, 0.4);
-}
 .btn-outline {
     background: white;
     color: #475569;
@@ -422,11 +413,6 @@
                             <i class="fa-solid fa-ban"></i> Hủy đơn
                         </button>
                     ` : ''}
-                    ${(statusStr === 'COMPLETED' || statusStr === 'CANCELLED') ? `
-                        <button class="btn-action btn-reorder" onclick="reorderFast('${JSON.stringify(order).replace(/'/g, '&#39;')}')">
-                            <i class="fa-solid fa-rotate-right"></i> Mua lại đơn này
-                        </button>
-                    ` : ''}
                 </div>
             </div>`;
         }).join('');
@@ -482,27 +468,6 @@
         return div.innerHTML;
     }
 
-    function reorderFast(orderJson) {
-        try {
-            const order = JSON.parse(orderJson);
-            const cartItems = (order.items || []).map(item => ({
-                id: item.productId,
-                productName: item.productName || 'Sản phẩm mã ' + item.productId,
-                size: item.size || 'M',
-                price: item.price || 0,
-                quantity: item.quantity || 1,
-                productImage: '☕',
-                productSizeId: item.productSizeId
-            }));
-            localStorage.setItem('cart', JSON.stringify(cartItems));
-            if (window.showNotification) window.showNotification('Đã nạp lại đơn hàng cũ vào giỏ!');
-            if (window.navigateTo) window.navigateTo('cart');
-            if (window.loadCart) window.loadCart();
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
     async function cancelOrder(orderId) {
         if (!orderId) {
             if (window.showNotification) window.showNotification('Không tìm thấy mã đơn hàng để hủy.', 400);
@@ -529,6 +494,5 @@
         }
     }
 
-    window.reorderFast = reorderFast;
     window.cancelOrder = cancelOrder;
 </script>
