@@ -7,6 +7,7 @@ import { fetchWithAuth } from '../../../utils/api.js';
 
 // ========== ENDPOINTS ==========
 const CHECKS_ENDPOINT = '/inventory-checks';
+const CHECKS_BY_DATE_ENDPOINT = `${CHECKS_ENDPOINT}/by-date`;
 
 // ========== STATE ==========
 let allChecks = [];
@@ -37,15 +38,9 @@ function initializeEventListeners() {
 // ========== FETCH & RENDER CHECKS ==========
 async function fetchAndRenderChecks(keyword = '') {
     try {
-        let endpoint;
-        if (keyword.trim()) {
-            endpoint = `${CHECKS_ENDPOINT}/search?keyword=${encodeURIComponent(keyword)}`;
-        } else {
-            endpoint = CHECKS_ENDPOINT;
-        }
-
-        const response = await fetchWithAuth(endpoint);
-        allChecks = response.data || response || [];
+        const response = await fetchWithAuth(`${CHECKS_BY_DATE_ENDPOINT}?date=${getTodayDateString()}`);
+        const checks = response.data || response || [];
+        allChecks = applyKeywordFilter(checks, keyword);
         renderTable(allChecks);
         updateTotalCount(allChecks.length);
     } catch (error) {
@@ -215,6 +210,16 @@ function handleSearch() {
     fetchAndRenderChecks(keyword);
 }
 
+function applyKeywordFilter(checks, keyword) {
+    const normalizedKeyword = (keyword || '').trim().toLowerCase();
+    if (!normalizedKeyword) return checks || [];
+
+    return (checks || []).filter((check) => {
+        const ingredientText = String(check?.ingredient || '').toLowerCase();
+        return ingredientText.includes(normalizedKeyword);
+    });
+}
+
 // ========== EXPORT EXCEL ==========
 function handleExportExcel() {
     if (allChecks.length === 0) {
@@ -271,6 +276,14 @@ function formatNumber(num) {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2
     }).format(num);
+}
+
+function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 // ========== EXPOSE FUNCTIONS FOR ONCLICK ==========
