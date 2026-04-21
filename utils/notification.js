@@ -118,11 +118,11 @@ function showToast({ message, status = 500, duration = 3000 }) {
 export function notifyFromApi(payload, fallbackMessage, options = {}) {
     const status = resolveStatus(payload, options.fallbackStatus ?? 500);
     const message = resolveMessage(payload, fallbackMessage);
-    showToast({ message, status, duration: options.duration ?? 3000 });
+    showToast({ message, status, duration: options.duration ?? 2000 });
 }
 
 export function notifyMessage(message, status = 500, options = {}) {
-    showToast({ message, status, duration: options.duration ?? 3000 });
+    showToast({ message, status, duration: options.duration ?? 2000 });
 }
 
 export function showNotification(payload, hint = 200, fallbackMessage = 'Có lỗi xảy ra. Vui lòng thử lại!') {
@@ -130,7 +130,7 @@ export function showNotification(payload, hint = 200, fallbackMessage = 'Có l�
     const normalizedHint = typeof hint === 'string' ? hint.toLowerCase() : '';
     const finalStatus = normalizedHint === 'error' ? 500 : normalizedHint === 'success' || normalizedHint === 'info' ? 200 : status;
     const message = resolveMessage(payload, fallbackMessage);
-    showToast({ message, status: finalStatus, duration: 3000 });
+    showToast({ message, status: finalStatus, duration: 2000 });
 }
 
 if (typeof window !== 'undefined') {
