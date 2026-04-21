@@ -68,6 +68,17 @@ async function getOrderByCode(orderCode) {
 }
 
 /**
+ * Get invoice by order code
+ * @param {string} orderCode - Order code
+ * @returns {Promise}
+ */
+async function getInvoiceByOrderCode(orderCode) {
+    return await fetchWithAuth(`/orders/code/${encodeURIComponent(orderCode)}/invoice`, {
+        method: 'GET'
+    });
+}
+
+/**
  * Get orders by optional status and orderType
  * Note: status can be omitted, orderType can be a single value or an array.
  * @param {string|null} status - Optional order status
@@ -665,14 +676,22 @@ function printOrder(orderId) {
 async function showInvoice(orderId) {
     try {
         showLoading();
-        const response = await getOrderById(orderId);
+
+        const order = orders.find(o => Number(o?.id) === Number(orderId));
+        const orderCode = String(order?.orderCode || '').trim();
+
+        if (!orderCode) {
+            throw new Error('Không tìm thấy mã đơn để in hóa đơn');
+        }
+
+        const response = await getInvoiceByOrderCode(orderCode);
 
         if (!response.success || !response.data) {
             throw new Error('Không thể tải thông tin đơn hàng');
         }
 
-        const order = response.data;
-        const html = generateInvoiceHTML(order);
+        const invoiceData = response.data;
+        const html = generateInvoiceHTML(invoiceData);
         document.getElementById('invoiceBody').innerHTML = html;
         document.getElementById('invoiceModal').style.display = 'flex';
     } catch (error) {
@@ -683,45 +702,63 @@ async function showInvoice(orderId) {
     }
 }
 
-function generateInvoiceHTML(order) {
-    const globalOrder = orders.find(o => o.id === order.id || o.orderCode === order.orderCode) || {};
-    const finalOrderType = order.orderType || globalOrder.orderType;
-    const orderType = finalOrderType === 'AT_COUNTER' ? 'TẠI QUẦY' : 'MANG VỀ / TAKE AWAY';
-    const finalTableNumber = order.tableNumber || globalOrder.tableNumber;
-    const tableInfo = finalTableNumber ? `BÀN SỐ: ${finalTableNumber}` : orderType;
+function generateInvoiceHTML(invoice) {
+    const orderTypeRaw = String(invoice?.orderType || '').toUpperCase();
+    const orderType = orderTypeRaw === 'AT_COUNTER'
+        ? 'TẠI QUẦY'
+        : (orderTypeRaw === 'TAKEAWAY' ? 'MANG VỀ / TAKE AWAY' : (orderTypeRaw || 'MANG VỀ / TAKE AWAY'));
 
-    let subtotal = 0;
-    const items = order.items || order.orderItems || [];
+    const tableInfo = invoice?.tableNumber
+        ? `BÀN SỐ: ${invoice.tableNumber}`
+        : orderType;
 
-    items.forEach(item => {
-        subtotal += (item.priceAtPurchase || item.price || 0) * (item.quantity || 0);
-    });
+    const items = Array.isArray(invoice?.items) ? invoice.items : [];
+
+    let subtotal = Number(invoice?.subtotal ?? 0);
+    if (!Number.isFinite(subtotal) || subtotal <= 0) {
+        subtotal = items.reduce((sum, item) => {
+            const quantity = Number(item?.quantity || 0);
+            const unitPrice = Number(item?.unitPrice ?? item?.priceAtPurchase ?? item?.price ?? 0);
+            const lineTotal = Number(item?.lineTotal ?? (quantity * unitPrice));
+            return sum + (Number.isFinite(lineTotal) ? lineTotal : 0);
+        }, 0);
+    }
+
+    const voucherDiscount = Math.max(0, Number(invoice?.voucherDiscount ?? 0) || 0);
+    const totalAmount = Number(invoice?.totalAmount ?? (subtotal - voucherDiscount)) || 0;
+    const voucherCode = String(invoice?.voucherCode || '').trim();
+    const createdAt = formatDateVN(invoice?.createdAt || new Date().toISOString());
 
     let html = `
         <div class="invoice-header">
-            <div class="invoice-shop-name">COFFEE HOUSE</div>
+            <div class="invoice-shop-name">${escapeHtml(invoice?.storeName || 'COFFEE HOUSE')}</div>
             <div class="invoice-title">HÓA ĐƠN</div>
-            <div class="invoice-info">Mã đơn: ${order.orderCode || order.id || globalOrder.orderCode || globalOrder.id}</div>
-            <div class="invoice-info">Ngày: ${order.createdAt || globalOrder.createdAt || new Date().toLocaleString('vi-VN')}</div>
-            <div class="invoice-table-pos">${tableInfo}</div>
+            <div class="invoice-info">Mã đơn: ${escapeHtml(invoice?.orderCode || '')}</div>
+            <div class="invoice-info">Ngày: ${escapeHtml(createdAt)}</div>
+            <div class="invoice-info">Thanh toán: ${escapeHtml(String(invoice?.paymentStatus || '').toUpperCase())}</div>
+            <div class="invoice-table-pos">${escapeHtml(tableInfo)}</div>
         </div>
 
         <div class="invoice-items">
     `;
 
     items.forEach(item => {
-        const lineTotal = (item.priceAtPurchase || item.price || 0) * (item.quantity || 0);
+        const quantity = Number(item?.quantity || 0);
+        const unitPrice = Number(item?.unitPrice ?? item?.priceAtPurchase ?? item?.price ?? 0);
+        const lineTotal = Number(item?.lineTotal ?? (quantity * unitPrice));
+        const note = String(item?.note || '').trim();
+
         html += `
             <div class="invoice-item">
-                <div class="invoice-item-name">${item.productName || 'Sản phẩm'} (${item.sizeName || item.size || '-'})</div>
+                <div class="invoice-item-name">${escapeHtml(item?.productName || 'Sản phẩm')} (${escapeHtml(item?.sizeName || item?.size || '-')})</div>
                 <div class="invoice-item-detail">
-                    <span>${item.quantity || 0} x ${formatCurrency(item.priceAtPurchase || item.price || 0)}</span>
+                    <span>${quantity} x ${formatCurrency(unitPrice)}</span>
                     <strong>${formatCurrency(lineTotal)}</strong>
                 </div>
         `;
 
-        if (item.note) {
-            html += `<div class="invoice-item-note">Ghi chú: ${item.note}</div>`;
+        if (note) {
+            html += `<div class="invoice-item-note">Ghi chú: ${escapeHtml(note)}</div>`;
         }
 
         html += `</div>`;
@@ -735,9 +772,17 @@ function generateInvoiceHTML(order) {
                 <span>Tổng tiền hàng:</span>
                 <span>${formatCurrency(subtotal)}</span>
             </div>
+            <div class="invoice-row">
+                <span>Voucher:</span>
+                <span>${escapeHtml(voucherCode || 'Không áp dụng')}</span>
+            </div>
+            <div class="invoice-row">
+                <span>Giảm voucher:</span>
+                <span style="color:#2e7d32;">-${formatCurrency(voucherDiscount)}</span>
+            </div>
             <div class="invoice-row total">
                 <span>TỔNG THANH TOÁN:</span>
-                <span>${formatCurrency(order.totalAmount || subtotal)}</span>
+                <span>${formatCurrency(totalAmount)}</span>
             </div>
         </div>
 
