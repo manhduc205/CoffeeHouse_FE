@@ -61,6 +61,8 @@ const MODULES = {
 
 // ========== STATE ==========
 let currentModule = null;
+const MODULE_QUERY_KEY = 'module';
+const LAST_ADMIN_MODULE_KEY = 'adminCurrentModule';
 
 // ========== AUTHENTICATION CHECK ==========
 function checkAuthentication() {
@@ -83,11 +85,40 @@ function checkAuthentication() {
 
 // ========== INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthentication();
+    if (!checkAuthentication()) return;
     initializeMenuListeners();
-    // Load default module (Categories)
-    loadModule('categories');
+
+    // Restore current module from URL/query or session, fallback to Categories.
+    const initialModule = getInitialModule();
+    loadModule(initialModule);
+    updateActiveMenu(initialModule);
 });
+
+function getInitialModule() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const moduleFromUrl = urlParams.get(MODULE_QUERY_KEY);
+    if (moduleFromUrl && MODULES[moduleFromUrl]) {
+        return moduleFromUrl;
+    }
+
+    const moduleFromSession = sessionStorage.getItem(LAST_ADMIN_MODULE_KEY);
+    if (moduleFromSession && MODULES[moduleFromSession]) {
+        return moduleFromSession;
+    }
+
+    return 'categories';
+}
+
+function persistCurrentModule(moduleName) {
+    if (!MODULES[moduleName]) return;
+
+    sessionStorage.setItem(LAST_ADMIN_MODULE_KEY, moduleName);
+
+    const currentUrl = new URL(window.location.href);
+    currentUrl.searchParams.set(MODULE_QUERY_KEY, moduleName);
+    const nextUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+    window.history.replaceState({ module: moduleName }, '', nextUrl);
+}
 
 // ========== MENU EVENT LISTENERS ==========
 function initializeMenuListeners() {
@@ -157,6 +188,7 @@ async function loadModule(moduleName) {
         container.appendChild(iframe);
 
         currentModule = moduleName;
+        persistCurrentModule(moduleName);
 
         // Log for debugging
         console.log(`✅ Loaded module: ${moduleName}`);
@@ -207,6 +239,7 @@ function handleLogout() {
         
         // Xóa thêm các key khác nếu có
         localStorage.removeItem('rememberedUsername');
+        sessionStorage.removeItem(LAST_ADMIN_MODULE_KEY);
         
         // Log để debug
         console.log('🚪 Đăng xuất thành công. Đã xóa JWT và thông tin user.');

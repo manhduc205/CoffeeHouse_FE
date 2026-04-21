@@ -507,6 +507,8 @@ async function addToCart(product, size, quantity = 1) {
         c.id === newItem.id && c.size === newItem.size
     );
 
+    let syncedFromApi = false;
+
     try {
         if (existingIdx >= 0) {
             const existing = cart[existingIdx];
@@ -517,12 +519,14 @@ async function addToCart(product, size, quantity = 1) {
                     method: 'PUT',
                     body: JSON.stringify({ quantity: newQty }),
                 });
+                syncedFromApi = true;
             } else {
                 // Gọi POST /cart-items
                 await window.fetchWithAuth('/cart-items', {
                     method: 'POST',
                     body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty }),
                 });
+                syncedFromApi = true;
             }
             cart[existingIdx].quantity = newQty;
         } else {
@@ -531,13 +535,22 @@ async function addToCart(product, size, quantity = 1) {
                 method: 'POST',
                 body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity }),
             });
+            syncedFromApi = true;
             cart.push(newItem);
         }
     } catch {
         existingIdx >= 0 ? (cart[existingIdx].quantity += quantity) : cart.push(newItem);
+        saveCart();
+        window.showNotification?.(`✅ Đã thêm "${product.name}" vào giỏ!`, 200);
+        return;
     }
 
-    saveCart();
+    if (syncedFromApi) {
+        // POST /cart-items hiện không trả về cartItemId, cần reload để có id phục vụ PUT/DELETE ngay sau đó.
+        await loadCart();
+    } else {
+        saveCart();
+    }
     window.showNotification?.(`✅ Đã thêm "${product.name}" vào giỏ!`, 200);
 }
 

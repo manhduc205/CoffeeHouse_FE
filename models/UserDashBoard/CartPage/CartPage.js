@@ -143,10 +143,31 @@ async function cpUpdateQty(index, newQty) {
 
 // ========== REMOVE ITEM ==========
 async function cpRemoveItem(index) {
-    const currentCart = window.cart || [];
+    let currentCart = window.cart || [];
     if (index < 0 || index >= currentCart.length) return;
-    
-    const item = currentCart[index];
+
+    const clickedItem = currentCart[index];
+    const token = sessionStorage.getItem('authToken');
+
+    let removeIndex = index;
+
+    // Trường hợp cartItemId chưa kịp sync sau khi add: reload cart để lấy id server trước khi DELETE.
+    if (token && !clickedItem.cartItemId && typeof window.loadCart === 'function') {
+        await window.loadCart();
+        currentCart = window.cart || [];
+        removeIndex = currentCart.findIndex((cartItem) => {
+            if (clickedItem.productSizeId && cartItem.productSizeId) {
+                return cartItem.productSizeId === clickedItem.productSizeId;
+            }
+            return cartItem.id === clickedItem.id && cartItem.size === clickedItem.size;
+        });
+        if (removeIndex < 0) {
+            removeIndex = index;
+        }
+    }
+
+    const item = currentCart[removeIndex];
+    if (!item) return;
     const name = item.productName || 'Sản phẩm';
 
     if (item.cartItemId && typeof window.fetchWithAuth === 'function') {
@@ -161,7 +182,7 @@ async function cpRemoveItem(index) {
         }
     }
 
-    currentCart.splice(index, 1);
+    currentCart.splice(removeIndex, 1);
     if (typeof window.saveCart === 'function') {
         window.saveCart();
     } else {
