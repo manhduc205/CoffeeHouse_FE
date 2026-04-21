@@ -946,6 +946,12 @@ async function processPayment() {
     // Get customer ID
     const customerId = window.selectedCustomer ? window.selectedCustomer.id : null;
 
+    // Get phone number (from voucher search input or selectedCustomer)
+    const phoneInputEl = document.getElementById("posVoucherPhone");
+    const phoneFromInput = phoneInputEl ? phoneInputEl.value.trim() : '';
+    const phoneFromCustomer = window.selectedCustomer?.phoneNumber || window.selectedCustomer?.phone || '';
+    const receiverPhone = phoneFromInput || phoneFromCustomer || '';
+
     // Get table number
     const tableNumberEl = document.getElementById("pos-table-select");
     const tableNumber = tableNumberEl ? tableNumberEl.value || "" : "";
@@ -991,6 +997,11 @@ async function processPayment() {
     // Add userId if customer is selected
     if (customerId) {
         orderData.userId = customerId;
+    }
+
+    // Add receiverPhone if available (for voucher and user context)
+    if (receiverPhone) {
+        orderData.receiverPhone = receiverPhone;
     }
 
     // Add tableNumber if AT_COUNTER
