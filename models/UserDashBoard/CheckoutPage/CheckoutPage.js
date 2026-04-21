@@ -13,8 +13,7 @@ let cartItems = [];
 let allVouchers = [];
 let selectedVoucher = null;
 let formData = {
-    firstName: '',
-    lastName: '',
+    receiverName: '',
     email: '',
     phone: '',
     address: '',
@@ -31,8 +30,7 @@ function resetCheckoutState() {
     allVouchers = [];
     selectedVoucher = null;
     formData = {
-        firstName: '',
-        lastName: '',
+        receiverName: '',
         email: '',
         phone: '',
         address: '',
@@ -350,23 +348,19 @@ async function prefillCustomerInfo() {
     const applyUserDataToForm = (user = {}) => {
         const fullName = (user.fullName || user.fullname || user.full_name || user.name || '').trim();
         if (fullName) {
-            const parts = fullName.split(/\s+/);
-            formData.lastName = parts.pop() || '';
-            formData.firstName = parts.join(' ') || formData.lastName;
+            formData.receiverName = fullName;
         }
 
         formData.email = user.email || user.mail || formData.email || '';
         formData.phone = user.phoneNumber || user.phone || user.phone_number || formData.phone || '';
         formData.address = user.address || formData.address || '';
 
-        const firstNameEl = document.getElementById('firstName');
-        const lastNameEl = document.getElementById('lastName');
+        const receiverNameEl = document.getElementById('receiverName');
         const emailEl = document.getElementById('email');
         const phoneEl = document.getElementById('phone');
         const addressEl = document.getElementById('address');
 
-        if (firstNameEl) firstNameEl.value = formData.firstName;
-        if (lastNameEl) lastNameEl.value = formData.lastName;
+        if (receiverNameEl) receiverNameEl.value = formData.receiverName;
         if (emailEl) emailEl.value = formData.email;
         if (phoneEl) phoneEl.value = formData.phone;
         if (addressEl) addressEl.value = formData.address;
@@ -401,8 +395,7 @@ async function prefillCustomerInfo() {
 // ========== SYNC FORM DATA ==========
 function syncFormData() {
     formData = {
-        firstName: document.getElementById('firstName')?.value.trim() || '',
-        lastName: document.getElementById('lastName')?.value.trim() || '',
+        receiverName: document.getElementById('receiverName')?.value.trim() || '',
         email: document.getElementById('email')?.value.trim() || '',
         phone: document.getElementById('phone')?.value.trim() || '',
         address: document.getElementById('address')?.value.trim() || '',
@@ -497,8 +490,7 @@ function clearCheckoutError() {
 function validateForm() {
     const errors = [];
 
-    if (!formData.firstName) errors.push('firstName');
-    if (!formData.lastName) errors.push('lastName');
+    if (!formData.receiverName) errors.push('receiverName');
     if (!formData.email || !isValidEmail(formData.email)) errors.push('email');
     if (!formData.phone) errors.push('phone');
     if (!formData.address) errors.push('address');
@@ -554,7 +546,7 @@ async function handleCheckoutSubmit(event) {
         paymentMethod: mapPaymentMethodToBackend(formData.paymentMethod),
         tableNumber: null,
         shippingAddress: addressParts,
-        receiverName: `${formData.firstName} ${formData.lastName}`.trim(),
+        receiverName: formData.receiverName,
         receiverPhone: formData.phone,
         shippingFee: 0,
         note: formData.notes || null,
