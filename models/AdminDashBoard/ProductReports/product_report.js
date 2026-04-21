@@ -268,7 +268,7 @@ function updateTable(productsToRender) {
             </td>
             <td class="text-center"><span class="badge-cat">${escapeHtml(product.categoryName || '-')}</span></td>
             <td class="text-right">${formatNumber(product.totalQuantity || 0)}</td>
-            <td class="text-right bold">${formatCurrency(product.totalRevenue || 0)} đ</td>
+            <td class="text-right bold">${formatCurrency(product.totalRevenue || 0)} </td>
             <td class="text-left">
                 <div class="progress-wrapper">
                     <span class="progress-text">${percent.toFixed(1)}%</span>
