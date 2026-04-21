@@ -7,7 +7,6 @@ import { BASE_URL } from '../../../utils/config.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
 const ORDERS_ENDPOINT = '/orders';
-const ORDERS_API_URL = `${BASE_URL}${ORDERS_ENDPOINT}`;
 
 const ORDER_STATUS_MAP = {
     'PENDING': { label: 'Chờ xử lý', className: 'status-pending' },
@@ -44,6 +43,7 @@ let allOrders = [];
 let displayedOrders = [];
 let currentFilters = {
     keyword: '',
+    status: '',
     dateFrom: '',
     dateTo: ''
 };
@@ -80,6 +80,8 @@ function initializeEventListeners() {
     });
     document.getElementById('dateFromInput')?.addEventListener('change', handleSearch);
     document.getElementById('dateToInput')?.addEventListener('change', handleSearch);
+    document.getElementById('statusFilter')?.addEventListener('change', handleStatusFilterChange);
+    document.getElementById('btnFilterAll')?.addEventListener('click', handleFilterAllStatus);
 
     // Refresh
     document.getElementById('btnRefresh')?.addEventListener('click', handleRefresh);
@@ -133,8 +135,9 @@ function handleTableActionClick(event) {
 // ========== FETCH & RENDER DATA ==========
 async function fetchAndRenderOrders() {
     try {
-        console.info(`[Orders API] GET ${ORDERS_API_URL}`);
-        const response = await fetchWithAuth(ORDERS_ENDPOINT, { method: 'GET' });
+        const endpoint = buildOrdersEndpoint(currentFilters.status);
+        console.info(`[Orders API] GET ${BASE_URL}${endpoint}`);
+        const response = await fetchWithAuth(endpoint, { method: 'GET' });
         if (response?.success === false) {
             throw new Error(response?.message || 'Không thể tải danh sách đơn hàng');
         }
@@ -484,24 +487,53 @@ async function handleDeleteOrder(orderId) {
 }
 
 // ========== SEARCH OPERATION ==========
-function handleSearch() {
-    currentFilters.keyword = document.getElementById('searchInput')?.value?.trim() || '';
-    currentFilters.dateFrom = document.getElementById('dateFromInput')?.value || '';
-    currentFilters.dateTo = document.getElementById('dateToInput')?.value || '';
+async function handleSearch() {
+    const previousStatus = currentFilters.status;
+    syncFiltersFromInputs();
+
+    if (previousStatus !== currentFilters.status) {
+        await fetchAndRenderOrders();
+        return;
+    }
 
     applyFiltersAndRender();
 }
 
+async function handleStatusFilterChange() {
+    const previousStatus = currentFilters.status;
+    syncFiltersFromInputs();
+
+    if (previousStatus !== currentFilters.status) {
+        await fetchAndRenderOrders();
+        return;
+    }
+
+    applyFiltersAndRender();
+}
+
+async function handleFilterAllStatus() {
+    const statusFilter = document.getElementById('statusFilter');
+    if (statusFilter) {
+        statusFilter.value = '';
+    }
+
+    currentFilters.status = '';
+    await fetchAndRenderOrders();
+}
+
 async function handleRefresh() {
     const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
     const dateFromInput = document.getElementById('dateFromInput');
     const dateToInput = document.getElementById('dateToInput');
 
     if (searchInput) searchInput.value = '';
+    if (statusFilter) statusFilter.value = '';
     if (dateFromInput) dateFromInput.value = '';
     if (dateToInput) dateToInput.value = '';
 
     currentFilters.keyword = '';
+    currentFilters.status = '';
     currentFilters.dateFrom = '';
     currentFilters.dateTo = '';
 
@@ -518,6 +550,9 @@ function handleExportExcel() {
     const subtitleParts = [];
     if (currentFilters.keyword) {
         subtitleParts.push(`Từ khóa: ${currentFilters.keyword}`);
+    }
+    if (currentFilters.status) {
+        subtitleParts.push(`Trạng thái: ${getOrderStatusLabel(currentFilters.status)}`);
     }
     if (currentFilters.dateFrom || currentFilters.dateTo) {
         subtitleParts.push(`Ngày: ${currentFilters.dateFrom || '...'} - ${currentFilters.dateTo || '...'}`);
@@ -590,7 +625,7 @@ function normalizeOrderStatus(status) {
         return 'PENDING';
     }
 
-    return status;
+    return String(status || '').trim().toUpperCase();
 }
 
 function normalizePaymentStatus(status) {
@@ -681,6 +716,23 @@ function normalizeSearchText(text) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
+}
+
+function buildOrdersEndpoint(status) {
+    const normalizedStatus = normalizeOrderStatus(status);
+    if (!normalizedStatus) {
+        return ORDERS_ENDPOINT;
+    }
+
+    const params = new URLSearchParams({ status: normalizedStatus });
+    return `${ORDERS_ENDPOINT}?${params.toString()}`;
+}
+
+function syncFiltersFromInputs() {
+    currentFilters.keyword = document.getElementById('searchInput')?.value?.trim() || '';
+    currentFilters.status = document.getElementById('statusFilter')?.value || '';
+    currentFilters.dateFrom = document.getElementById('dateFromInput')?.value || '';
+    currentFilters.dateTo = document.getElementById('dateToInput')?.value || '';
 }
 
 // Expose functions for compatibility

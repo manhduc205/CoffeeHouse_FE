@@ -72,7 +72,8 @@
 #orders .search-form {
     display: flex;
     gap: 12px;
-    max-width: 700px;
+    max-width: 100%;
+    flex-wrap: wrap;
     margin-bottom: 24px;
 }
 
@@ -88,6 +89,26 @@
 
 #orders .search-input:focus {
     border-color: #b6da9f;
+}
+
+#orders .search-select {
+    min-width: 220px;
+}
+
+#orders .btn-secondary {
+    padding: 12px 22px;
+    background: #edf2f7;
+    color: #2d3748;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#orders .btn-secondary:hover {
+    background: #e2e8f0;
 }
 
 /* Table Styles */

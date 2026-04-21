@@ -15,21 +15,20 @@ import { BASE_URL } from '../../../utils/config.js';
  * @returns {Promise}
  */
 async function searchProducts(keyword, categoryId = null) {
-    const params = new URLSearchParams({ q: keyword });
-    if (categoryId) {
-        params.append('categoryId', categoryId);
-    }
-    return await fetchWithAuth(`/products/search?${params.toString()}`, {
-        method: 'GET'
-    });
-}
+    const params = new URLSearchParams();
+    const normalizedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
 
-/**
- * Get all products
- * @returns {Promise}
- */
-async function getAllProducts() {
-    return await fetchWithAuth('/products', {
+    if (normalizedKeyword) {
+        params.append('q', normalizedKeyword);
+    }
+
+    if (categoryId !== null && categoryId !== undefined && categoryId !== '') {
+        params.append('categoryId', String(categoryId));
+    }
+
+    const endpoint = params.toString() ? `/products/search?${params.toString()}` : '/products/search';
+
+    return await fetchWithAuth(endpoint, {
         method: 'GET'
     });
 }
@@ -109,10 +108,6 @@ async function loadCategories() {
         if (response.success && response.data) {
             categories = Array.isArray(response.data) ? response.data : [];
             renderCategories();
-
-            if (categories.length > 0) {
-                currentCategoryId = categories[0].id;
-            }
         }
     } catch (error) {
         console.error('Error loading categories:', error);
@@ -125,16 +120,11 @@ async function loadCategories() {
 async function loadProducts() {
     try {
         showLoading();
-        const response = await getAllProducts();
+        const response = await searchProducts();
 
         if (response.success && response.data) {
             menuItems = Array.isArray(response.data) ? response.data : [];
-
-            if (currentCategoryId) {
-                renderMenuByCategory(currentCategoryId);
-            } else {
-                renderMenuGrid(menuItems);
-            }
+            renderMenuGrid(menuItems);
         }
     } catch (error) {
         console.error('Error loading products:', error);
@@ -158,10 +148,10 @@ function renderCategories() {
         categoryStartIndex + maxVisible
     );
 
-    categoriesToShow.forEach((cat, idx) => {
-        const isFirst = categoryStartIndex === 0 && idx === 0;
+    categoriesToShow.forEach((cat) => {
+        const isActive = String(currentCategoryId ?? '') === String(cat.id ?? '');
         const card = document.createElement("div");
-        card.className = "category-card" + (isFirst ? " active" : "");
+        card.className = "category-card" + (isActive ? " active" : "");
         card.dataset.categoryId = cat.id;
         card.style.minWidth = "180px";
         card.style.flex = "0 0 auto";

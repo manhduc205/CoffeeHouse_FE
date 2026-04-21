@@ -130,6 +130,23 @@ async function cancelOrderAPI(orderId) {
     });
 }
 
+/**
+ * Update note for a specific order item (Staff/Admin)
+ * @param {number} orderId - Order ID
+ * @param {number} itemId - Order item ID
+ * @param {string} note - New note content
+ * @returns {Promise}
+ */
+async function updateOrderItemNoteAPI(orderId, itemId, note) {
+    return await fetchWithAuth(`/orders/${orderId}/items/${itemId}/note`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+            orderItemId: itemId,
+            note: note
+        })
+    });
+}
+
 // ========== GLOBAL STATE ==========
 let orders = [];
 let currentFilter = {
@@ -372,9 +389,15 @@ async function openOrderDetail(orderId) {
         items.forEach(item => {
             const subtotal = (item.priceAtPurchase || item.price || 0) * (item.quantity || 0);
             total += subtotal;
+            const orderItemId = Number(item.id ?? item.orderItemId ?? 0);
+            const encodedItemNote = encodeURIComponent(item.note || '');
 
             const noteDisplay = item.note ?
-                `<div style="font-size:0.85rem;color:#666;margin-top:5px;">Ghi chú: ${item.note}</div>` : '';
+                `<div style="font-size:0.85rem;color:#666;margin-top:5px;">Ghi chú: ${escapeHtml(item.note)}</div>` : '';
+
+            const editItemNoteBtn = orderItemId > 0
+                ? `<button class="action-btn" onclick="window.openEditItemNoteModal(${orderItemId}, '${encodedItemNote}')">Sửa</button>`
+                : '<button class="action-btn" disabled style="opacity:0.5;cursor:not-allowed;">Sửa</button>';
 
             html += `
                 <tr>
@@ -392,9 +415,7 @@ async function openOrderDetail(orderId) {
                     <td>${formatCurrency(item.priceAtPurchase || item.price || 0)}</td>
                     <td><strong>${formatCurrency(subtotal)}</strong></td>
                     <td>
-                        <button class="action-btn" onclick="window.openEditItemNoteModal(${item.id}, '${(item.note || '').replace(/'/g, "\\'")}')">
-                            Sửa
-                        </button>
+                        ${editItemNoteBtn}
                     </td>
                 </tr>
             `;
@@ -576,8 +597,21 @@ async function updateOrderStatus(orderId, status) {
 }
 
 // ========== EDIT ITEM NOTE ==========
-function openEditItemNoteModal(itemId, currentNote) {
-    document.getElementById('edit-item-id').value = itemId;
+function openEditItemNoteModal(itemId, encodedNote = '') {
+    const normalizedItemId = Number.parseInt(itemId, 10);
+    if (!Number.isFinite(normalizedItemId) || normalizedItemId <= 0) {
+        showError('Không xác định được món cần sửa ghi chú');
+        return;
+    }
+
+    let currentNote = '';
+    try {
+        currentNote = decodeURIComponent(encodedNote || '');
+    } catch (error) {
+        currentNote = '';
+    }
+
+    document.getElementById('edit-item-id').value = normalizedItemId;
     document.getElementById('edit-item-note').value = currentNote;
     document.getElementById('editItemNoteModal').style.display = 'flex';
 }
@@ -589,7 +623,7 @@ function closeEditItemNoteModal() {
 async function submitEditItemNote(event) {
     event.preventDefault();
 
-    const itemId = parseInt(document.getElementById('edit-item-id').value);
+    const itemId = Number.parseInt(document.getElementById('edit-item-id').value, 10);
     const newNote = document.getElementById('edit-item-note').value;
 
     if (!currentOrderDetailId) {
@@ -597,24 +631,24 @@ async function submitEditItemNote(event) {
         return;
     }
 
+    if (!Number.isFinite(itemId) || itemId <= 0) {
+        showError('Không xác định được món cần sửa ghi chú');
+        return;
+    }
+
     try {
         showLoading();
-        
-        // Call API to update order item note
-        const response = await fetchWithAuth(`/orders/${currentOrderDetailId}/items/${itemId}/note`, {
-            method: 'PATCH',
-            body: JSON.stringify({ note: newNote })
-        });
-        
-        if (response.success) {
-            showSuccess(response.message || 'Cập nhật ghi chú thành công!');
-            closeEditItemNoteModal();
 
-            // Refresh the order details
-            await openOrderDetail(currentOrderDetailId);
-        } else {
+        const response = await updateOrderItemNoteAPI(currentOrderDetailId, itemId, newNote);
+        if (response?.success === false) {
             throw new Error(response.message || 'Cập nhật thất bại');
         }
+
+        showSuccess(response?.message || 'Cập nhật ghi chú thành công!');
+        closeEditItemNoteModal();
+
+        // Refresh the order details
+        await openOrderDetail(currentOrderDetailId);
     } catch (error) {
         console.error('Error updating item note:', error);
         showError(error.message || 'Không thể cập nhật ghi chú');
@@ -792,6 +826,16 @@ function showError(message) {
 
 function showSuccess(message) {
     alert(message);
+}
+
+function escapeHtml(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    const div = document.createElement('div');
+    div.textContent = String(value);
+    return div.innerHTML;
 }
 
 // ========== EVENT LISTENERS ==========

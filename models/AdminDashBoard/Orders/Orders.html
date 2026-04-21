@@ -23,9 +23,19 @@
                     <div style="margin-bottom: 24px;">
                         <div class="search-form">
                             <input type="text" id="searchInput" class="search-input" placeholder="Tìm theo mã đơn, tên khách, SĐT nhận...">
+                            <select id="statusFilter" class="search-input search-select" style="max-width: 220px;">
+                                <option value="">Tất cả trạng thái</option>
+                                <option value="PENDING">Chờ xử lý</option>
+                                <option value="PREPARING">Đang pha chế</option>
+                                <option value="READY">Sẵn sàng</option>
+                                <option value="SHIPPING">Đang giao</option>
+                                <option value="COMPLETED">Hoàn thành</option>
+                                <option value="CANCELLED">Đã hủy</option>
+                            </select>
                             <input type="date" id="dateFromInput" class="search-input" style="max-width: 150px;">
                             <input type="date" id="dateToInput" class="search-input" style="max-width: 150px;">
                             <button type="button" id="btnSearch" class="btn-primary">Tìm kiếm</button>
+                            
                         </div>
                     </div>
 
