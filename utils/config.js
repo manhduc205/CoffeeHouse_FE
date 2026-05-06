@@ -1,2 +1,2 @@
-export const BASE_URL = 'https://backend-spring-coffee.onrender.com';
+export const BASE_URL = 'http://localhost:8080';
 

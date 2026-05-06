@@ -403,7 +403,17 @@ async function loadCart() {
             // Gọi endpoint myCart
             const res = await window.fetchWithAuth('/cart-items/myCart');
             if (res && res.success && Array.isArray(res.data)) {
-                cart = await enrichCartItems(res.data);
+                cart = res.data.map(item => ({
+                    cartItemId: item.id,
+                    userId: item.userId,
+                    productSizeId: item.productSizeId,
+                    quantity: item.quantity,
+                    id: item.productSizeId, // Frontend expects some product id, we can use id if available, but backend didn't map productId directly. Let's map it from what we have.
+                    productName: item.productName || 'Sản phẩm',
+                    size: item.sizeName || 'M',
+                    price: item.price || 0,
+                    productImage: item.productImageUrl || '☕',
+                }));
                 localStorage.setItem('cart', JSON.stringify(cart));
             } else {
                 cart = [];
@@ -423,44 +433,6 @@ async function loadCart() {
     updateCartBadge();
 }
 
-/**
- * Enrich cart item (chỉ có productSizeId) với thông tin tên/giá/ảnh từ sản phẩm
- */
-async function enrichCartItems(cartItems) {
-    if (!cartItems || cartItems.length === 0) return [];
-    try {
-        const res = await window.fetchWithoutAuth('/products');
-        const products = Array.isArray(res) ? res : (res?.data || res?.content || []);
-
-        return cartItems.map(item => {
-            let foundProduct = null;
-            let foundSize = null;
-            for (const p of products) {
-                const size = (p.sizes || []).find(s => s.id === item.productSizeId);
-                if (size) { foundProduct = p; foundSize = size; break; }
-            }
-            return {
-                cartItemId: item.id,
-                userId: item.userId,
-                productSizeId: item.productSizeId,
-                quantity: item.quantity,
-                id: foundProduct?.id ?? null,
-                productName: foundProduct?.name ?? 'Sản phẩm',
-                size: foundSize?.sizeName ?? 'M',
-                price: foundSize?.price ?? 0,
-                productImage: foundProduct?.imageUrl ?? '☕',
-            };
-        });
-    } catch {
-        return cartItems.map(item => ({
-            cartItemId: item.id,
-            userId: item.userId,
-            productSizeId: item.productSizeId,
-            quantity: item.quantity,
-            productName: 'Sản phẩm', size: 'M', price: 0, productImage: '☕',
-        }));
-    }
-}
 
 function loadCartFromStorage() {
     try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); }
