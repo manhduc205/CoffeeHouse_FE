@@ -1,14 +1,8 @@
-/**
- * CheckoutPage.js - Checkout Page Logic
- * Handles customer info, shipping, payment method selection, and order submission
- */
-
-// ========== API CONFIGURATION ==========
 const VOUCHERS_ENDPOINT = '/vouchers/my-vouchers/available';
 const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
 const CHECKOUT_BACK_ROUTE_KEY = 'checkoutBackRoute';
 
-// ========== STATE ==========
+
 let cartItems = [];
 let allVouchers = [];
 let selectedVoucher = null;
@@ -126,7 +120,7 @@ async function fetchCartFromAPI() {
     }
 
     try {
-        // Bước 1: Lấy danh sách cart items của user hiện tại
+        // Lấy danh sách cart items của user hiện tại
         const cartRes = await window.fetchWithAuth('/cart-items/myCart');
         if (!cartRes || !cartRes.success || !Array.isArray(cartRes.data) || cartRes.data.length === 0) {
             cartItems = [];
@@ -134,47 +128,16 @@ async function fetchCartFromAPI() {
             return;
         }
 
-        const rawItems = cartRes.data;
-
-        // Bước 2: Enrich với thông tin sản phẩm (tên, giá, ảnh) từ /products
-        try {
-            const productsRes = await window.fetchWithoutAuth('/products');
-            const products = Array.isArray(productsRes)
-                ? productsRes
-                : (productsRes?.data || productsRes?.content || []);
-
-            cartItems = rawItems.map(item => {
-                let foundProduct = null;
-                let foundSize = null;
-                for (const p of products) {
-                    const size = (p.sizes || []).find(s => s.id === item.productSizeId);
-                    if (size) { foundProduct = p; foundSize = size; break; }
-                }
-                return {
-                    cartItemId: item.id,
-                    userId: item.userId,
-                    productSizeId: item.productSizeId,
-                    quantity: item.quantity,
-                    productName: foundProduct?.name ?? 'Sản phẩm',
-                    size: foundSize?.sizeName ?? 'M',
-                    price: foundSize?.price ?? 0,
-                    productImage: foundProduct?.imageUrl ?? '☕',
-                };
-            });
-        } catch (enrichErr) {
-            // Nếu không enrich được, vẫn hiển thị với thông tin cơ bản
-            console.warn('Không thể enrich cart items:', enrichErr);
-            cartItems = rawItems.map(item => ({
-                cartItemId: item.id,
-                userId: item.userId,
-                productSizeId: item.productSizeId,
-                quantity: item.quantity,
-                productName: 'Sản phẩm',
-                size: 'M',
-                price: 0,
-                productImage: '☕',
-            }));
-        }
+        cartItems = cartRes.data.map(item => ({
+            cartItemId: item.id,
+            userId: item.userId,
+            productSizeId: item.productSizeId,
+            quantity: item.quantity,
+            productName: item.productName || 'Sản phẩm',
+            size: item.sizeName || 'M',
+            price: item.price || 0,
+            productImage: item.productImageUrl || '☕',
+        }));
     } catch (err) {
         console.error('fetchCartFromAPI error:', err);
         cartItems = [];
