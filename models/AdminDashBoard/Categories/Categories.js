@@ -93,6 +93,7 @@ function renderTable(categories) {
     `).join('');
 }
 
+
 function showTableEmpty() {
     const tbody = document.getElementById('categoriesTableBody');
     tbody.innerHTML = `
