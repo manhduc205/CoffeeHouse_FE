@@ -1,253 +1,211 @@
-/**
- * Login.js - Frontend Logic for User Authentication
- * Handles login/signup navigation, form validation, and API integration
- */
-
 import { loginApi, fetchWithAuth } from '../../utils/api.js';
 
-// ========== DOM ELEMENTS ==========
-const loginForm = document.getElementById('loginForm');
-const usernameInput = document.getElementById('username');
-const passwordInput = document.getElementById('password');
-const togglePasswordBtn = document.getElementById('togglePassword');
-const rememberCheckbox = document.getElementById('remember');
-const loginBtn = document.getElementById('loginBtn');
-const registerBtn = document.getElementById('registerBtn');
+const ROUTES = {
+    customer: '../UserDashBoard/index.html',
+    employee: '../EmployeeDashBoard/MasterLayout.html',
+    barista: '../BaristaDashBoard/BaristaDashLayout.html',
+    shipper: '../ShipperDashBoard/ShipperLayout.html',
+    admin: '../AdminDashBoard/AdminLayout.html'
+};
 
-// ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
-    initializeEventListeners();
-    restoreRememberedUsername();
-    checkExistingToken();
-});
+const ROLE_MAP = {
+    ADMIN: 'admin',
+    STAFF: 'employee',
+    BARISTA: 'barista',
+    SHIPPER: 'shipper',
+    USER: 'customer'
+};
 
-// ========== EVENT LISTENERS ==========
-function initializeEventListeners() {
-    // Password visibility toggle
-    if (togglePasswordBtn) {
-        togglePasswordBtn.addEventListener('click', togglePasswordVisibility);
-    }
+const elements = {
+    form: document.getElementById('loginForm'),
+    username: document.getElementById('username'),
+    password: document.getElementById('password'),
+    togglePassword: document.getElementById('togglePassword'),
+    loginBtn: document.getElementById('loginBtn'),
+    registerBtn: document.getElementById('registerBtn')
+};
 
-    if (loginBtn) {
-        loginBtn.addEventListener('click', loginAs);
-    }
+document.addEventListener('DOMContentLoaded', initLoginPage);
 
-    if (registerBtn) {
-        registerBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            handleRegister();
-        });
-    }
-
-    // Enter key to submit
-    if (loginForm) {
-        loginForm.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                loginAs();
-            }
-        });
-    }
+function initLoginPage() {
+    bindEvents();
+    redirectIfAuthenticated();
 }
 
-// ========== PASSWORD VISIBILITY TOGGLE ==========
+function bindEvents() {
+    elements.togglePassword?.addEventListener('click', togglePasswordVisibility);
+    elements.loginBtn?.addEventListener('click', handleLogin);
+    elements.registerBtn?.addEventListener('click', goToSignup);
+    elements.form?.addEventListener('submit', submitLoginForm);
+    elements.form?.addEventListener('keypress', submitLoginOnEnter);
+}
+
+function submitLoginForm(event) {
+    event.preventDefault();
+    handleLogin();
+}
+
+function submitLoginOnEnter(event) {
+    if (event.key !== 'Enter') return;
+
+    event.preventDefault();
+    handleLogin();
+}
+
 function togglePasswordVisibility() {
-    const isPassword = passwordInput.type === 'password';
-    passwordInput.type = isPassword ? 'text' : 'password';
+    const isHidden = elements.password.type === 'password';
+    elements.password.type = isHidden ? 'text' : 'password';
 
-    const icon = togglePasswordBtn.querySelector('i');
-    if (icon) {
-        if (isPassword) {
-            icon.classList.remove('fa-eye');
-            icon.classList.add('fa-eye-slash');
-        } else {
-            icon.classList.remove('fa-eye-slash');
-            icon.classList.add('fa-eye');
-        }
-    }
+    const icon = elements.togglePassword.querySelector('i');
+    icon?.classList.toggle('fa-eye', !isHidden);
+    icon?.classList.toggle('fa-eye-slash', isHidden);
 }
 
-// ========== LOGIN HANDLER ==========
-async function loginAs() {
-    // Validate form
-    if (!usernameInput.value.trim()) {
-        showAlert('Vui lòng nhập tên đăng nhập', 'error');
-        usernameInput.focus();
-        return;
-    }
+async function handleLogin() {
+    if (!isValidLoginForm()) return;
 
-    if (!passwordInput.value) {
-        showAlert('Vui lòng nhập mật khẩu', 'error');
-        passwordInput.focus();
-        return;
-    }
+    setLoginLoading(true);
 
     try {
-        // Set loading state
-        const buttons = document.querySelectorAll('.btn-login');
-        buttons.forEach(btn => {
-            btn.disabled = true;
-            btn.classList.add('loading');
-        });
+        const token = await authenticate();
+        const decodedToken = decodeJwt(token);
+        const userType = getUserType(decodedToken.authorities);
+        const user = await buildUserSession(decodedToken, userType, token);
 
-        // Make API call
-        const responseData = await loginApi({
-            username: usernameInput.value.trim(),
-            password: passwordInput.value
-        });
-
-        // Store auth token and user data
-        if (responseData.success && responseData.data) {
-            const token = responseData.data;
-            sessionStorage.setItem('authToken', token);
-
-            // Giải mã JWT để lấy authorities
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-            }).join(''));
-            const decodedToken = JSON.parse(jsonPayload);
-
-            const authorities = decodedToken.authorities || [];
-            let determinedUserType = 'customer'; // mặc định
-
-            if (authorities.includes('ADMIN')) {
-                determinedUserType = 'admin';
-            } else if (authorities.includes('USER')) {
-                determinedUserType = 'customer'; // Hoặc 'user' tùy bạn map ở hàm chuyển hướng
-            }
-            else if (authorities.includes('STAFF')){
-                determinedUserType = 'employee';
-            }
-            else if (authorities.includes('SHIPPER')) {
-                determinedUserType = 'shipper';
-            }
-            else if (authorities.includes('BARISTA')) {
-                determinedUserType = 'barista';
-            }
-
-            const fallbackUser = {
-                username: decodedToken.sub,
-                id: decodedToken.id,
-                role: determinedUserType
-            };
-
-            let resolvedUser = fallbackUser;
-            try {
-                const meResponse = await fetchWithAuth('/users/me');
-                const profile = (meResponse && meResponse.success) ? meResponse.data : (meResponse?.data || meResponse);
-                if (profile && typeof profile === 'object') {
-                    resolvedUser = { ...fallbackUser, ...profile, role: determinedUserType };
-                }
-            } catch (profileError) {
-                console.warn('Không thể lấy thông tin /users/me ngay sau login, dùng dữ liệu fallback từ token.', profileError);
-            }
-
-            sessionStorage.setItem('user', JSON.stringify(resolvedUser));
-            sessionStorage.setItem('userType', determinedUserType);
-
-            // Remember username if checkbox is checked
-            if (rememberCheckbox.checked) {
-                localStorage.setItem('rememberedUsername', usernameInput.value);
-            } else {
-                localStorage.removeItem('rememberedUsername');
-            }
-
-            showAlert(responseData.message || 'Đăng nhập thành công! Đang chuyển hướng...', 'success');
-
-            // Redirect based on user type
-            setTimeout(() => {
-                redirectToAppropriatePages(determinedUserType);
-            }, 500);
-        } else {
-            throw new Error(responseData.message || 'Đăng nhập thất bại.');
-        }
+        saveSession(token, user, userType);
+        showAlert('Đăng nhập thành công! Đang chuyển hướng...', 'success');
+        redirectAfterDelay(userType);
     } catch (error) {
         console.error('Login error:', error);
         showAlert(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.', 'error');
-
-        // Remove loading state
-        const buttons = document.querySelectorAll('.btn-login');
-        buttons.forEach(btn => {
-            btn.disabled = false;
-            btn.classList.remove('loading');
-        });
+        setLoginLoading(false);
     }
 }
 
-// ========== REDIRECT TO APPROPRIATE PAGES ==========
-function redirectToAppropriatePages(userType) {
-    const redirectMap = {
-        customer: '../UserDashBoard/index.html',
-        employee: '../EmployeeDashBoard/MasterLayout.html',
-        barista: '../BaristaDashBoard/BaristaDashLayout.html',
-        shipper: '../ShipperDashBoard/ShipperLayout.html',
-        admin: '../AdminDashBoard/AdminLayout.html'
+function isValidLoginForm() {
+    if (!elements.username.value.trim()) {
+        showAlert('Vui lòng nhập tên đăng nhập', 'error');
+        elements.username.focus();
+        return false;
+    }
+
+    if (!elements.password.value) {
+        showAlert('Vui lòng nhập mật khẩu', 'error');
+        elements.password.focus();
+        return false;
+    }
+
+    return true;
+}
+
+async function authenticate() {
+    const response = await loginApi({
+        username: elements.username.value.trim(),
+        password: elements.password.value
+    });
+
+    if (!response?.success || !response.data) {
+        throw new Error(response?.message || 'Đăng nhập thất bại.');
+    }
+
+    return response.data;
+}
+
+function decodeJwt(token) {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
+        atob(payload)
+            .split('')
+            .map(char => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`)
+            .join('')
+    );
+
+    return JSON.parse(json);
+}
+
+function getUserType(authorities = []) {
+    const role = authorities.find(authority => ROLE_MAP[authority]);
+    return ROLE_MAP[role] || 'customer';
+}
+
+async function buildUserSession(decodedToken, userType, token) {
+    const fallbackUser = {
+        id: decodedToken.id,
+        username: decodedToken.sub,
+        role: userType
     };
 
-    const redirectPath = redirectMap[userType] || '../UserDashBoard/index.html';
-    window.location.href = redirectPath;
-}
-
-// ========== SIGNUP NAVIGATION ==========
-function handleRegister() {
-    window.location.href = './Signup.html';
-}
-
-// ========== RESTORE REMEMBERED USERNAME ==========
-function restoreRememberedUsername() {
-    const rememberedUsername = localStorage.getItem('rememberedUsername');
-    if (rememberedUsername) {
-        usernameInput.value = rememberedUsername;
-        rememberCheckbox.checked = true;
+    try {
+        const response = await fetchWithAuth('/users/me', {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+        const profile = response?.success ? response.data : response?.data || response;
+        return profile && typeof profile === 'object'
+            ? { ...fallbackUser, ...profile, role: userType }
+            : fallbackUser;
+    } catch (error) {
+        console.warn('Không thể lấy thông tin /users/me, dùng dữ liệu từ token.', error);
+        return fallbackUser;
     }
 }
 
-// ========== CHECK EXISTING TOKEN ==========
-function checkExistingToken() {
+function saveSession(token, user, userType) {
+    sessionStorage.setItem('authToken', token);
+    sessionStorage.setItem('user', JSON.stringify(user));
+    sessionStorage.setItem('userType', userType);
+}
+
+function setLoginLoading(isLoading) {
+    document.querySelectorAll('.btn-login').forEach(button => {
+        button.disabled = isLoading;
+        button.classList.toggle('loading', isLoading);
+    });
+}
+
+function redirectIfAuthenticated() {
     const token = sessionStorage.getItem('authToken');
     const userType = sessionStorage.getItem('userType');
 
-    // If user is already logged in, redirect them
     if (token && userType) {
-        // Give them 1 second to see the page
-        setTimeout(() => {
-            redirectToAppropriatePages(userType);
-        }, 500);
+        redirectAfterDelay(userType);
     }
 }
 
-// ========== ALERT HELPER ==========
+function redirectAfterDelay(userType) {
+    setTimeout(() => redirectToUserPage(userType), 500);
+}
+
+function redirectToUserPage(userType) {
+    window.location.href = ROUTES[userType] || ROUTES.customer;
+}
+
+function goToSignup(event) {
+    event.preventDefault();
+    window.location.href = './Signup.html';
+}
+
 function showAlert(message, type = 'info') {
-    // Remove existing alerts
-    const existingAlerts = document.querySelectorAll('.alert');
-    existingAlerts.forEach(alert => alert.remove());
+    document.querySelectorAll('.alert').forEach(alert => alert.remove());
 
-    // Create alert element
-    const alertDiv = document.createElement('div');
-    alertDiv.className = `alert alert-${type} show`;
-    alertDiv.setAttribute('role', 'alert');
-    alertDiv.textContent = message;
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} show`;
+    alert.setAttribute('role', 'alert');
+    alert.textContent = message;
 
-    // Insert at the top of the form
-    const loginForm = document.getElementById('loginForm');
-    if (loginForm) {
-        loginForm.parentNode.insertBefore(alertDiv, loginForm);
-    }
+    elements.form?.parentNode.insertBefore(alert, elements.form);
 
-    // Auto-remove success alerts after 3 seconds
     if (type === 'success') {
-        setTimeout(() => {
-            alertDiv.remove();
-        }, 3000);
+        setTimeout(() => alert.remove(), 3000);
     }
 }
 
-// ========== LOGOUT HELPER ==========
 function logout() {
     sessionStorage.removeItem('authToken');
     sessionStorage.removeItem('user');
     sessionStorage.removeItem('userType');
     window.location.href = './Login.html';
 }
+
+window.logout = logout;

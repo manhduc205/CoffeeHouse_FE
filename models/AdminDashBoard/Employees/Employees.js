@@ -1,507 +1,388 @@
-/**
- * Employees.js - Frontend Logic for Employees Management (HR)
- * Handles CRUD operations, modal management, search, and API integration
- */
-
 import { fetchWithAuth } from '../../../utils/api.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 import { notifyFromApi, notifyMessage } from '../../../utils/notification.js';
 
-// ========== API CONFIGURATION ==========
-const EMPLOYEES_ENDPOINT = '/employees';
-const ROLES_ENDPOINT = '/roles';
+const API_URL = '/employees';
+const ROLES_API = '/roles';
+const PHONE_REGEX = /^\d{10,11}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// ========== STATE ==========
-let currentMode = 'add'; // 'add' or 'edit'
-let currentEmployeeId = null;
-let allEmployees = [];
-let allRoles = [];
-let displayedEmployees = [];
-let currentSearchKeyword = '';
+let employees = [];
+let roles = [];
+let editingEmployee = null;
+let searchKeyword = '';
 
-const employeesSection = document.getElementById('employees');
+const getName = (emp) => emp.fullName || emp.fullname || emp.name || '';
+const getPhone = (emp) => {
+  const usernameAsPhone = (emp?.username && /^\d{9,11}$/.test(emp.username)) ? emp.username : '';
+  const rawPhone = emp?.phoneNumber ?? emp?.phone ?? usernameAsPhone;
+  if (!rawPhone) return '';
+  const digits = String(rawPhone).replace(/\D/g, '');
+  return digits.length === 9 ? `0${digits}` : digits;
+};
 
-// ========== INITIALIZATION ==========
-function initializeEmployeesPage() {
-    initializeEventListeners();
-    loadRolesForDropdown();
-    fetchAndRenderEmployees();
+const normalizeText = (text = '') =>
+  String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+
+const escapeHtml = (value = '') =>
+  value.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+const formatCurrency = (value) => {
+  const num = parseFloat(value);
+  if (isNaN(num)) return '0 VND';
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', minimumFractionDigits: 0 }).format(num);
+};
+
+const formatDate = (dateString) => {
+  if (!dateString) return '-';
+  try {
+    return new Date(dateString).toLocaleDateString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  } catch {
+    return dateString;
+  }
+};
+
+const formatDateForInput = (dateString) => {
+  if (!dateString) return '';
+  try {
+    const date = new Date(dateString);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  } catch {
+    return '';
+  }
+};
+
+function initEmployeesPage() {
+  bindEvents();
+  loadRoles();
+  loadEmployees();
 }
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeEmployeesPage);
+  document.addEventListener('DOMContentLoaded', initEmployeesPage);
 } else {
-    initializeEmployeesPage();
+  initEmployeesPage();
 }
 
-// ========== EVENT LISTENERS ==========
-function initializeEventListeners() {
-    const searchInput = employeesSection?.querySelector('#searchInput') || document.getElementById('searchInput');
-    const btnSearch = employeesSection?.querySelector('#btnSearch') || document.getElementById('btnSearch');
+function bindEvents() {
+  const btnAddEmployee = document.getElementById('btnAddEmployee');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+  const btnCancelModal = document.getElementById('btnCancelModal');
+  const employeeForm = document.getElementById('employeeForm');
+  const btnSearch = document.getElementById('btnSearch');
+  const btnExportExcel = document.getElementById('btnExportExcel');
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const searchInput = document.getElementById('searchInput');
+  const employeeModal = document.getElementById('employeeModal');
 
-    // Modal Controls
-    document.getElementById('btnAddEmployee')?.addEventListener('click', () => openEmployeeModal('add'));
-    document.getElementById('btnCloseModal')?.addEventListener('click', closeEmployeeModal);
-    document.getElementById('btnCancelModastaffl')?.addEventListener('click', closeEmployeeModal);
-
-    // Form Submission
-    document.getElementById('employeeForm')?.addEventListener('submit', handleFormSubmit);
-
-    // Search
-    btnSearch?.addEventListener('click', handleSearch);
-    searchInput?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') handleSearch();
+  if (btnAddEmployee) {
+    btnAddEmployee.addEventListener('click', function() {
+      openModal('add');
     });
+  }
 
-    // Export Excel
-    document.getElementById('btnExportExcel')?.addEventListener('click', handleExportExcel);
+  if (btnCloseModal) {
+    btnCloseModal.addEventListener('click', closeModal);
+  }
 
-    // Sidebar Toggle
-    document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
+  if (btnCancelModal) {
+    btnCancelModal.addEventListener('click', closeModal);
+  }
 
-    // Close modal when clicking outside
-    document.getElementById('employeeModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'employeeModal') {
-            closeEmployeeModal();
-        }
+  if (employeeForm) {
+    employeeForm.addEventListener('submit', saveEmployee);
+  }
+
+  if (btnSearch) {
+    btnSearch.addEventListener('click', searchEmployees);
+  }
+
+  if (btnExportExcel) {
+    btnExportExcel.addEventListener('click', exportEmployees);
+  }
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', function() {
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar) {
+        sidebar.classList.toggle('collapsed');
+      }
     });
-}
+  }
 
-// ========== LOAD ROLES DROPDOWN ==========fetchwi
-async function loadRolesForDropdown() {
-    try {
-        const responseData = await fetchWithAuth(ROLES_ENDPOINT);
-        const roles = responseData.data || responseData;
-        allRoles = Array.isArray(roles) ? roles : [];
-        populateRoleDropdown(allRoles);
-    } catch (error) {
-        console.error('Error loading roles:', error);
-    }
-}
-
-function populateRoleDropdown(roles) {
-    const roleSelect = document.getElementById('role');
-    if (!roleSelect) return;
-
-    // Clear existing options except the default
-    roleSelect.innerHTML = '<option value="">-- Chọn vai trò --</option>';
-
-    // Add roles
-    roles.forEach(role => {
-        // Assume you only want specific roles, or you can just add all that aren't CUSTOMER
-        const option = document.createElement('option');
-        const roleId = role.id || role;
-        const roleName = role.name || role;
-        option.value = roleId;
-        option.textContent = roleName;
-        roleSelect.appendChild(option);
+  if (searchInput) {
+    searchInput.addEventListener('keypress', function(event) {
+      if (event.key === 'Enter') {
+        searchEmployees();
+      }
     });
-}
+  }
 
-// ========== FETCH & RENDER DATA ==========
-async function fetchAndRenderEmployees() {
-    try {
-        const data = await fetchWithAuth(EMPLOYEES_ENDPOINT);
-        
-        // Handle both direct array and wrapped response
-        allEmployees = Array.isArray(data) ? data : (data.data || data.content || []);
-        applySearchAndRenderEmployees();
-    } catch (error) {
-        console.error('Error fetching employees:', error);
-        displayedEmployees = [];
-        showTableEmpty();
-        updateTotalCount(0);
-    }
-}
-
-function applySearchAndRenderEmployees() {
-    displayedEmployees = filterEmployees(allEmployees, currentSearchKeyword);
-    renderTable(displayedEmployees);
-    updateTotalCount(displayedEmployees.length);
-}
-
-function filterEmployees(employees, keyword) {
-    const normalizedKeyword = normalizeSearchText(keyword);
-    if (!normalizedKeyword) {
-        return employees;
-    }
-
-    return employees.filter((employee) => {
-        const displayName = employee.fullName || employee.fullname || employee.name || '';
-        return normalizeSearchText(displayName).includes(normalizedKeyword);
+  if (employeeModal) {
+    employeeModal.addEventListener('click', function(event) {
+      if (event.target.id === 'employeeModal') {
+        closeModal();
+      }
     });
+  }
 }
 
-function renderTable(employees) {
-    const tbody = document.getElementById('employeesTableBody');
-
-    if (!employees || employees.length === 0) {
-        tbody.innerHTML = `
-            <tr id="emptyState">
-                <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
-                    📭 Không có nhân viên nào!
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    tbody.innerHTML = employees.map((employee, index) => {
-        const displayName = employee.fullName || employee.fullname || employee.name || '-';
-        const salary = employee.salary ? formatCurrency(employee.salary) : '0 VND';
-        const hireDate = employee.hireDate || employee.createdAt ? formatDate(employee.hireDate || employee.createdAt) : '-';
-
-        return `
-            <tr>
-                <td>${index + 1}</td>
-                <td>
-                    <strong>${escapeHtml(employee.username || '-')}</strong>
-                </td>
-                <td>
-                    <span>${escapeHtml(displayName)}</span>
-                </td>
-                <td>
-                    <span class="role-badge ${employee.roleName || employee.role || 'ORDER'}">
-                        ${escapeHtml(employee.roleName || employee.role || 'N/A')}
-                    </span>
-                </td>
-                <td>${escapeHtml(employee.email || '-')}</td>
-                <td>${escapeHtml(getDisplayPhone(employee) || '-')}</td>
-                <td>
-                    <span class="salary-display">${salary}</span>
-                </td>
-                <td>
-                    <span class="date-display">${hireDate}</span>
-                </td>
-                <td>
-                    <button class="btn-edit" onclick="window.openEmployeeModal('edit', ${escapeJson(employee)})" title="Sửa">
-                        ✏️ Sửa
-                    </button>
-                    <button class="btn-delete" onclick="window.handleDeleteEmployee(${employee.id})" title="Xóa">
-                        🗑️ Xóa
-                    </button>
-                </td>
-            </tr>
-        `;
-    }).join('');
+async function loadRoles() {
+  try {
+    const response = await fetchWithAuth(ROLES_API);
+    roles = Array.isArray(response) ? response : response.data || [];
+    renderRoleDropdown();
+  } catch (error) {
+    console.error('Error loading roles:', error);
+  }
 }
 
-function showTableEmpty() {
-    const tbody = document.getElementById('employeesTableBody');
-    tbody.innerHTML = `
-        <tr id="emptyState">
-            <td colspan="9" style="padding: 40px; text-align: center; color: #999;">
-                📭 Không có nhân viên nào!
-            </td>
-        </tr>
-    `;
+function renderRoleDropdown() {
+  const select = document.getElementById('role');
+  if (!select) return;
+
+  select.innerHTML = '<option value="">-- Chọn vai trò --</option>' +
+    roles.map(role => `<option value="${role.id || role}">${escapeHtml(role.name || role)}</option>`).join('');
 }
 
-function updateTotalCount(count) {
-    document.getElementById('totalEmployees').textContent = count;
+async function loadEmployees() {
+  try {
+    const response = await fetchWithAuth(API_URL);
+    let data = Array.isArray(response) ? response : response.data || response.content || [];
+
+    // Sắp xếp theo ID giảm dần để giữ vị trí ổn định
+    employees = data.sort((a, b) => Number(b.id) - Number(a.id));
+
+    renderEmployees();
+  } catch (error) {
+    console.error('Error loading employees:', error);
+    employees = [];
+    renderEmployees();
+  }
 }
 
-// ========== SUBMIT & UTILITY FUNCTIONS ==========
-window.openEmployeeModal = openEmployeeModal;
-window.handleDeleteEmployee = handleDeleteEmployee;
+function renderEmployees() {
+  const filteredEmployees = filterEmployees();
+  renderTable(filteredEmployees);
+  updateTotal(filteredEmployees.length);
+}
 
-// ========== MODAL MANAGEMENT ==========
-function openEmployeeModal(mode, employee = null) {
-    currentMode = mode;
-    const modal = document.getElementById('employeeModal');
-    const modalTitle = document.getElementById('modalTitle');
-    const form = document.getElementById('employeeForm');
-    const passwordField = document.getElementById('password');
+function filterEmployees() {
+  const keyword = normalizeText(searchKeyword);
+  if (!keyword) return employees;
+  return employees.filter((emp) => normalizeText(getName(emp)).includes(keyword));
+}
 
-    // Reset form
+function renderTable(data) {
+  const tbody = document.getElementById('employeesTableBody');
+  if (!tbody) return;
+
+  if (!data.length) {
+    tbody.innerHTML = `<tr id="emptyState"><td colspan="9" style="padding: 40px; text-align: center; color: #999;">📭 Không có nhân viên nào!</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((emp, index) => createEmployeeRow(emp, index)).join('');
+}
+
+function createEmployeeRow(emp, index) {
+  const name = getName(emp);
+  const salary = formatCurrency(emp.salary || 0);
+  const hireDate = formatDate(emp.hireDate || emp.createdAt);
+  const role = emp.roleName || emp.role || 'N/A';
+
+  return `
+    <tr>
+      <td>${index + 1}</td>
+      <td><strong>${escapeHtml(emp.username || '-')}</strong></td>
+      <td>${escapeHtml(name)}</td>
+      <td><span class="role-badge ${role}">${escapeHtml(role)}</span></td>
+      <td>${escapeHtml(emp.email || '-')}</td>
+      <td>${escapeHtml(getPhone(emp) || '-')}</td>
+      <td><span class="salary-display">${salary}</span></td>
+      <td><span class="date-display">${hireDate}</span></td>
+      <td>
+        <button class="btn-edit" onclick="window.openEmployeeModalById(${emp.id})" title="Sửa">✏️ Sửa</button>
+        <button class="btn-delete" onclick="window.deleteEmployee(${emp.id}, '${escapeHtml(name)}')" title="Xóa">🗑️ Xóa</button>
+      </td>
+    </tr>`;
+}
+
+function updateTotal(total) {
+  const totalElement = document.getElementById('totalEmployees');
+  if (totalElement) {
+    totalElement.textContent = total;
+  }
+}
+
+function openEmployeeModalById(employeeId) {
+  const employee = employees.find((item) => Number(item.id) === Number(employeeId));
+  if (!employee) return notifyMessage('Không tìm thấy thông tin nhân viên!', 404);
+  openModal('edit', employee);
+}
+
+function openModal(mode, employee = null) {
+  const form = document.getElementById('employeeForm');
+  const passwordField = document.getElementById('password');
+  const modalTitle = document.getElementById('modalTitle');
+  const employeeModal = document.getElementById('employeeModal');
+
+  if (form) {
     form.reset();
+  }
 
-    if (mode === 'add') {
-        modalTitle.textContent = 'Thêm nhân viên mới';
-        document.getElementById('employeeId').value = '';
-        currentEmployeeId = null;
-        passwordField.required = true;
-        passwordField.style.display = 'block';
-    } else if (mode === 'edit' && employee) {
-        modalTitle.textContent = 'Sửa thông tin nhân viên';
-        document.getElementById('employeeId').value = employee.id || '';
-        document.getElementById('username').value = employee.username || '';
-        document.getElementById('password').value = ''; // Don't pre-fill password
-        document.getElementById('fullname').value = employee.fullName || employee.fullname || employee.name || '';
-        document.getElementById('email').value = employee.email || '';
-        document.getElementById('phone').value = getDisplayPhone(employee);
-        document.getElementById('role').value = employee.roleId || employee.role || '';
-        document.getElementById('salary').value = employee.salary || '';
-        document.getElementById('createdAt').value = formatDateForInput(employee.hireDate || employee.createdAt) || '';
-        document.getElementById('address').value = employee.address || '';
-        currentEmployeeId = employee.id;
+  if (modalTitle) {
+    modalTitle.textContent = mode === 'add' ? 'Thêm nhân viên mới' : 'Sửa thông tin nhân viên';
+  }
 
-        // Password is optional when editing
-        passwordField.required = false;
-        // Optionally hide password field for edit mode
-        // passwordField.style.display = 'none';
+  if (mode === 'add') {
+    editingEmployee = null;
+    const employeeIdField = document.getElementById('employeeId');
+    if (employeeIdField) {
+      employeeIdField.value = '';
     }
+    if (passwordField) {
+      passwordField.required = true;
+    }
+  } else {
+    editingEmployee = employee;
+    const employeeIdField = document.getElementById('employeeId');
+    const usernameField = document.getElementById('username');
+    const fullnameField = document.getElementById('fullname');
+    const emailField = document.getElementById('email');
+    const phoneField = document.getElementById('phone');
+    const roleField = document.getElementById('role');
+    const salaryField = document.getElementById('salary');
+    const createdAtField = document.getElementById('createdAt');
+    const addressField = document.getElementById('address');
 
-    modal.classList.add('active');
+    if (employeeIdField) employeeIdField.value = employee.id || '';
+    if (usernameField) usernameField.value = employee.username || '';
+    if (fullnameField) fullnameField.value = getName(employee);
+    if (emailField) emailField.value = employee.email || '';
+    if (phoneField) phoneField.value = getPhone(employee);
+    if (roleField) roleField.value = employee.roleId || employee.role || '';
+    if (salaryField) salaryField.value = employee.salary || '';
+    if (createdAtField) createdAtField.value = formatDateForInput(employee.hireDate || employee.createdAt);
+    if (addressField) addressField.value = employee.address || '';
+    if (passwordField) passwordField.required = false;
+  }
+
+  if (employeeModal) {
+    employeeModal.classList.add('active');
+  }
 }
 
-function closeEmployeeModal() {
-    const modal = document.getElementById('employeeModal');
-    modal.classList.remove('active');
-    document.getElementById('employeeForm').reset();
+function closeModal() {
+  const employeeModal = document.getElementById('employeeModal');
+  const employeeForm = document.getElementById('employeeForm');
+
+  if (employeeModal) {
+    employeeModal.classList.remove('active');
+  }
+
+  if (employeeForm) {
+    employeeForm.reset();
+  }
+
+  editingEmployee = null;
 }
 
-// ========== FORM SUBMISSION ==========
-async function handleFormSubmit(e) {
-    e.preventDefault();
+async function saveEmployee(event) {
+  event.preventDefault();
 
-    const employeeId = document.getElementById('employeeId').value;
-    const username = document.getElementById('username').value.trim();
-    const password = document.getElementById('password').value.trim();
-    const fullname = document.getElementById('fullname').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const phoneNumber = document.getElementById('phone').value.trim();
-    const roleId = document.getElementById('role').value;
-    const salary = parseFloat(document.getElementById('salary').value);
-    const createdAt = document.getElementById('createdAt').value;
-    const address = document.getElementById('address').value.trim();
+  const employeeId = document.getElementById('employeeId')?.value?.trim() || '';
+  const username = document.getElementById('username')?.value?.trim() || '';
+  const password = document.getElementById('password')?.value?.trim() || '';
+  const fullname = document.getElementById('fullname')?.value?.trim() || '';
+  const email = document.getElementById('email')?.value?.trim() || '';
+  const phoneNumber = document.getElementById('phone')?.value?.trim() || '';
+  const roleId = document.getElementById('role')?.value?.trim() || '';
+  const salary = parseFloat(document.getElementById('salary')?.value?.trim() || '0');
+  const hireDate = document.getElementById('createdAt')?.value?.trim() || '';
+  const address = document.getElementById('address')?.value?.trim() || '';
 
-    // Validation
-    if (!username) {
-        notifyMessage('Username không được để trống!', 400);
-        return;
-    }
+  // Validation
+  if (!username) return notifyMessage('Username không được để trống!', 400);
+  if (!editingEmployee && !password) return notifyMessage('Mật khẩu không được để trống!', 400);
+  if (!fullname) return notifyMessage('Họ tên không được để trống!', 400);
+  if (!email || !EMAIL_REGEX.test(email)) return notifyMessage('Email không hợp lệ!', 400);
+  if (!phoneNumber || !PHONE_REGEX.test(phoneNumber)) return notifyMessage('Số điện thoại phải có 10-11 chữ số!', 400);
+  if (!roleId) return notifyMessage('Vai trò không được để trống!', 400);
+  if (isNaN(salary) || salary < 0) return notifyMessage('Lương phải là số dương!', 400);
+  if (!hireDate) return notifyMessage('Ngày vào làm không được để trống!', 400);
 
-    if (currentMode === 'add' && !password) {
-        notifyMessage('Mật khẩu không được để trống!', 400);
-        return;
-    }
+  const payload = {
+    username,
+    fullName: fullname,
+    email,
+    phoneNumber,
+    idRole: parseInt(roleId),
+    salary,
+    hireDate,
+    address
+  };
 
-    if (!fullname) {
-        notifyMessage('Họ tên không được để trống!', 400);
-        return;
-    }
+  if (password) payload.password = password;
 
-    if (!email || !isValidEmail(email)) {
-        notifyMessage('Email không hợp lệ!', 400);
-        return;
-    }
+  try {
+    const isEdit = editingEmployee && employeeId;
+    const url = isEdit ? `${API_URL}/${employeeId}` : API_URL;
+    const method = isEdit ? 'PUT' : 'POST';
 
-    if (!phoneNumber) {
-        notifyMessage('Số điện thoại không được để trống!', 400);
-        return;
-    }
+    await fetchWithAuth(url, { method, body: JSON.stringify(payload) });
 
-    if (!/^\d{10,11}$/.test(phoneNumber)) {
-        notifyMessage('Số điện thoại phải có 10-11 chữ số!', 400);
-        return;
-    }
-
-    if (!roleId) {
-        notifyMessage('Vai trò không được để trống!', 400);
-        return;
-    }
-
-    if (isNaN(salary) || salary < 0) {
-        notifyMessage('Lương phải là số dương!', 400);
-        return;
-    }
-
-    if (!createdAt) {
-        notifyMessage('Ngày vào làm không được để trống!', 400);
-        return;
-    }
-
-    const payload = {
-        username,
-        fullName: fullname,
-        email,
-        phoneNumber,
-        idRole: parseInt(roleId), // Updated to use idRole as per request
-        salary,
-        hireDate: createdAt,
-        address
-    };
-
-    // Only include password if provided
-    if (password) {
-        payload.password = password;
-    }
-
-    try {
-        let url = EMPLOYEES_ENDPOINT;
-        let method = 'POST';
-
-        if (currentMode === 'edit' && employeeId) {
-            url += `/${employeeId}`;
-            method = 'PUT';
-        }
-
-        const data = await fetchWithAuth(url, {
-            method: method,
-            body: JSON.stringify(payload)
-        });
-
-        notifyFromApi({
-            status: data?.status || data?.code || 200,
-            message: data?.message || (currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!')
-        }, currentMode === 'add' ? 'Thêm nhân viên thành công!' : 'Cập nhật nhân viên thành công!', { fallbackStatus: 200 });
-
-        closeEmployeeModal();
-        fetchAndRenderEmployees(); // Refresh list
-    } catch (error) {
-        console.error('Error submitting form:', error);
-        notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
-    }
+    notifyMessage(isEdit ? 'Cập nhật nhân viên thành công!' : 'Thêm nhân viên thành công!', 200);
+    closeModal();
+    loadEmployees();
+  } catch (error) {
+    console.error('Error saving employee:', error);
+    notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
+  }
 }
 
-// ========== DELETE OPERATION ==========
-async function handleDeleteEmployee(employeeId) {
-    if (!confirm('Bạn có chắc chắn muốn xóa nhân viên này không?')) {
-        return;
-    }
+async function deleteEmployee(employeeId, employeeName) {
+  if (!confirm(`Bạn có chắc chắn muốn xóa nhân viên "${employeeName}" không?`)) return;
 
-    try {
-        await fetchWithAuth(`${EMPLOYEES_ENDPOINT}/${employeeId}`, {
-            method: 'DELETE'
-        });
-
-        notifyFromApi({ status: 200, message: 'Xóa nhân viên thành công!' }, 'Xóa nhân viên thành công!', { fallbackStatus: 200 });
-        fetchAndRenderEmployees(); // Refresh list
-    } catch (error) {
-        console.error('Error deleting employee:', error);
-        notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
-    }
+  try {
+    await fetchWithAuth(`${API_URL}/${employeeId}`, { method: 'DELETE' });
+    notifyMessage('Xóa nhân viên thành công!', 200);
+    loadEmployees();
+  } catch (error) {
+    console.error('Error deleting employee:', error);
+    notifyFromApi(error, 'Có lỗi xảy ra. Vui lòng thử lại!');
+  }
 }
 
-// ========== SEARCH OPERATION ==========
-function handleSearch() {
-    const searchInput = employeesSection?.querySelector('#searchInput') || document.getElementById('searchInput');
-    const keyword = searchInput?.value?.trim() || '';
-    currentSearchKeyword = keyword;
-    applySearchAndRenderEmployees();
+function searchEmployees() {
+  const searchInput = document.getElementById('searchInput');
+  searchKeyword = searchInput?.value?.trim() || '';
+  renderEmployees();
 }
 
-// ========== EXPORT EXCEL ==========
-function handleExportExcel() {
-    if (!allEmployees || allEmployees.length === 0) {
-        notifyMessage('Không có dữ liệu để xuất!', 400);
-        return;
-    }
+function exportEmployees() {
+  if (!employees.length) return notifyMessage('Không có dữ liệu để xuất!', 400);
 
-    exportToExcel({
-        filename: 'quan-ly-nhan-vien',
-        sheetName: 'Nhân Viên',
-        title: 'DANH SÁCH NHÂN VIÊN – COFFEEHOUSE',
-        headers: ['STT', 'Username', 'Họ Tên', 'Email', 'Số Điện Thoại', 'Vai Trò', 'Lương', 'Ngày Vào Làm', 'Địa Chỉ'],
-        rows: allEmployees.map((emp, idx) => [
-            idx + 1,
-            emp.username || '-',
-            emp.fullName || emp.fullname || emp.name || '-',
-            emp.email || '-',
-            getDisplayPhone(emp) || '-',
-            emp.roleName || emp.role || 'N/A',
-            emp.salary || 0,
-            formatDateVN(emp.hireDate || emp.createdAt),
-            emp.address || '-'
-        ])
-    });
+  exportToExcel({
+    filename: 'quan-ly-nhan-vien',
+    sheetName: 'Nhân Viên',
+    title: 'DANH SÁCH NHÂN VIÊN – COFFEEHOUSE',
+    headers: ['STT', 'Username', 'Họ Tên', 'Email', 'Số Điện Thoại', 'Vai Trò', 'Lương', 'Ngày Vào Làm', 'Địa Chỉ'],
+    rows: employees.map((emp, idx) => [
+      idx + 1,
+      emp.username || '-',
+      getName(emp) || '-',
+      emp.email || '-',
+      getPhone(emp) || '-',
+      emp.roleName || emp.role || 'N/A',
+      emp.salary || 0,
+      formatDateVN(emp.hireDate || emp.createdAt),
+      emp.address || '-'
+    ])
+  });
 }
 
-// ========== SIDEBAR TOGGLE ==========
-function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    sidebar.classList.toggle('collapsed');
-}
+window.openEmployeeModal = openModal;
+window.openEmployeeModalById = openEmployeeModalById;
+window.deleteEmployee = deleteEmployee;
 
-// ========== UTILITY FUNCTIONS ==========
-function escapeHtml(text) {
-    if (typeof text !== 'string') return text;
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function escapeJson(obj) {
-    try {
-        return JSON.stringify(obj).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    } catch {
-        return '{}';
-    }
-}
-
-function isValidEmail(email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-}
-
-function formatCurrency(value) {
-    if (typeof value !== 'number') {
-        value = parseFloat(value);
-    }
-    if (isNaN(value)) return '0 VND';
-    return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND',
-        minimumFractionDigits: 0
-    }).format(value);
-}
-
-function formatDate(dateString) {
-    if (!dateString) return '-';
-    try {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('vi-VN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-        });
-    } catch {
-        return dateString;
-    }
-}
-
-function formatDateForInput(dateString) {
-    if (!dateString) return '';
-    try {
-        const date = new Date(dateString);
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    } catch {
-        return '';
-    }
-}
-
-function getDisplayPhone(employee) {
-    // Chỉ lấy username làm SĐT nếu username toàn chữ số và có độ dài hợp lệ (9-11 số)
-    const usernameAsPhone = (employee?.username && /^\d{9,11}$/.test(employee.username)) ? employee.username : '';
-    const rawPhone = employee?.phoneNumber ?? employee?.phone ?? usernameAsPhone;
-    
-    if (!rawPhone) return '';
-
-    const digits = String(rawPhone).replace(/\D/g, '');
-    if (!digits) return '';
-
-    // Bù số 0 nếu DB lưu thiếu (ví dụ lưu kiểu số làm mất số 0 đầu)
-    if (digits.length === 9) {
-        return `0${digits}`;
-    }
-
-    return digits;
-}
-
-function normalizeSearchText(value) {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    return String(value)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .toLowerCase()
-        .trim();
-}
