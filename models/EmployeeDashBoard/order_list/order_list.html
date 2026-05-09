@@ -1,142 +1,66 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Đơn Hàng - Staff Dashboard</title>
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-    <!-- Master Layout CSS -->
-    <link rel="stylesheet" href="../MasterLayout.css">
-
-    <!-- Order List CSS -->
-    <link rel="stylesheet" href="order_list.css">
-    <script src="../../../utils/frontend-logger.js"></script>
-</head>
-<body>
-    <div class="staff-container">
-        <!-- SIDEBAR -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <i class="fas fa-coffee brand-icon"></i>
-                <span class="brand-name">Coffee House</span>
-            </div>
-
-            <nav class="sidebar-nav">
-                <ul class="menu-list">
-                    <li class="menu-item" data-page="staff_order">
-                        <a href="../staff_order/staff_order.html" class="menu-link">
-                            <i class="fas fa-shopping-cart menu-icon"></i>
-                            <span class="menu-text">Tạo đơn hàng</span>
-                        </a>
-                    </li>
-                    <li class="menu-item active" data-page="order_list">
-                        <a href="order_list.html" class="menu-link">
-                            <i class="fas fa-list menu-icon"></i>
-                            <span class="menu-text">Danh sách đơn</span>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-
-            <div class="sidebar-footer">
-                <a href="#" class="menu-link logout-link" id="logout-link">
-                    <i class="fas fa-sign-out-alt menu-icon"></i>
-                    <span class="menu-text">Đăng xuất</span>
-                </a>
-            </div>
-        </aside>
-
-        <!-- MAIN CONTENT -->
-        <main class="main-content">
-            <!-- HEADER -->
-            <header class="header">
-                <div style="display: flex; align-items: center;">
-                    <button class="sidebar-toggle" id="sidebarToggle">
-                        <i class="fas fa-bars"></i>
-                    </button>
-                    <h1 class="page-title" id="pageTitle">Quản Lý Đơn Hàng</h1>
-                </div>
-
-                <div class="user-profile" id="userProfile">
-                    <div class="user-avatar" id="userAvatar">NV</div>
-                    <div class="user-info">
-                        <span class="user-name" id="userName">Nhân viên</span>
-                        <span class="user-role" id="userRole">Staff</span>
-                    </div>
-                </div>
-            </header>
-
-            <!-- CONTENT WRAPPER -->
-            <div class="content-wrapper">
-                <div class="order-container">
-                    <!-- Header Actions -->
-                    <div class="order-header">
-                        <h2>Danh sách đơn hàng</h2>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <button type="button" class="filter-btn" onclick="window.location.reload();" style="background: #fff; color: #064528; border-color: #064528;">Làm mới</button>
-                            <button type="button" class="filter-btn" onclick="exportExcel()" style="background: #2e7d32; color: white; border-color: #2e7d32;">
-                                Xuất Excel
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Filter Bar -->
-                    <div class="filter-bar">
-                        <div class="filter-buttons">
-                            <a href="#" class="filter-btn active" data-status="" onclick="filterByStatus('', event)">
-                                Tất cả
-                            </a>
-                            <a href="#" class="filter-btn" data-status="PENDING" onclick="filterByStatus('PENDING', event)">
-                                Chờ xác nhận
-                            </a>
-                            <a href="#" class="filter-btn" data-status="PREPARING" onclick="filterByStatus('PREPARING', event)">
-                                Đang pha chế
-                            </a>
-                            <a href="#" class="filter-btn" data-status="READY" onclick="filterByStatus('READY', event)">
-                                Pha chế xong
-                            </a>
-                            <a href="#" class="filter-btn" data-status="COMPLETED" onclick="filterByStatus('COMPLETED', event)">
-                                Hoàn thành
-                            </a>
-                            <a href="#" class="filter-btn" data-status="CANCELLED" onclick="filterByStatus('CANCELLED', event)">
-                                Đã hủy
-                            </a>
-                        </div>
-
-                        <form class="search-box" onsubmit="searchOrders(event)">
-                            <input type="text" id="search-input" placeholder="Tìm theo mã đơn" value="">
-                            <button type="submit">Tìm kiếm</button>
-                        </form>
-                    </div>
-
-                    <!-- Order Table -->
-                    <div class="order-table-container">
-                        <table class="order-table">
-                            <thead>
-                                <tr>
-                                    <th>Mã đơn</th>
-                                    <th>Khách hàng</th>
-                                    <th>Loại đơn</th>
-                                    <th>Số bàn</th>
-                                    <th>Tổng tiền</th>
-                                    <th>Thanh toán</th>
-                                    <th>Ghi chú</th>
-                                    <th>Trạng thái</th>
-                                    <th>Hành động</th>
-                                </tr>
-                            </thead>
-                            <tbody id="order-table-body">
-                                <!-- Rows injected by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </main>
+<div class="order-container">
+    <!-- Header Actions -->
+    <div class="order-header">
+        <h2>Danh sách đơn hàng</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="filter-btn" onclick="window.location.reload();" style="background: #fff; color: #064528; border-color: #064528;">Làm mới</button>
+            <button type="button" class="filter-btn" onclick="exportExcel()" style="background: #2e7d32; color: white; border-color: #2e7d32;">
+                Xuất Excel
+            </button>
+        </div>
     </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-buttons">
+            <a href="#" class="filter-btn active" data-status="" onclick="filterByStatus('', event)">
+                Tất cả
+            </a>
+            <a href="#" class="filter-btn" data-status="PENDING" onclick="filterByStatus('PENDING', event)">
+                Chờ xác nhận
+            </a>
+            <a href="#" class="filter-btn" data-status="PREPARING" onclick="filterByStatus('PREPARING', event)">
+                Đang pha chế
+            </a>
+            <a href="#" class="filter-btn" data-status="READY" onclick="filterByStatus('READY', event)">
+                Pha chế xong
+            </a>
+            <a href="#" class="filter-btn" data-status="COMPLETED" onclick="filterByStatus('COMPLETED', event)">
+                Hoàn thành
+            </a>
+            <a href="#" class="filter-btn" data-status="CANCELLED" onclick="filterByStatus('CANCELLED', event)">
+                Đã hủy
+            </a>
+        </div>
+
+        <form class="search-box" onsubmit="searchOrders(event)">
+            <input type="text" id="search-input" placeholder="Tìm theo mã đơn" value="">
+            <button type="submit">Tìm kiếm</button>
+        </form>
+    </div>
+
+    <!-- Order Table -->
+    <div class="order-table-container">
+        <table class="order-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Loại đơn</th>
+                    <th>Số bàn</th>
+                    <th>Tổng tiền</th>
+                    <th>Thanh toán</th>
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="order-table-body">
+                <!-- Rows injected by JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
 
     <!-- Modal Chi tiết đơn hàng -->
     <div id="orderDetailModal" class="modal">
@@ -242,7 +166,3 @@
         </div>
     </div>
 
-    <!-- JavaScript -->
-    <script type="module" src="order_list.js"></script>
-</body>
-</html>

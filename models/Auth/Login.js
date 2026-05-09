@@ -2,7 +2,7 @@ import { loginApi, fetchWithAuth } from '../../utils/api.js';
 
 const ROUTES = {
     customer: '../UserDashBoard/index.html',
-    employee: '../EmployeeDashBoard/MasterLayout.html',
+    employee: '../EmployeeDashBoard/MasterLayout.html?page=staff_order',
     barista: '../BaristaDashBoard/BaristaDashLayout.html',
     shipper: '../ShipperDashBoard/ShipperLayout.html',
     admin: '../AdminDashBoard/AdminLayout.html'

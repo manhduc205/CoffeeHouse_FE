@@ -12,6 +12,101 @@ export function initMasterLayout(currentPage = '', pageTitle = 'Staff Dashboard'
     setupEventListeners();
 }
 
+const PAGE_CONFIG = {
+    staff_order: {
+        title: 'Tạo Đơn Hàng - POS',
+        html: './staff_order/staff_order.html',
+        css: './staff_order/staff_order.css',
+        module: './staff_order/staff_order.js'
+    },
+    order_list: {
+        title: 'Quản Lý Đơn Hàng',
+        html: './order_list/order_list.html',
+        css: './order_list/order_list.css',
+        module: './order_list/order_list.js'
+    }
+};
+
+const DEFAULT_PAGE = 'staff_order';
+const PAGE_STYLE_ID = 'staff-page-style';
+
+function isMasterLayoutPage() {
+    return Boolean(document.getElementById('contentWrapper'));
+}
+
+function getPageFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('page');
+}
+
+function normalizePage(pageKey) {
+    return PAGE_CONFIG[pageKey] ? pageKey : DEFAULT_PAGE;
+}
+
+function updateUrl(pageKey) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', pageKey);
+    window.history.replaceState({}, '', url);
+}
+
+function setPageStyles(href) {
+    let link = document.getElementById(PAGE_STYLE_ID);
+
+    if (!link) {
+        link = document.createElement('link');
+        link.id = PAGE_STYLE_ID;
+        link.rel = 'stylesheet';
+        document.head.appendChild(link);
+    }
+
+    if (link.getAttribute('href') !== href) {
+        link.setAttribute('href', href);
+    }
+}
+
+async function loadPageContent(pageKey) {
+    const config = PAGE_CONFIG[pageKey];
+    const wrapper = document.getElementById('contentWrapper');
+
+    if (!config || !wrapper) {
+        return;
+    }
+
+    setPageStyles(config.css);
+
+    try {
+        const response = await fetch(config.html, { cache: 'no-store' });
+        if (!response.ok) {
+            throw new Error(`Failed to load ${config.html}`);
+        }
+
+        wrapper.innerHTML = await response.text();
+        await import(config.module);
+    } catch (error) {
+        console.error('Error loading staff page:', error);
+        wrapper.innerHTML = '<div style="padding: 24px; color: #b91c1c;">Không thể tải nội dung.</div>';
+    }
+}
+
+function bootMasterLayout() {
+    if (!isMasterLayoutPage()) {
+        return;
+    }
+
+    const requestedPage = getPageFromUrl();
+    const pageKey = normalizePage(requestedPage);
+    const pageConfig = PAGE_CONFIG[pageKey];
+
+    if (!requestedPage || requestedPage !== pageKey) {
+        updateUrl(pageKey);
+    }
+
+    initMasterLayout(pageKey, pageConfig?.title || 'Staff Dashboard');
+    loadPageContent(pageKey);
+}
+
+document.addEventListener('DOMContentLoaded', bootMasterLayout);
+
 // ========== AUTH CHECK ==========
 function checkAuthToken() {
     const token = sessionStorage.getItem('authToken');

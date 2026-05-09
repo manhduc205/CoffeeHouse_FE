@@ -3,7 +3,7 @@
  * Order List page with API integration
  */
 
-import { initMasterLayout, formatCurrency } from '../MasterLayout.js';
+import { formatCurrency } from '../MasterLayout.js';
 import { fetchWithAuth } from '../../../utils/api.js';
 import { exportToExcel, formatDateVN } from '../../../utils/excel.js';
 
@@ -187,11 +187,23 @@ const ORDER_TYPE_MAP = {
 };
 
 // ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', async function() {
-    initMasterLayout('order_list', 'Quản Lý Đơn Hàng');
+async function initOrderListPage() {
     await loadOrders();
     setupEventListeners();
-});
+}
+
+function registerOrderListInit() {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            initOrderListPage();
+        }, { once: true });
+        return;
+    }
+
+    initOrderListPage();
+}
+
+registerOrderListInit();
 
 // ========== LOAD DATA FROM API ==========
 async function loadOrders() {
@@ -413,12 +425,9 @@ async function openOrderDetail(orderId) {
             html += `
                 <tr>
                     <td>
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <img src="${item.productImage || 'https://via.placeholder.com/50'}" class="item-image" onerror="this.src='https://via.placeholder.com/50'">
-                            <div>
-                                <div>${item.productName || 'Sản phẩm'}</div>
-                                ${noteDisplay}
-                            </div>
+                        <div>
+                            <div>${item.productName || 'Sản phẩm'}</div>
+                            ${noteDisplay}
                         </div>
                     </td>
                     <td>${item.sizeName || item.size || '-'}</td>

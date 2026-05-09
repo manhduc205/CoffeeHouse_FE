@@ -3,7 +3,7 @@
  * Tổng hợp logic cho giao diện POS với API backend
  */
 
-import { initMasterLayout, formatCurrency } from '../MasterLayout.js';
+import { formatCurrency } from '../MasterLayout.js';
 import { fetchWithAuth } from '../../../utils/api.js';
 import { BASE_URL } from '../../../utils/config.js';
 
@@ -87,15 +87,26 @@ const CART_IMAGE_FALLBACK = createInlinePlaceholderImage(50, 50, 'No Image');
 // ========================
 // INITIALIZATION
 // ========================
-document.addEventListener("DOMContentLoaded", async () => {
-    initMasterLayout('staff_order', 'Tạo Đơn Hàng - POS');
-
+async function initStaffOrderPage() {
     await loadCategories();
     await loadProducts();
 
     setupEventListeners();
     updateCartUI();
-});
+}
+
+function registerStaffOrderInit() {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            initStaffOrderPage();
+        }, { once: true });
+        return;
+    }
+
+    initStaffOrderPage();
+}
+
+registerStaffOrderInit();
 
 // ========================
 // LOAD DATA FROM API
