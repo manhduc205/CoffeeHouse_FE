@@ -83,10 +83,10 @@ function renderTable(categories) {
             <td>${escapeHtml(category.description || '-')}</td>
             <td>
                 <button class="btn-edit" onclick="openCategoryModal('edit', ${escapeJson(category)})" title="Sửa">
-                    ✏️ Sửa
+                     Sửa
                 </button>
                 <button class="btn-delete" onclick="handleDeleteCategory(${category.id})" title="Xóa">
-                    🗑️ Xóa
+                     Xóa
                 </button>
             </td>
         </tr>
@@ -98,7 +98,7 @@ function showTableEmpty() {
     tbody.innerHTML = `
         <tr id="emptyState">
             <td colspan="4" style="padding: 40px; text-align: center; color: #999;">
-                📭 Không có danh mục nào!
+                 Không có danh mục nào!
             </td>
         </tr>
     `;

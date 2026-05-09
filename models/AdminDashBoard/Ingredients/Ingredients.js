@@ -91,7 +91,7 @@ function renderTable(ingredients) {
   if (!ingredients || ingredients.length === 0) {
     tbody.innerHTML = `
             <tr id="emptyState">
-                <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+          <td colspan="5" style="padding: 40px; text-align: center; color: #999;">
                     📭 Không có nguyên liệu nào!
                 </td>
             </tr>
@@ -107,7 +107,6 @@ function renderTable(ingredients) {
             <td><strong>${escapeHtml(getIngredientName(ingredient) || "-")}</strong></td>
             <td>${escapeHtml(getIngredientUnit(ingredient) || "-")}</td>
             <td><strong>${formatNumber(getIngredientStock(ingredient))}</strong></td>
-            <td>${renderIngredientStatus(getIngredientStatus(ingredient))}</td>
             <td>
                 <button class="btn-edit" onclick="openIngredientModal('edit', ${escapeJson(ingredient)})" title="Sửa">
                     ✏️ Sửa
@@ -126,7 +125,7 @@ function showTableEmpty() {
   const tbody = document.getElementById("ingredientsTableBody");
   tbody.innerHTML = `
         <tr id="emptyState">
-            <td colspan="6" style="padding: 40px; text-align: center; color: #999;">
+      <td colspan="5" style="padding: 40px; text-align: center; color: #999;">
                 📭 Không có nguyên liệu nào!
             </td>
         </tr>
@@ -145,7 +144,6 @@ function openIngredientModal(mode, ingredient = null) {
   const form = document.getElementById("ingredientForm");
   const stockQuantityGroup = document.getElementById("stockQuantityGroup");
   const stockQuantityInput = document.getElementById("stockQuantity");
-  const statusActiveInput = document.getElementById("statusActive");
 
   // Reset form
   form.reset();
@@ -157,9 +155,6 @@ function openIngredientModal(mode, ingredient = null) {
     currentStockQuantity = null;
     stockQuantityGroup.style.display = "";
     stockQuantityInput.required = true;
-    if (statusActiveInput) {
-      statusActiveInput.checked = true;
-    }
   } else if (mode === "edit" && ingredient) {
     modalTitle.textContent = "Sửa thông tin nguyên liệu";
     document.getElementById("ingredientId").value = ingredient.id || "";
@@ -169,15 +164,9 @@ function openIngredientModal(mode, ingredient = null) {
       getIngredientUnit(ingredient) || "";
     stockQuantityInput.value = getIngredientStock(ingredient) ?? "";
     currentStockQuantity = getIngredientStock(ingredient) ?? 0;
-    stockQuantityGroup.style.display = "none";
-    stockQuantityInput.required = false;
+    stockQuantityGroup.style.display = "";
+    stockQuantityInput.required = true;
     currentIngredientId = ingredient.id;
-    if (statusActiveInput) {
-      const statusValue = getIngredientStatus(ingredient);
-      if (statusValue !== null && statusValue !== undefined) {
-        statusActiveInput.checked = Boolean(statusValue);
-      }
-    }
   }
 
   modal.classList.add("active");
@@ -196,12 +185,8 @@ async function handleFormSubmit(e) {
   const ingredientId = document.getElementById("ingredientId").value;
   const name = document.getElementById("ingredientName").value.trim();
   const unit = document.getElementById("ingredientUnit").value.trim();
-  const statusActive = document.getElementById("statusActive")?.checked ?? true;
   const stockQuantityInput = document.getElementById("stockQuantity");
-  const stockQuantity =
-    currentMode === "add"
-      ? parseFloat(stockQuantityInput.value)
-      : currentStockQuantity;
+  const stockQuantity = parseFloat(stockQuantityInput.value);
 
   // Validation
   if (!name) {
@@ -214,7 +199,7 @@ async function handleFormSubmit(e) {
     return;
   }
 
-  if (currentMode === "add" && (isNaN(stockQuantity) || stockQuantity < 0)) {
+  if (isNaN(stockQuantity) || stockQuantity < 0) {
     showNotification("Số lượng tồn kho phải là số không âm!", "error");
     return;
   }
@@ -223,7 +208,6 @@ async function handleFormSubmit(e) {
     name,
     unit,
     stockQuantity,
-    statusActive,
   });
 
   try {
@@ -366,49 +350,11 @@ function getIngredientStock(ingredient) {
   );
 }
 
-function getIngredientStatus(ingredient) {
-  if (!ingredient) return null;
-  if (ingredient.statusActive !== undefined) return ingredient.statusActive;
-  if (ingredient.active !== undefined) return ingredient.active;
-  if (ingredient.isActive !== undefined) return ingredient.isActive;
-  if (ingredient.status !== undefined) return ingredient.status;
-  return null;
-}
-
-function renderIngredientStatus(statusValue) {
-  if (statusValue === null || statusValue === undefined) return "-";
-  return statusValue ? "Hoạt động" : "Ngừng";
-}
-
-function buildIngredientPayload({ name, unit, stockQuantity, statusActive }) {
-  const sample = allIngredients[0] || {};
-  const usesAltKeys =
-    "ingredientName" in sample ||
-    "ingredientUnit" in sample ||
-    "ingredient_name" in sample ||
-    "ingredient_unit" in sample;
-
-  if (usesAltKeys) {
-    const payload = {
-      ingredientName: name,
-      ingredientUnit: unit,
-      statusActive,
-    };
-
-    if ("quantity" in sample || "stock_quantity" in sample) {
-      payload.quantity = stockQuantity;
-    } else {
-      payload.stockQuantity = stockQuantity;
-    }
-
-    return payload;
-  }
-
+function buildIngredientPayload({ name, unit, stockQuantity }) {
   return {
     name,
     unit,
     stockQuantity,
-    statusActive,
   };
 }
 
