@@ -4,9 +4,98 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="7ee97578-aaad-46bf-a74c-73dc34921471" name="Changes" comment="feat: enhance user profile loading and update modal styles in Customers and Employees pages">
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+    <list default="true" id="7ee97578-aaad-46bf-a74c-73dc34921471" name="Changes" comment="feat: update checkout form to consolidate name fields into a single receiver name input">
+      <change afterPath="$PROJECT_DIR$/utils/frontend-logger.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/AuthController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/CartItemController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/CategoryController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/IngredientController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/InventoryCheckController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/InventoryImportController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/OrderController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/ProductController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/RecipeController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/UserController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Controller/VoucherController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/CartItemMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/CategoryMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/IngredientMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/InventoryCheckMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/InventoryImportMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/ProductMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/ProductSizeMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/RecipeMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/UserMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Mapper/VoucherMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/CartItemReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/CategoryReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/IngredientReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/InventoryCheckReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/InventoryImportReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/LoginRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/ProductReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/ProductSizeReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/RecipeReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/UserReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Request/VoucherReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/CartItemResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/CategoryResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/CreateOrderFromCartReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/CreateOrderReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/IngredientResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/InventoryCheckResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/InventoryImportResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/OrderItemReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/ProductResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/ProductSizeResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/RecipeResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/UpdateOrderReq.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/UserResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/Response/VoucherResp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/DTO/ResponseData.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/AdminLayout.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/AdminLayout.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Categories/Categories.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Categories/Categories.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Customers/Customers.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Customers/Customers.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Employees/Employees.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Employees/Employees.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Ingredients/Ingredients.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Ingredients/Ingredients.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/InventoryCheck/InventoryCheck.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/InventoryCheck/InventoryCheck.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/InventoryCheckMonth/InventoryCheckMonth.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/InventoryCheckMonth/InventoryCheckMonth.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/InventoryImports/InventoryImports.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/InventoryImports/InventoryImports.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Orders/Orders.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Orders/Orders.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/ProductReports/product_report.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/ProductReports/product_report.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Products/Products.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Products/Products.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Recipe/Recipe.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Recipe/Recipe.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Reports/Reports.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Reports/Reports.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/AdminDashBoard/Vouchers/Vouchers.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/AdminDashBoard/Vouchers/Vouchers.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/Auth/Login.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/Auth/Login.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/Auth/Signup.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/Auth/Signup.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/BaristaDashBoard/BaristaDashLayout.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/BaristaDashBoard/BaristaDashLayout.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/EmployeeDashBoard/MasterLayout.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/EmployeeDashBoard/MasterLayout.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/EmployeeDashBoard/order_list/order_list.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/EmployeeDashBoard/order_list/order_list.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/EmployeeDashBoard/staff_order/staff_order.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/EmployeeDashBoard/staff_order/staff_order.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/ShipperDashBoard/ShipperLayout.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/ShipperDashBoard/ShipperLayout.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/About/About.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/About/About.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CartPage/CartPage.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CartPage/CartPage.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CartPage/CartPage.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CategoryPage/CategoryPage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/CategoryPage/CategoryPage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CheckoutPage/CheckoutPage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/CheckoutPage/CheckoutPage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/CheckoutPage/CheckoutPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/CheckoutPage/CheckoutPage.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/HomePage/HomePage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/HomePage/HomePage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/MenuPage/MenuPage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/MenuPage/MenuPage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.css" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.js" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/MyOrders/MyOrders.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/OrderSuccess/OrderSuccess.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/OrderSuccess/OrderSuccess.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/PaymentPage/PaymentPage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/PaymentPage/PaymentPage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/ProductDetail/ProductDetail.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/ProductDetail/ProductDetail.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/ProfilePage/ProfilePage.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/ProfilePage/ProfilePage.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/ProfilePage/ProfilePage.js" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/ProfilePage/ProfilePage.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/UserDashBoard/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/models/UserDashBoard/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/api.js" beforeDir="false" afterPath="$PROJECT_DIR$/utils/api.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -51,7 +140,7 @@
     &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;cong/dev&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/cong/Documents/declaration&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/cong/Documents/coffee/CoffeeHouse_FE&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
@@ -110,7 +199,17 @@
     <MESSAGE value="refactor: switch authentication storage from localStorage to sessionStorage for improved security" />
     <MESSAGE value="feat: update UI styles and enhance order status management with new shipping state" />
     <MESSAGE value="feat: enhance user profile loading and update modal styles in Customers and Employees pages" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance user profile loading and update modal styles in Customers and Employees pages" />
+    <MESSAGE value="feat: refactor API error handling and enhance notification system across multiple pages" />
+    <MESSAGE value="a" />
+    <MESSAGE value="feat: implement order cancellation feature and update API endpoint in MyOrders" />
+    <MESSAGE value="feat: refactor checkout process to reset state on page load and fetch cart items from API" />
+    <MESSAGE value="feat: update signup process to use global notifications and refactor API calls" />
+    <MESSAGE value="feat: update cart and checkout processes, remove promo code functionality, and refactor shipping fee handling" />
+    <MESSAGE value="feat: remove shipping fee handling from checkout process and update total calculation" />
+    <MESSAGE value="feat: update About and footer sections to reflect Highland Coffee branding and enhance content" />
+    <MESSAGE value="feat: enhance cart item removal and synchronization with API, improve module persistence in session storage" />
+    <MESSAGE value="feat: update checkout form to consolidate name fields into a single receiver name input" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update checkout form to consolidate name fields into a single receiver name input" />
   </component>
   <component name="github-copilot-workspace">
     <instructionFileLocations>

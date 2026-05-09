@@ -1,16 +1,9 @@
-/**
- * index.js – Frontend Logic for User Dashboard (Customer Portal)
- * Handles navigation, cart drawer, user menu, and page routing
- */
-
 // ========== CONFIG ==========
 import { BASE_URL } from '../../utils/config.js';
 
-console.log('API Base URL:', BASE_URL);
 const PAGE_ROUTES = {
     home: '/models/UserDashBoard/HomePage/HomePage.html',
     menu: '/models/UserDashBoard/MenuPage/MenuPage.html',
-    cart: '/models/UserDashBoard/CartPage/CartPage.html',
     checkout: '/models/UserDashBoard/CheckoutPage/CheckoutPage.html',
     myOrders: '/models/UserDashBoard/MyOrders/MyOrders.html',
     productDetail: '/models/UserDashBoard/ProductDetail/ProductDetail.html',
@@ -21,633 +14,356 @@ const PAGE_ROUTES = {
     profile: '/models/UserDashBoard/ProfilePage/ProfilePage.html'
 };
 
-const CHECKOUT_SOURCE_KEY = 'checkoutEntrySource';
-const CHECKOUT_BACK_ROUTE_KEY = 'checkoutBackRoute';
+// ========== HELPERS ==========
+const Helpers = {
+    formatCurrency: (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value),
+    escapeHtml: (text) => {
+        const div = document.createElement('div');
+        div.textContent = text ?? '';
+        return div.innerHTML;
+    },
+    getFullImageUrl: (rawUrl) => {
+        if (!rawUrl) return '';
+        const trimmed = String(rawUrl).trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        let cleanPath = trimmed.replace(/\\/g, '/').replace(/^src\/Assets\//i, 'Assets/').replace(/^\/+/, '');
+        if (!cleanPath.startsWith('Assets/')) cleanPath = 'Assets/' + cleanPath;
+        return `${BASE_URL}/${cleanPath}`;
+    }
+};
 
-// ========== STATE ==========
-let cart = [];
-let currentUser = null;
-let currentRoute = null;
+// ========== SPA ROUTER (Single Responsibility: Handle Navigation & Loading) ==========
+class Router {
+    constructor(routes) {
+        this.routes = routes;
+        this.currentRoute = null;
+    }
 
-// ========== IMAGE HELPER ==========
-function getFullImageUrl(rawUrl) {
-    if (!rawUrl) return '';
-    const trimmed = String(rawUrl).trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    navigateTo(routeKey) {
+        const path = routeKey?.startsWith('./') ? routeKey : (this.routes[routeKey] || null);
+        if (!path) return console.warn(`Route not found: ${routeKey}`);
+        this.currentRoute = routeKey;
+        this.updateActiveNav(routeKey);
+        this.loadPage(path);
+    }
 
-    // Convert anything starting with src/Assets to Assets/
-    let cleanPath = trimmed.replace(/\\/g, '/');
-    cleanPath = cleanPath.replace(/^src\/Assets\//i, 'Assets/');
-    cleanPath = cleanPath.replace(/^\/+/, ''); // remove heading slashes
-    if (!cleanPath.startsWith('Assets/')) cleanPath = 'Assets/' + cleanPath;
+    updateActiveNav(routeKey) {
+        document.querySelectorAll('.main-nav__link').forEach(link => {
+            link.classList.toggle('active', link.dataset.route === routeKey);
+        });
+    }
 
-    return `${BASE_URL}/${cleanPath}`;
+    async loadPage(pagePath) {
+        const container = document.getElementById('pageContainer');
+        if (!container) return;
+        container.innerHTML = `<div style="text-align:center;padding:80px;color:#9ca3af;">Đang tải...</div>`;
+
+        try {
+            const response = await fetch(pagePath);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const html = await response.text();
+
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+
+            temp.querySelectorAll('style, link[rel="stylesheet"]').forEach(style => {
+                const id = style.id || `style-${Math.random().toString(36).substring(2)}`;
+                style.id = id;
+                if (!document.getElementById(id)) document.head.appendChild(style.cloneNode(true));
+                style.remove();
+            });
+
+            container.innerHTML = temp.innerHTML;
+
+            temp.querySelectorAll('script').forEach(script => {
+                if (script.src) {
+                    if (!document.querySelector(`script[src="${script.src}"]`)) {
+                        const s = document.createElement('script');
+                        s.src = script.src;
+                        s.onload = () => this.triggerPageInit(script.src);
+                        document.body.appendChild(s);
+                    } else {
+                        setTimeout(() => this.triggerPageInit(script.src), 0);
+                    }
+                } else {
+                    try { eval(script.textContent); } catch (e) { console.error(e); }
+                }
+            });
+        } catch (error) {
+            container.innerHTML = `<div style="text-align:center;padding:80px;">Không thể tải trang</div>`;
+        }
+    }
+
+    triggerPageInit(src) {
+        const inits = {
+            'HomePage.js': () => { window.loadHpProducts?.(); window.loadHpCategories?.(); },
+            'MenuPage.js': () => window.loadMenuData?.(),
+            'MyOrders.js': () => window.loadUserOrders?.(),
+            'ProductDetail.js': () => window.initProductDetailPage?.(),
+            'CheckoutPage.js': () => window.initCheckoutPage?.(),
+            'OrderSuccess.js': () => window.initOrderSuccess?.(),
+            'ProfilePage.js': () => window.initProfilePage?.()
+        };
+        for (const [key, fn] of Object.entries(inits)) {
+            if (src.includes(key)) fn();
+        }
+    }
 }
-window.getFullImageUrl = getFullImageUrl;
 
-
-// ========== INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', () => {
-    // checkAuthToken();
-    loadUserProfile();
-    syncAuthUI();
-    loadCart();
-    initializeEventListeners();
-
-    const handledPaymentReturn = handlePaymentGatewayReturn();
-    if (!handledPaymentReturn) {
-        navigateTo('home');
-    }
-});
-
-function handlePaymentGatewayReturn() {
-    const params = new URLSearchParams(window.location.search);
-    const gateway = (params.get('paymentGateway') || '').toLowerCase();
-    if (gateway !== 'vnpay') {
-        return false;
+// ========== AUTH MANAGER (Single Responsibility: Handle Auth state) ==========
+class AuthManager {
+    static isLoggedIn() {
+        return Boolean(sessionStorage.getItem('authToken') && sessionStorage.getItem('user'));
     }
 
-    const success = (params.get('success') || '').toLowerCase() === 'true';
-    const orderCode = params.get('orderCode') || localStorage.getItem('pendingPaymentOrderCode') || '';
-    const message = params.get('message') || (success ? 'Thanh toán thành công' : 'Thanh toán thất bại hoặc đã hủy');
+    static async loadProfile() {
+        if (!this.isLoggedIn()) return this.syncUI(null);
+        try {
+            const res = await window.fetchWithAuth('/users/me');
+            if (res?.success && res.data) {
+                sessionStorage.setItem('user', JSON.stringify(res.data));
+                this.syncUI(res.data);
+            }
+        } catch {
+            const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+            this.syncUI(user);
+        }
+    }
 
-    sessionStorage.setItem('lastPaymentResult', JSON.stringify({
-        gateway: 'vnpay',
-        success,
-        orderCode,
-        message
-    }));
+    static syncUI(user) {
+        const loggedIn = !!user;
+        const els = {
+            menuWrap: document.getElementById('userMenuWrap'),
+            btnLogin: document.getElementById('btnLogin'),
+            btnLogMob: document.getElementById('btnLoginMobile'),
+            btnOutMob: document.getElementById('btnLogoutMobile')
+        };
 
-    if (success) {
+        if (els.menuWrap) els.menuWrap.style.display = loggedIn ? 'block' : 'none';
+        if (els.btnLogin) els.btnLogin.style.display = loggedIn ? 'none' : 'inline-flex';
+        if (els.btnLogMob) els.btnLogMob.style.display = loggedIn ? 'none' : 'flex';
+        if (els.btnOutMob) els.btnOutMob.style.display = loggedIn ? 'flex' : 'none';
+
+        if (loggedIn) {
+            const name = user.fullName || user.username || 'User';
+            const initial = document.getElementById('userInitial');
+            if (initial) initial.textContent = name.charAt(0).toUpperCase();
+            const nameEl = document.getElementById('dropdownUserName');
+            if (nameEl) nameEl.textContent = name;
+        }
+    }
+
+    static logout() {
+        ['authToken', 'user', 'userType'].forEach(k => sessionStorage.removeItem(k));
         localStorage.removeItem('cart');
-    }
-    localStorage.removeItem('pendingPaymentOrderCode');
-
-    window.history.replaceState({}, document.title, window.location.pathname);
-    navigateTo('orderSuccess');
-    return true;
-}
-
-// ========== AUTH CHECK ==========
-function checkAuthToken() {
-    const token = sessionStorage.getItem('authToken');
-    if (!token) {
         window.location.href = '../Auth/Login.html';
     }
 }
 
-// ========== EVENT LISTENERS ==========
-function initializeEventListeners() {
-    document.getElementById('btnCart')?.addEventListener('click', openCartDrawer);
-    document.getElementById('cartOverlay')?.addEventListener('click', closeCartDrawer);
-    document.getElementById('btnCloseCart')?.addEventListener('click', closeCartDrawer);
-    document.getElementById('btnCloseCart2')?.addEventListener('click', closeCartDrawer);
-    document.getElementById('btnCheckout')?.addEventListener('click', goToCheckout);
+// ========== CART MANAGER (Single Responsibility: API/Local cart logic) ==========
+class CartManager {
+    constructor() {
+        this.items = [];
+    }
 
-    document.getElementById('btnUserMenu')?.addEventListener('click', (e) => {
-        if (!isLoggedIn()) return;
-        e.stopPropagation();
-        document.getElementById('userDropdown')?.classList.toggle('show');
-    });
-    document.getElementById('btnLogout')?.addEventListener('click', logout);
-    document.getElementById('btnLogoutMobile')?.addEventListener('click', logout);
-    document.addEventListener('click', (e) => {
-        const dropdown = document.getElementById('userDropdown');
-        const btn = document.getElementById('btnUserMenu');
-        if (dropdown && !dropdown.contains(e.target) && !btn?.contains(e.target)) {
-            dropdown.classList.remove('show');
-        }
-    });
-
-    initHeaderSearchEvents();
-
-    document.getElementById('btnHamburger')?.addEventListener('click', () => {
-        document.getElementById('mobileNav')?.classList.toggle('show');
-    });
-
-    document.addEventListener('click', (event) => {
-        const routeTarget = event.target.closest('[data-route]');
-        if (!routeTarget) return;
-        const routeKey = routeTarget.dataset.route;
-        if (!routeKey) return;
-        event.preventDefault();
-        document.getElementById('mobileNav')?.classList.remove('show');
-        navigateTo(routeKey);
-    });
-
-    const header = document.getElementById('siteHeader');
-    window.addEventListener('scroll', () => {
-        if (header) {
-            header.style.boxShadow = window.scrollY > 10
-                ? '0 2px 20px rgba(0,0,0,0.08)'
-                : '';
-        }
-    });
-}
-
-function initHeaderSearchEvents() {
-    const searchWrap = document.getElementById('searchWrap');
-    const searchToggle = document.getElementById('btnSearchToggle');
-    const searchDropdown = document.getElementById('searchDropdown');
-    const searchInput = document.getElementById('searchInput');
-
-    if (!searchWrap || !searchToggle || !searchDropdown || !searchInput) return;
-    if (searchToggle.dataset.bound === 'true') return;
-
-    const openSearchDropdown = () => {
-        searchDropdown.classList.add('show');
-        searchInput.focus();
-    };
-
-    const closeSearchDropdown = () => {
-        searchDropdown.classList.remove('show');
-    };
-
-    searchToggle.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        searchDropdown.classList.toggle('show');
-        if (searchDropdown.classList.contains('show')) {
-            searchInput.focus();
-        }
-    });
-
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-
-        const keyword = (searchInput.value || '').trim();
-        if (!keyword) {
-            openSearchDropdown();
-            return;
-        }
-
-        sessionStorage.setItem('menuSearchKeyword', keyword);
-        navigateTo('menu');
-        closeSearchDropdown();
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!searchWrap.contains(e.target)) {
-            closeSearchDropdown();
-        }
-    });
-
-    searchToggle.dataset.bound = 'true';
-}
-
-// ========== PAGE LOADING ==========
-async function loadPage(pagePath) {
-    const container = document.getElementById('pageContainer');
-    if (!container) return;
-
-    container.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:center;padding:80px 20px;color:#9ca3af;gap:12px;">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;"></i>
-            <span style="font-size:0.95rem;">Đang tải...</span>
-        </div>`;
-
-    try {
-        const response = await fetch(pagePath);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const html = await response.text();
-
-        // Tạo một template tạm để xử lý HTML
-        const temp = document.createElement('div');
-        temp.innerHTML = html;
-
-        // Xử lý Style tags: đưa lên head để đảm bảo load CSS mượt mà
-        const styles = temp.querySelectorAll('style, link[rel="stylesheet"]');
-        styles.forEach(style => {
-            // Check nếu style này đã tồn tại chưa (tránh duplicate)
-            const styleId = style.getAttribute('id') || `style-${Math.random().toString(36).substr(2, 9)}`;
-            if (!style.getAttribute('id')) style.setAttribute('id', styleId);
-
-            const existing = document.getElementById(styleId);
-            if (!existing) {
-                document.head.appendChild(style.cloneNode(true));
-            }
-            style.remove(); // Xóa khỏi temp để không chèn vào pageContainer
-        });
-
-        container.innerHTML = temp.innerHTML;
-
-        // Xử lý script trong trang được load
-        const scripts = temp.querySelectorAll('script');
-        for (const script of scripts) {
-            if (script.src) {
-                const existing = document.querySelector(`script[src="${script.src}"]`);
-                if (!existing) {
-                    const s = document.createElement('script');
-                    s.src = script.src;
-                    s.async = false;
-                    s.onload = () => { triggerPageInit(script.src); };
-                    document.body.appendChild(s);
-                } else {
-                    // Defer để đảm bảo container.innerHTML đã được browser render
-                    // trước khi các hàm init của trang con cố gắng truy cập DOM
-                    setTimeout(() => triggerPageInit(script.src), 0);
+    async loadCart() {
+        if (AuthManager.isLoggedIn()) {
+            try {
+                const res = await window.fetchWithAuth('/cart-items/myCart');
+                if (res?.success && res.data) {
+                    this.items = res.data.map(i => ({
+                        cartItemId: i.id, productSizeId: i.productSizeId, id: i.productSizeId,
+                        productName: i.productName || 'Sản phẩm', size: i.sizeName || 'M',
+                        price: i.price || 0, quantity: i.quantity, productImage: i.productImageUrl || '☕'
+                    }));
                 }
-            } else {
-                try { eval(script.textContent); } catch (e) { console.error('Script eval error:', e); }
-            }
+            } catch { this.items = []; }
+        } else {
+            this.items = JSON.parse(localStorage.getItem('cart') || '[]');
         }
-    } catch (error) {
-        console.error('Error loading page:', error);
-        container.innerHTML = `
-            <div style="text-align:center;padding:80px 20px;color:#9ca3af;">
-                <div style="font-size:2.5rem;margin-bottom:12px;">😕</div>
-                <p style="font-weight:600;color:#374151;margin-bottom:6px;">Không thể tải trang</p>
-                <p style="font-size:0.88rem;">Vui lòng thử lại sau.</p>
-            </div>`;
+        this.saveLocally();
     }
-}
 
-/**
- * Thủ công gọi lại hàm khởi tạo của các trang khi điều hướng SPA
- */
-function triggerPageInit(scriptSrc) {
-    if (scriptSrc.includes('HomePage.js')) {
-        if (typeof window.loadHpProducts === 'function') {
-            window.loadHpProducts();
-            if (typeof window.loadHpCategories === 'function') window.loadHpCategories();
-        }
-    } else if (scriptSrc.includes('MenuPage.js')) {
-        if (typeof window.loadMenuData === 'function') {
-            window.loadMenuData();
-        }
-    } else if (scriptSrc.includes('MyOrders.js')) {
-        if (typeof window.loadUserOrders === 'function') {
-            window.loadUserOrders();
-        }
-    } else if (scriptSrc.includes('ProductDetail.js')) {
-        if (typeof window.initProductDetailPage === 'function') {
-            window.initProductDetailPage();
-        }
-    } else if (scriptSrc.includes('CheckoutPage.js')) {
-        if (typeof window.initCheckoutPage === 'function') {
-            window.initCheckoutPage();
-        }
-    } else if (scriptSrc.includes('CartPage.js')) {
-        if (typeof window.refreshCartPage === 'function') {
-            window.refreshCartPage();
-        }
-    } else if (scriptSrc.includes('OrderSuccess.js')) {
-        if (typeof window.initOrderSuccess === 'function') {
-            window.initOrderSuccess();
-        }
-    } else if (scriptSrc.includes('ProfilePage.js')) {
-        if (typeof window.initProfilePage === 'function') {
-            window.initProfilePage();
-        }
+    saveLocally() {
+        localStorage.setItem('cart', JSON.stringify(this.items));
+        window.cart = this.items;
+        UIManager.updateCartBadge(this.items);
+        UIManager.renderCartDrawer(this.items);
     }
-}
 
-function navigateTo(routeKey) {
-    const path = routeKey?.startsWith('./') ? routeKey : (PAGE_ROUTES[routeKey] || null);
-    if (!path) { console.warn(`Route not found: ${routeKey}`); return; }
-    currentRoute = routeKey;
-    updateActiveNav(routeKey);
-    loadPage(path);
-}
-
-function updateActiveNav(routeKey) {
-    document.querySelectorAll('.main-nav__link').forEach(link => {
-        link.classList.toggle('active', link.dataset.route === routeKey);
-    });
-}
-
-// ========== USER PROFILE ==========
-async function loadUserProfile() {
-    try {
-        const token = sessionStorage.getItem('authToken');
-        if (!token) {
-            currentUser = null;
-            sessionStorage.removeItem('user');
-            syncAuthUI();
-            return;
+    async add(product, size, quantity = 1) {
+        if (!AuthManager.isLoggedIn()) {
+            window.showNotification?.('Vui lòng đăng nhập!', 'error');
+            return setTimeout(() => window.location.href = '/models/Auth/Login.html', 1500);
         }
 
-        // Fetch user info from /users/me
-        const res = await window.fetchWithAuth('/users/me');
-        if (res && res.success && res.data) {
-            currentUser = res.data;
-            sessionStorage.setItem('user', JSON.stringify(currentUser));
+        const user = JSON.parse(sessionStorage.getItem('user'));
+        const existingIdx = this.items.findIndex(c => c.id === product.id && c.size === (size.sizeName || size.size));
 
-            const name = currentUser.fullName || currentUser.username || 'Người dùng';
-            const initialEl = document.getElementById('userInitial');
-            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
-
-            const nameEl = document.getElementById('dropdownUserName');
-            if (nameEl) nameEl.textContent = name;
-
-            // Nếu đang ở trang profile, có thể cần update UI
-            if (currentRoute === 'profile' && typeof window.initProfilePage === 'function') {
-                window.initProfilePage();
-            }
-        }
-    } catch (e) {
-        console.error('loadUserProfile error:', e);
-        // Fallback to local storage if API fails but token exists
-        const userStr = sessionStorage.getItem('user');
-        if (userStr) {
-            currentUser = JSON.parse(userStr);
-            const name = currentUser.fullname || currentUser.username || 'Người dùng';
-            const initialEl = document.getElementById('userInitial');
-            if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
-            const nameEl = document.getElementById('dropdownUserName');
-            if (nameEl) nameEl.textContent = name;
-        }
-    }
-    syncAuthUI();
-}
-
-function isLoggedIn() {
-    return Boolean(sessionStorage.getItem('authToken') && sessionStorage.getItem('user'));
-}
-
-function syncAuthUI() {
-    const loggedIn = isLoggedIn();
-    const userMenuWrap = document.getElementById('userMenuWrap');
-    const btnLogin = document.getElementById('btnLogin');
-    const btnLoginMobile = document.getElementById('btnLoginMobile');
-    const btnLogoutMobile = document.getElementById('btnLogoutMobile');
-
-    if (userMenuWrap) userMenuWrap.style.display = loggedIn ? 'block' : 'none';
-    if (btnLogin) btnLogin.style.display = loggedIn ? 'none' : 'inline-flex';
-    if (btnLoginMobile) btnLoginMobile.style.display = loggedIn ? 'none' : 'flex';
-    if (btnLogoutMobile) btnLogoutMobile.style.display = loggedIn ? 'flex' : 'none';
-}
-
-// ========== LOGOUT ==========
-function logout(e) {
-    e?.preventDefault();
-    ['authToken', 'user', 'userType', 'menuSearchKeyword'].forEach(k => sessionStorage.removeItem(k));
-    localStorage.removeItem('cart');
-    currentUser = null;
-    cart = [];
-    syncAuthUI();
-    updateCartBadge();
-    window.location.href = '../Auth/Login.html';
-}
-
-// ========== CART MANAGEMENT ==========
-
-/**
- * Load giỏ hàng: gọi API /cart-items/myCart nếu có token, fallback localStorage
- */
-async function loadCart() {
-    const token = sessionStorage.getItem('authToken');
-    if (token) {
         try {
-            // Gọi endpoint myCart
-            const res = await window.fetchWithAuth('/cart-items/myCart');
-            if (res && res.success && Array.isArray(res.data)) {
-                cart = res.data.map(item => ({
-                    cartItemId: item.id,
-                    userId: item.userId,
-                    productSizeId: item.productSizeId,
-                    quantity: item.quantity,
-                    id: item.productSizeId, // Frontend expects some product id, we can use id if available, but backend didn't map productId directly. Let's map it from what we have.
-                    productName: item.productName || 'Sản phẩm',
-                    size: item.sizeName || 'M',
-                    price: item.price || 0,
-                    productImage: item.productImageUrl || '☕',
-                }));
-                localStorage.setItem('cart', JSON.stringify(cart));
-            } else {
-                cart = [];
-                localStorage.setItem('cart', '[]');
-            }
-        } catch {
-            cart = [];
-            localStorage.setItem('cart', '[]');
-        }
-    } else {
-        cart = [];
-        localStorage.setItem('cart', '[]');
-    }
-    // QUAN TRỌNG: Đồng bộ window.cart sau mỗi lần loadCart()
-    // Nếu không, window.cart vẫn trỏ vào array rỗng lúc khởi tạo
-    window.cart = cart;
-    updateCartBadge();
-}
-
-
-function loadCartFromStorage() {
-    try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); }
-    catch { cart = []; }
-}
-
-function saveCart() {
-    localStorage.setItem('cart', JSON.stringify(cart));
-    window.cart = cart;
-    updateCartBadge();
-}
-
-/**
- * Thêm vào giỏ hàng – gọi POST /cart-items nếu có token
- * @param {object} product - ProductResp { id, name, imageUrl, ... }
- * @param {object} size    - ProductSizeResp { id, sizeName, price }
- * @param {number} quantity
- */
-async function addToCart(product, size, quantity = 1) {
-    const token = sessionStorage.getItem('authToken');
-    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    if (!token || !user.id) {
-        window.showNotification?.('Vui lòng đăng nhập để thêm vào giỏ hàng.', 'error');
-        setTimeout(() => {
-            window.location.href = '/models/Auth/Login.html';
-        }, 1500);
-        return;
-    }
-
-    const newItem = {
-        cartItemId: null,
-        id: product.id,
-        productName: product.name,
-        price: size.price,
-        size: size.sizeName || size.size,
-        quantity,
-        productImage: product.imageUrl || product.image || '☕',
-        productSizeId: size.id,
-        userId: user.id || null,
-    };
-
-    const existingIdx = cart.findIndex(c =>
-        c.id === newItem.id && c.size === newItem.size
-    );
-
-    let syncedFromApi = false;
-
-    try {
-        if (existingIdx >= 0) {
-            const existing = cart[existingIdx];
-            const newQty = existing.quantity + quantity;
-            if (existing.cartItemId) {
-                // Gọi PUT /cart-items/{id}
-                await window.fetchWithAuth(`/cart-items/${existing.cartItemId}`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ quantity: newQty }),
+            if (existingIdx >= 0) {
+                const item = this.items[existingIdx];
+                const newQty = item.quantity + quantity;
+                await window.fetchWithAuth(item.cartItemId ? `/cart-items/${item.cartItemId}` : '/cart-items', {
+                    method: item.cartItemId ? 'PUT' : 'POST',
+                    body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty })
                 });
-                syncedFromApi = true;
             } else {
-                // Gọi POST /cart-items
                 await window.fetchWithAuth('/cart-items', {
                     method: 'POST',
-                    body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity: newQty }),
+                    body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity })
                 });
-                syncedFromApi = true;
             }
-            cart[existingIdx].quantity = newQty;
-        } else {
-            // Gọi POST /cart-items
-            await window.fetchWithAuth('/cart-items', {
-                method: 'POST',
-                body: JSON.stringify({ userId: user.id, productSizeId: size.id, quantity }),
-            });
-            syncedFromApi = true;
-            cart.push(newItem);
+            await this.loadCart();
+            window.showNotification?.('Thêm vào giỏ thành công!', 200);
+        } catch {
+            window.showNotification?.('Lỗi thêm giỏ hàng', 'error');
         }
-    } catch {
-        existingIdx >= 0 ? (cart[existingIdx].quantity += quantity) : cart.push(newItem);
-        saveCart();
-        window.showNotification?.(`✅ Đã thêm "${product.name}" vào giỏ!`, 200);
-        return;
     }
 
-    if (syncedFromApi) {
-        // POST /cart-items hiện không trả về cartItemId, cần reload để có id phục vụ PUT/DELETE ngay sau đó.
-        await loadCart();
-    } else {
-        saveCart();
+    async remove(index) {
+        const item = this.items[index];
+        if (AuthManager.isLoggedIn() && item?.cartItemId) {
+            try { await window.fetchWithAuth(`/cart-items/${item.cartItemId}`, { method: 'DELETE' }); }
+            catch { /* ignore */ }
+        }
+        this.items.splice(index, 1);
+        this.saveLocally();
     }
-    window.showNotification?.(`✅ Đã thêm "${product.name}" vào giỏ!`, 200);
 }
 
-/**
- * Xóa cart item – gọi DELETE /cart-items/{id} nếu có token
- */
-async function removeFromCart(index) {
-    const item = cart[index];
-    if (!item) return;
-    const token = sessionStorage.getItem('authToken');
-    if (token && item.cartItemId) {
-        try {
-            await window.fetchWithAuth(`/cart-items/${item.cartItemId}`, { method: 'DELETE' });
-        } catch { /* fallback local */ }
-    }
-    cart.splice(index, 1);
-    saveCart();
-    renderCartDrawer();
-}
+// ========== UI MANAGER (Single Responsibility: Events and DOM manipulation) ==========
+class UIManager {
+    static initEvents() {
+        document.getElementById('btnCart')?.addEventListener('click', this.openCartDrawer);
+        document.querySelectorAll('#cartOverlay, #btnCloseCart, #btnCloseCart2').forEach(el =>
+            el?.addEventListener('click', this.closeCartDrawer)
+        );
+        document.getElementById('btnCheckout')?.addEventListener('click', () => {
+            if (!window.cart?.length) return window.showNotification?.('Giỏ trống!', 400);
+            sessionStorage.setItem('checkoutEntrySource', 'drawer');
+            sessionStorage.setItem('checkoutBackRoute', App.router.currentRoute || 'home');
+            this.closeCartDrawer();
+            App.router.navigateTo('checkout');
+        });
 
-function updateCartBadge() {
-    const count = cart.reduce((s, i) => s + i.quantity, 0);
-    const badge = document.getElementById('cartCount');
-    if (badge) badge.textContent = count > 0 ? count : '0';
-    const dc = document.getElementById('drawerCartCount');
-    if (dc) dc.textContent = `${count} sản phẩm`;
-}
+        document.getElementById('btnUserMenu')?.addEventListener('click', (e) => {
+            if (AuthManager.isLoggedIn()) { e.stopPropagation(); document.getElementById('userDropdown')?.classList.toggle('show'); }
+        });
+        document.querySelectorAll('#btnLogout, #btnLogoutMobile').forEach(el =>
+            el?.addEventListener('click', (e) => { e.preventDefault(); AuthManager.logout(); })
+        );
+        document.getElementById('btnHamburger')?.addEventListener('click', () =>
+            document.getElementById('mobileNav')?.classList.toggle('show')
+        );
 
-// ========== CART DRAWER ==========
-function openCartDrawer() {
-    renderCartDrawer();
-    document.getElementById('cartDrawer').classList.add('open');
-    document.getElementById('cartOverlay').classList.add('show');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeCartDrawer() {
-    document.getElementById('cartDrawer').classList.remove('open');
-    document.getElementById('cartOverlay').classList.remove('show');
-    document.body.style.overflow = '';
-}
-
-function renderCartDrawer() {
-    const list = document.getElementById('cartItems');
-    if (!list) return;
-    const checkoutBtn = document.getElementById('btnCheckout');
-
-    if (!cart || cart.length === 0) {
-        list.innerHTML = `
-            <div class="cart-empty">
-                <div class="cart-empty-icon">🛒</div>
-                <p>Giỏ hàng của bạn đang trống</p>
-                <button class="btn btn-primary" onclick="closeCartDrawer(); navigateTo('menu');" style="margin-top:8px;">Khám phá thực đơn</button>
-            </div>`;
-        if (checkoutBtn) checkoutBtn.disabled = true;
-        updateCartTotal();
-        return;
-    }
-
-    if (checkoutBtn) checkoutBtn.disabled = false;
-
-    list.innerHTML = cart.map((item, idx) => {
-        const fullImg = item.productImage && item.productImage !== '☕'
-            ? window.getFullImageUrl(item.productImage)
-            : null;
-
-        return `
-        <div class="cart-item">
-            <div class="cart-item__icon">
-                ${fullImg
-                ? `<img src="${fullImg}" alt="${escapeHtml(item.productName)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
-                : `☕`
+        document.addEventListener('click', e => {
+            const d = document.getElementById('userDropdown'), b = document.getElementById('btnUserMenu');
+            if (d && !d.contains(e.target) && !b?.contains(e.target)) d.classList.remove('show');
+            const routeTarget = e.target.closest('[data-route]');
+            if (routeTarget) {
+                e.preventDefault();
+                document.getElementById('mobileNav')?.classList.remove('show');
+                App.router.navigateTo(routeTarget.dataset.route);
             }
-            </div>
-            <div class="cart-item__info">
-                <div class="cart-item-name">${escapeHtml(item.productName)} <span style="font-weight:500;color:#9ca3af;font-size:0.78em;">${escapeHtml(item.size || 'M')}</span></div>
-                <div class="cart-item-price">${item.quantity} × ${formatCurrency(item.price)}</div>
-            </div>
-            <button class="cart-item-remove" onclick="removeFromCart(${idx})" title="Xóa">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-        `;
-    }).join('');
+        });
 
-    updateCartTotal();
-    updateCartBadge();
+        // Search events simplified
+        const sToggle = document.getElementById('btnSearchToggle'), sDrop = document.getElementById('searchDropdown'), sInp = document.getElementById('searchInput');
+        if (sToggle && !sToggle.dataset.bound) {
+            sToggle.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); sDrop.classList.toggle('show'); sInp.focus(); });
+            sInp.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (sInp.value.trim()) { sessionStorage.setItem('menuSearchKeyword', sInp.value.trim()); App.router.navigateTo('menu'); sDrop.classList.remove('show'); }
+                }
+            });
+            sToggle.dataset.bound = 'true';
+        }
+    }
+
+    static openCartDrawer() {
+        document.getElementById('cartDrawer')?.classList.add('open');
+        document.getElementById('cartOverlay')?.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+
+    static closeCartDrawer() {
+        document.getElementById('cartDrawer')?.classList.remove('open');
+        document.getElementById('cartOverlay')?.classList.remove('show');
+        document.body.style.overflow = '';
+    }
+
+    static updateCartBadge(items) {
+        const count = items.reduce((s, i) => s + i.quantity, 0);
+        const b = document.getElementById('cartCount'), d = document.getElementById('drawerCartCount');
+        if (b) b.textContent = count > 0 ? count : '0';
+        if (d) d.textContent = `${count} sản phẩm`;
+    }
+
+    static renderCartDrawer(items) {
+        const list = document.getElementById('cartItems');
+        if (!list) return;
+
+        if (!items || !items.length) {
+            list.innerHTML = `<div class="cart-empty"><p>Giỏ hàng đang trống</p></div>`;
+            return document.getElementById('cartTotal').textContent = Helpers.formatCurrency(0);
+        }
+
+        list.innerHTML = items.map((item, idx) => `
+            <div class="cart-item">
+                <div class="cart-item__icon">${item.productImage !== '☕' ? `<img src="${Helpers.getFullImageUrl(item.productImage)}" style="width:100%;height:100%;object-fit:cover;">` : '☕'}</div>
+                <div class="cart-item__info">
+                    <div class="cart-item-name">${Helpers.escapeHtml(item.productName)} - Size ${item.size}</div>
+                    <div class="cart-item-price">${item.quantity} × ${Helpers.formatCurrency(item.price)}</div>
+                </div>
+                <button onclick="removeFromCart(${idx})" title="Xóa"><i class="fa-solid fa-xmark"></i></button>
+            </div>`).join('');
+
+        const total = items.reduce((s, i) => s + i.quantity * i.price, 0);
+        if (document.getElementById('cartTotal')) document.getElementById('cartTotal').textContent = Helpers.formatCurrency(total);
+    }
 }
 
-function updateCartTotal() {
-    const total = cart.reduce((s, i) => s + i.quantity * i.price, 0);
-    const el = document.getElementById('cartTotal');
-    if (el) el.textContent = formatCurrency(total);
-}
+// ========== APP INITIALIZATION (Entry Point) ==========
+const App = {
+    router: new Router(PAGE_ROUTES),
+    cart: new CartManager(),
+    init() {
+        document.addEventListener('DOMContentLoaded', async () => {
+            await AuthManager.loadProfile();
+            UIManager.initEvents();
+            await this.cart.loadCart();
 
-function goToCheckout() {
-    if (cart.length === 0) { window.showNotification?.('⚠️ Giỏ hàng trống!', 400); return; }
-    sessionStorage.setItem(CHECKOUT_SOURCE_KEY, 'drawer');
-    sessionStorage.setItem(CHECKOUT_BACK_ROUTE_KEY, currentRoute || 'home');
-    closeCartDrawer();
-    navigateTo('checkout');
-}
+            if (!this.handlePaymentReturn()) {
+                this.router.navigateTo('home');
+            }
+        });
+    },
+    handlePaymentReturn() {
+        const p = new URLSearchParams(window.location.search);
+        if (p.get('paymentGateway')?.toLowerCase() !== 'vnpay') return false;
+        const success = p.get('success')?.toLowerCase() === 'true';
+        sessionStorage.setItem('lastPaymentResult', JSON.stringify({ gateway: 'vnpay', success, orderCode: p.get('orderCode'), message: p.get('message') }));
+        if (success) { localStorage.removeItem('cart'); this.cart.items = []; }
+        window.history.replaceState({}, document.title, window.location.pathname);
+        this.router.navigateTo('orderSuccess');
+        return true;
+    }
+};
 
-// ========== HELPERS ==========
-function formatCurrency(value) {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
-}
+App.init();
 
-function escapeHtml(text) {
-    const d = document.createElement('div');
-    d.textContent = text ?? '';
-    return d.innerHTML;
-}
-
-// ========== GLOBALS (for sub-pages) ==========
+// ========== GLOBALS (Backward Compatibility for Views) ==========
 window.PAGE_ROUTES = PAGE_ROUTES;
-window.navigateTo = navigateTo;
-window.addToCart = addToCart;
-window.removeFromCart = removeFromCart;
-window.formatCurrency = formatCurrency;
-window.escapeHtml = escapeHtml;
-window.loadPage = loadPage;
-window.updateCartBadge = updateCartBadge;
-window.openCartDrawer = openCartDrawer;
-window.closeCartDrawer = closeCartDrawer;
-window.loadCart = loadCart;
-window.cart = cart;
-window.loadUserProfile = loadUserProfile;
+window.navigateTo = (route) => App.router.navigateTo(route);
+window.addToCart = (p, s, q) => App.cart.add(p, s, q);
+window.removeFromCart = (idx) => App.cart.remove(idx);
+window.formatCurrency = Helpers.formatCurrency;
+window.escapeHtml = Helpers.escapeHtml;
+window.getFullImageUrl = Helpers.getFullImageUrl;
+window.loadPage = (path) => App.router.loadPage(path);
+window.openCartDrawer = UIManager.openCartDrawer;
+window.closeCartDrawer = UIManager.closeCartDrawer;
+window.loadCart = () => App.cart.loadCart();
+window.loadUserProfile = () => AuthManager.loadProfile();

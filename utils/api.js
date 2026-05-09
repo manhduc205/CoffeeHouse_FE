@@ -9,16 +9,11 @@ function createApiError(response, data) {
     return error;
 }
 
-/**
- * Hàm gọi API không đính kèm JWT (Dùng cho Public endpoints: Login, Đăng ký, etc.)
- * @param {string} endpoint - API endpoint (ví dụ: '/auth/login')
- * @param {object} options - Cấu hình fetch bổ sung (method, body, headers...)
- */
+
 export async function fetchWithoutAuth(endpoint, options = {}) {
     try {
         const url = `${BASE_URL}${endpoint}`;
-        console.log(`[API Request - No Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
-
+      
         const response = await fetch(url, {
             ...options,
             headers: {
@@ -28,7 +23,7 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
         });
 
         const data = await response.json();
-        console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
+    
 
         if (!response.ok) {
             throw createApiError(response, data);
@@ -41,11 +36,7 @@ export async function fetchWithoutAuth(endpoint, options = {}) {
     }
 }
 
-/**
- * Hàm gọi API có đính kèm JWT (Dùng cho Protected endpoints)
- * @param {string} endpoint - API endpoint (ví dụ: '/cart-items/myCart')
- * @param {object} options - Cấu hình fetch bổ sung (method, body, headers...)
- */
+
 export async function fetchWithAuth(endpoint, options = {}) {
     try {
         const token = sessionStorage.getItem('authToken')
@@ -62,8 +53,7 @@ export async function fetchWithAuth(endpoint, options = {}) {
             defaultHeaders['Authorization'] = `Bearer ${token}`;
         }
         
-        console.log(`[API Request - Auth] ${options.method || 'GET'} ${url}`, options.body ? JSON.parse(options.body) : '');
-
+       
         const response = await fetch(url, {
             ...options,
             headers: {
@@ -87,8 +77,7 @@ export async function fetchWithAuth(endpoint, options = {}) {
         }
 
         const data = await response.json();
-        console.log(`[API Response] ${options.method || 'GET'} ${url}`, data);
-
+        
         if (!response.ok) {
             throw createApiError(response, data);
         }
