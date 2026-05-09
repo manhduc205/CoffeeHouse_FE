@@ -586,20 +586,13 @@ function navigateToRoute(routeKey, fallbackPath) {
 }
 
 function goBackToCart() {
-    const source = sessionStorage.getItem(CHECKOUT_SOURCE_KEY);
-
-    if (source === 'drawer') {
-        const backRoute = sessionStorage.getItem(CHECKOUT_BACK_ROUTE_KEY) || 'menu';
-        navigateToRoute(backRoute, '../MenuPage/MenuPage.html');
-        setTimeout(() => {
-            if (typeof window.openCartDrawer === 'function') {
-                window.openCartDrawer();
-            }
-        }, 120);
-        return;
-    }
-
-    navigateToRoute('cart', '../CartPage/CartPage.html');
+    const backRoute = sessionStorage.getItem('checkoutBackRoute') || 'menu';
+    navigateToRoute(backRoute, '../MenuPage/MenuPage.html');
+    setTimeout(() => {
+        if (typeof window.openCartDrawer === 'function') {
+            window.openCartDrawer();
+        }
+    }, 120);
 }
 
 function goToMenuPage() {

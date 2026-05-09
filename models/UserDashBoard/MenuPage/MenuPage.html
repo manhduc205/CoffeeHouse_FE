@@ -1,3 +1,4 @@
+    <script src="../../../utils/frontend-logger.js"></script>
 <style>@import url('/models/UserDashBoard/MenuPage/MenuPage.css');</style>
 
 <section class="menu-page">
@@ -17,7 +18,7 @@
                     oninput="searchProducts(this.value)"
                 >
             </div>
-            <button class="btn btn-primary" data-route="cart" style="gap:6px;">
+            <button class="btn btn-primary" onclick="window.openCartDrawer()" style="gap:6px;">
                 <i class="fa-solid fa-bag-shopping"></i>
                 Giỏ hàng
             </button>

@@ -1,459 +1,332 @@
-/**
- * Customers.js - Frontend Logic for Customers Management
- * Handles View, Edit, Delete operations with Points and Status tracking
- */
-
 import { fetchWithAuth } from "../../../utils/api.js";
 import { exportToExcel } from "../../../utils/excel.js";
 import { notifyFromApi, notifyMessage } from "../../../utils/notification.js";
 
-// ========== API CONFIGURATION ==========
-const CUSTOMERS_ENDPOINT = "/users";
 
-// ========== STATE ==========
-let currentCustomerId = null;
-let currentEditingCustomer = null;
-let allCustomers = [];
-let currentSearchKeyword = "";
+const API_URL = "/users";
+const PHONE_REGEX = /^\d{10,11}$/;
 
-const customersSection = document.getElementById("customers");
+let customers = [];
+let editingCustomer = null;
+let searchKeyword = "";
 
-// ========== INITIALIZATION ==========
-function initializeCustomersPage() {
-  initializeEventListeners();
-  fetchAndRenderCustomers();
+const getName = (customer) => customer.fullName || customer.full_name || "";
+const getPhone = (customer) => customer.phoneNumber || customer.phone_number || customer.phone || "";
+const normalizeText = (text = "") =>
+  text.toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const escapeHtml = (value = "") =>
+  value
+    .toString()
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+const getRoleId = (customer) =>
+  customer?.idRole ?? customer?.roleId ?? customer?.role?.id ?? customer?.role;
+
+function initCustomersPage() {
+  bindEvents();
+  loadCustomers();
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeCustomersPage);
+  document.addEventListener("DOMContentLoaded", initCustomersPage);
 } else {
-  initializeCustomersPage();
+  initCustomersPage();
 }
 
-// ========== EVENT LISTENERS ==========
-function initializeEventListeners() {
-  const searchInput =
-    customersSection?.querySelector("#searchInput") ||
-    document.getElementById("searchInput");
-  const btnSearch =
-    customersSection?.querySelector("#btnSearch") ||
-    document.getElementById("btnSearch");
-  const btnShowAll =
-    customersSection?.querySelector("#btnShowAll") ||
-    document.getElementById("btnShowAll");
+function bindEvents() {
+  const btnCloseModal = document.getElementById("btnCloseModal");
+  const btnCancelModal = document.getElementById("btnCancelModal");
+  const customerForm = document.getElementById("customerForm");
+  const btnSearch = document.getElementById("btnSearch");
+  const btnShowAll = document.getElementById("btnShowAll");
+  const btnExportExcel = document.getElementById("btnExportExcel");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const searchInput = document.getElementById("searchInput");
+  const customerModal = document.getElementById("customerModal");
+  const customersTableBody = document.getElementById("customersTableBody");
 
-  // Modal Controls
-  document
-    .getElementById("btnCloseModal")
-    ?.addEventListener("click", closeCustomerModal);
-  document
-    .getElementById("btnCancelModal")
-    ?.addEventListener("click", closeCustomerModal);
+  if (btnCloseModal) {
+    btnCloseModal.addEventListener("click", closeModal);
+  }
 
-  // Form Submission
-  document
-    .getElementById("customerForm")
-    ?.addEventListener("submit", handleFormSubmit);
+  if (btnCancelModal) {
+    btnCancelModal.addEventListener("click", closeModal);
+  }
 
-  // Search
-  btnSearch?.addEventListener("click", handleSearch);
-  searchInput?.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") handleSearch();
-  });
+  if (customerForm) {
+    customerForm.addEventListener("submit", saveCustomer);
+  }
 
-  // Show All
-  btnShowAll?.addEventListener("click", () => {
-    if (searchInput) {
-      searchInput.value = "";
-    }
-    currentSearchKeyword = "";
-    applySearchAndRenderCustomers();
-    btnShowAll.style.display = "none";
-  });
+  if (btnSearch) {
+    btnSearch.addEventListener("click", searchCustomers);
+  }
 
-  // Export Excel
-  document
-    .getElementById("btnExportExcel")
-    ?.addEventListener("click", handleExportExcel);
+  if (btnShowAll) {
+    btnShowAll.addEventListener("click", function() {
+      if (searchInput) {
+        searchInput.value = "";
+      }
+      searchKeyword = "";
+      renderCustomers();
+      btnShowAll.style.display = "none";
+    });
+  }
 
-  // Sidebar Toggle
-  document
-    .getElementById("sidebarToggle")
-    ?.addEventListener("click", toggleSidebar);
+  if (btnExportExcel) {
+    btnExportExcel.addEventListener("click", exportCustomers);
+  }
 
-  // Close modal when clicking outside
-  document.getElementById("customerModal")?.addEventListener("click", (e) => {
-    if (e.target.id === "customerModal") {
-      closeCustomerModal();
-    }
-  });
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener("click", function() {
+      const sidebar = document.getElementById("sidebar");
+      if (sidebar) {
+        sidebar.classList.toggle("collapsed");
+      }
+    });
+  }
 
-  // Table action buttons (avoid inline onclick issues with special characters)
-  document
-    .getElementById("customersTableBody")
-    ?.addEventListener("click", (e) => {
-      const editButton = e.target.closest(".js-edit-customer");
+  if (searchInput) {
+    searchInput.addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        searchCustomers();
+      }
+    });
+  }
+
+  if (customerModal) {
+    customerModal.addEventListener("click", function(event) {
+      if (event.target.id === "customerModal") {
+        closeModal();
+      }
+    });
+  }
+
+  if (customersTableBody) {
+    customersTableBody.addEventListener("click", function(event) {
+      const editButton = event.target.closest(".js-edit-customer");
       if (editButton) {
         const customerId = editButton.dataset.id;
         openEditModalById(customerId);
         return;
       }
 
-      const deleteButton = e.target.closest(".js-delete-customer");
+      const deleteButton = event.target.closest(".js-delete-customer");
       if (deleteButton) {
         const customerId = deleteButton.dataset.id;
         const customerName = deleteButton.dataset.name || "Khách hàng";
-        handleDeleteCustomer(customerId, customerName);
+        deleteCustomer(customerId, customerName);
       }
     });
+  }
 }
 
-// ========== FETCH & RENDER CUSTOMERS ==========
-async function fetchAndRenderCustomers() {
+async function loadCustomers() {
   try {
-    const data = await fetchWithAuth(CUSTOMERS_ENDPOINT);
+    const response = await fetchWithAuth(API_URL);
+    let data = Array.isArray(response) ? response : response.data || response.content || [];
 
-    allCustomers = Array.isArray(data) ? data : data.data || data.content || [];
+    // Sắp xếp khách hàng theo ID giảm dần để vị trí luôn cố định
+    customers = data.sort((a, b) => Number(b.id) - Number(a.id));
 
-    // Filter users to only customers if you need, or just show all users
-    // allCustomers = allCustomers.filter(u => u.roleName === 'CUSTOMER' || !u.roleName);
-
-    applySearchAndRenderCustomers();
+    renderCustomers();
   } catch (error) {
-    console.error("Error fetching customers:", error);
-    showTableEmpty();
-    updateTotalCount(0);
-    updateShowAllButton("");
+    console.error("Error loading customers:", error);
+    customers = [];
+    renderCustomers();
   }
 }
 
-function applySearchAndRenderCustomers() {
-  const filteredCustomers = filterCustomers(allCustomers, currentSearchKeyword);
+function renderCustomers() {
+  const filteredCustomers = filterCustomers();
   renderTable(filteredCustomers);
-  updateTotalCount(filteredCustomers.length);
-  updateShowAllButton(currentSearchKeyword);
+  updateTotal(filteredCustomers.length);
+  toggleShowAllButton();
 }
 
-function filterCustomers(customers, keyword) {
-  const normalizedKeyword = normalizeSearchText(keyword);
-  if (!normalizedKeyword) {
-    return customers;
-  }
-
-  return customers.filter((customer) => {
-    const displayName = customer.fullName || customer.full_name || "";
-    return normalizeSearchText(displayName).includes(normalizedKeyword);
-  });
+function filterCustomers() {
+  const keyword = normalizeText(searchKeyword);
+  if (!keyword) return customers;
+  return customers.filter((customer) => normalizeText(getName(customer)).includes(keyword));
 }
 
-function renderTable(customers) {
+function renderTable(data) {
   const tbody = document.getElementById("customersTableBody");
+  if (!tbody) return;
 
-  if (!customers || customers.length === 0) {
-    tbody.innerHTML = `
-            <tr id="emptyState">
-                <td colspan="7" class="no-data">
-                    <p>📭 Không có dữ liệu khách hàng</p>
-                </td>
-            </tr>
-        `;
+  if (!data.length) {
+    tbody.innerHTML = `<tr id="emptyState"><td colspan="7" class="no-data"><p>📭 Không có dữ liệu khách hàng</p></td></tr>`;
     return;
   }
 
-  tbody.innerHTML = customers
-    .map((customer) => {
-      return `
-            <tr>
-                <td>${customer.id}</td>
-                <td>${escapeHtml(customer.fullName || customer.full_name)}</td>
-                <td>${escapeHtml(getDisplayPhone(customer) || "-")}</td>
-                <td>${escapeHtml(customer.email || "-")}</td>
-                <td><strong>${formatPoints(customer.points)}</strong> điểm</td>
-                
-                <td>
-                    <div class="action-buttons">
-                        <button class="btn btn-primary btn-sm js-edit-customer" data-id="${customer.id}" title="Sửa">
-                            ✏️ Sửa
-                        </button>
-                        <button class="btn btn-danger btn-sm js-delete-customer" data-id="${customer.id}" data-name="${escapeHtml(customer.fullName || customer.full_name || "")}" title="Xóa">
-                            🗑️ Xóa
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `;
-    })
-    .join("");
+  tbody.innerHTML = data.map(createCustomerRow).join("");
 }
 
-function showTableEmpty() {
-  const tbody = document.getElementById("customersTableBody");
-  tbody.innerHTML = `
-        <tr id="emptyState">
-            <td colspan="7" class="no-data">
-                <p>📭 Không có dữ liệu khách hàng</p>
-            </td>
-        </tr>
-    `;
+function createCustomerRow(customer) {
+  const name = getName(customer);
+
+  return `
+    <tr>
+      <td>${customer.id}</td>
+      <td>${escapeHtml(name)}</td>
+      <td>${escapeHtml(getPhone(customer) || "-")}</td>
+      <td>${escapeHtml(customer.email || "-")}</td>
+      <td><strong>${Number(customer.points || 0)}</strong> điểm</td>
+      <td>
+        <div class="action-buttons">
+          <button class="btn btn-primary btn-sm js-edit-customer" data-id="${customer.id}" title="Sửa">✏️ Sửa</button>
+          <button class="btn btn-danger btn-sm js-delete-customer" data-id="${customer.id}" data-name="${escapeHtml(name)}" title="Xóa">🗑️ Xóa</button>
+        </div>
+      </td>
+    </tr>`;
 }
 
-function updateTotalCount(count) {
-  document.getElementById("totalCustomers").textContent = count;
-}
-
-function updateShowAllButton(keyword) {
-  const btnShowAll =
-    customersSection?.querySelector("#btnShowAll") ||
-    document.getElementById("btnShowAll");
-  if (!btnShowAll) {
-    return;
-  }
-
-  if (keyword && keyword.trim()) {
-    btnShowAll.style.display = "inline-flex";
-  } else {
-    btnShowAll.style.display = "none";
+function updateTotal(total) {
+  const totalElement = document.getElementById("totalCustomers");
+  if (totalElement) {
+    totalElement.textContent = total;
   }
 }
 
-// ========== MODAL MANAGEMENT ==========
-window.openEditModal = openEditModal;
-window.openEditModalById = openEditModalById;
-window.handleDeleteCustomer = handleDeleteCustomer;
+function toggleShowAllButton() {
+  const button = document.getElementById("btnShowAll");
+  if (button) {
+    button.style.display = searchKeyword ? "inline-flex" : "none";
+  }
+}
 
 function openEditModalById(customerId) {
-  const customer = allCustomers.find(
-    (item) => Number(item.id) === Number(customerId),
-  );
-  if (!customer) {
-    notifyMessage("Không tìm thấy thông tin khách hàng để chỉnh sửa!", 404);
-    return;
-  }
-
+  const customer = customers.find((item) => Number(item.id) === Number(customerId));
+  if (!customer) return notifyMessage("Không tìm thấy thông tin khách hàng để chỉnh sửa!", 404);
   openEditModal(customer);
 }
 
 function openEditModal(customer) {
-  const modal = document.getElementById("customerModal");
+  editingCustomer = customer;
+
   const modalTitle = document.getElementById("modalTitle");
+  const customerModal = document.getElementById("customerModal");
+  const customerIdField = document.getElementById("customerId");
+  const txtFullName = document.getElementById("txtFullName");
+  const txtPhone = document.getElementById("txtPhone");
+  const txtEmail = document.getElementById("txtEmail");
+  const txtPoints = document.getElementById("txtPoints");
+  const ddlStatus = document.getElementById("ddlStatus");
 
-  modalTitle.textContent = "Sửa Khách Hàng";
-  document.getElementById("customerId").value = customer.id || "";
-  document.getElementById("txtFullName").value =
-    customer.fullName || customer.full_name || "";
-  document.getElementById("txtPhone").value = getDisplayPhone(customer);
-  document.getElementById("txtEmail").value = customer.email || "";
-  document.getElementById("txtPoints").value = customer.points || 0;
-  // Check if ddlStatus exists before setting value (it's currently missing in HTML)
-  const statusEl = document.getElementById("ddlStatus");
-  if (statusEl) {
-    statusEl.value = customer.status ? 1 : 0;
+  if (modalTitle) {
+    modalTitle.textContent = "Sửa Khách Hàng";
   }
 
-  currentCustomerId = customer.id;
-  currentEditingCustomer = customer;
+  if (customerIdField) customerIdField.value = customer.id || "";
+  if (txtFullName) txtFullName.value = getName(customer);
+  if (txtPhone) txtPhone.value = getPhone(customer);
+  if (txtEmail) txtEmail.value = customer.email || "";
+  if (txtPoints) txtPoints.value = customer.points || 0;
+  if (ddlStatus) ddlStatus.value = customer.status ? 1 : 0;
 
-  if (modal) {
-    modal.classList.add("active");
+  if (customerModal) {
+    customerModal.classList.add("active");
   }
 }
 
-function closeCustomerModal() {
-  const modal = document.getElementById("customerModal");
-  modal.classList.remove("active");
-  document.getElementById("customerForm").reset();
-  currentCustomerId = null;
-  currentEditingCustomer = null;
+function closeModal() {
+  const customerModal = document.getElementById("customerModal");
+  const customerForm = document.getElementById("customerForm");
+
+  if (customerModal) {
+    customerModal.classList.remove("active");
+  }
+
+  if (customerForm) {
+    customerForm.reset();
+  }
+
+  editingCustomer = null;
 }
 
-// ========== FORM SUBMISSION ==========
-async function handleFormSubmit(e) {
-  e.preventDefault();
+async function saveCustomer(event) {
+  event.preventDefault();
 
-  const customerId = document.getElementById("customerId").value;
-  const fullName = document.getElementById("txtFullName").value.trim();
-  const phone = document.getElementById("txtPhone").value.trim();
-  const email = document.getElementById("txtEmail").value.trim();
-  const points = document.getElementById("txtPoints").value || 0;
-  const roleIdFromCustomer =
-    currentEditingCustomer?.idRole ??
-    currentEditingCustomer?.roleId ??
-    currentEditingCustomer?.role?.id ??
-    currentEditingCustomer?.role;
+  const customerId = document.getElementById("customerId")?.value?.trim() || "";
+  const fullName = document.getElementById("txtFullName")?.value?.trim() || "";
+  const phone = document.getElementById("txtPhone")?.value?.trim() || "";
+  const email = document.getElementById("txtEmail")?.value?.trim() || "";
+  const points = document.getElementById("txtPoints")?.value || 0;
 
-  if (!fullName || !phone) {
-    notifyMessage("Họ tên và số điện thoại không được để trống!", 400);
-    return;
-  }
+  if (!customerId) return notifyMessage("Lỗi: Không tìm thấy mã khách hàng!", 404);
+  if (!fullName || !phone) return notifyMessage("Họ tên và số điện thoại không được để trống!", 400);
+  if (!PHONE_REGEX.test(phone)) return notifyMessage("Số điện thoại không hợp lệ!", 400);
 
-  if (!/^\d{10,11}$/.test(phone)) {
-    notifyMessage("Số điện thoại không hợp lệ!", 400);
-    return;
-  }
-
+  const roleId = getRoleId(editingCustomer);
   const payload = {
-    username: currentEditingCustomer?.username || "",
+    username: editingCustomer?.username || "",
     email,
     fullName,
-    points: parseInt(points, 10) || 0,
     phoneNumber: phone,
+    points: parseInt(points, 10) || 0,
   };
 
-  if (
-    roleIdFromCustomer !== undefined &&
-    roleIdFromCustomer !== null &&
-    !Number.isNaN(Number(roleIdFromCustomer))
-  ) {
-    payload.idRole = Number(roleIdFromCustomer);
+  if (roleId !== undefined && roleId !== null && !Number.isNaN(Number(roleId))) {
+    payload.idRole = Number(roleId);
   }
 
   try {
-    if (!customerId) {
-      notifyMessage("Lỗi: Không tìm thấy mã khách hàng!", 404);
-      return;
-    }
-
-    const data = await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
+    await fetchWithAuth(`${API_URL}/${customerId}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
 
-    notifyFromApi(
-      {
-        status: data?.status || data?.code || 200,
-        message: data?.message || "Cập nhật khách hàng thành công!",
-      },
-      "Cập nhật khách hàng thành công!",
-      { fallbackStatus: 200 },
-    );
-    closeCustomerModal();
-    fetchAndRenderCustomers();
+    notifyMessage("Cập nhật khách hàng thành công!", 200);
+    closeModal();
+    loadCustomers();
   } catch (error) {
-    console.error("Error submitting form:", error);
+    console.error("Error saving customer:", error);
     notifyFromApi(error, "Có lỗi xảy ra. Vui lòng thử lại!");
   }
 }
 
-// ========== DELETE OPERATION ==========
-async function handleDeleteCustomer(customerId, customerName) {
-  if (
-    !confirm(`Bạn có chắc chắn muốn xóa khách hàng "${customerName}" không?`)
-  ) {
-    return;
-  }
+async function deleteCustomer(customerId, customerName) {
+  if (!confirm(`Bạn có chắc chắn muốn xóa khách hàng "${customerName}" không?`)) return;
 
   try {
-    await fetchWithAuth(`${CUSTOMERS_ENDPOINT}/${customerId}`, {
-      method: "DELETE",
-    });
-
-    notifyFromApi(
-      { status: 200, message: "Xóa khách hàng thành công!" },
-      "Xóa khách hàng thành công!",
-      { fallbackStatus: 200 },
-    );
-    fetchAndRenderCustomers();
+    await fetchWithAuth(`${API_URL}/${customerId}`, { method: "DELETE" });
+    notifyMessage("Xóa khách hàng thành công!", 200);
+    loadCustomers();
   } catch (error) {
     console.error("Error deleting customer:", error);
     notifyFromApi(error, "Có lỗi xảy ra khi xóa khách hàng!");
   }
 }
 
-// ========== SEARCH OPERATION ==========
-function handleSearch() {
-  const searchInput =
-    customersSection?.querySelector("#searchInput") ||
-    document.getElementById("searchInput");
-  const keyword = searchInput?.value?.trim() || "";
-  currentSearchKeyword = keyword;
-  applySearchAndRenderCustomers();
+function searchCustomers() {
+  const searchInput = document.getElementById("searchInput");
+  searchKeyword = searchInput?.value?.trim() || "";
+  renderCustomers();
 }
 
-// ========== EXPORT EXCEL ==========
-function handleExportExcel() {
-  if (!allCustomers || allCustomers.length === 0) {
-    notifyMessage("Không có dữ liệu để xuất!", 400);
-    return;
-  }
+function exportCustomers() {
+  if (!customers.length) return notifyMessage("Không có dữ liệu để xuất!", 400);
 
   exportToExcel({
     filename: "quan-ly-khach-hang",
     sheetName: "Khách Hàng",
     title: "DANH SÁCH KHÁCH HÀNG – COFFEEHOUSE",
-    headers: [
-      "STT",
-      "Mã KH",
-      "Họ Tên",
-      "Số Điện Thoại",
-      "Email",
-      "Điểm Tích Lũy",
-    ],
-    rows: allCustomers.map((cust, idx) => [
-      idx + 1,
-      cust.id,
-      cust.fullName || cust.full_name || "-",
-      getDisplayPhone(cust) || "-",
-      cust.email || "-",
-      cust.points || 0,
+    headers: ["STT", "Mã KH", "Họ Tên", "Số Điện Thoại", "Email", "Điểm Tích Lũy"],
+    rows: customers.map((customer, index) => [
+      index + 1,
+      customer.id,
+      getName(customer) || "-",
+      getPhone(customer) || "-",
+      customer.email || "-",
+      customer.points || 0,
     ]),
   });
 }
 
-// ========== SIDEBAR TOGGLE ==========
-function toggleSidebar() {
-  const sidebar = document.getElementById("sidebar");
-  sidebar.classList.toggle("collapsed");
-}
-
-// ========== UTILITY FUNCTIONS ==========
-function escapeHtml(text) {
-  if (typeof text !== "string") return text;
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-function formatPoints(points) {
-  return new Intl.NumberFormat("vi-VN").format(points || 0);
-}
-
-function getDisplayPhone(customer) {
-  // Chỉ lấy username làm SĐT nếu username toàn chữ số và có độ dài hợp lệ (9-11 số)
-  const usernameAsPhone =
-    customer?.username && /^\d{9,11}$/.test(customer.username)
-      ? customer.username
-      : "";
-  const rawPhone =
-    customer?.phoneNumber ??
-    customer?.phone ??
-    customer?.phone_number ??
-    customer?.mobilePhone ??
-    customer?.mobile_phone ??
-    usernameAsPhone;
-
-  if (!rawPhone) return "";
-
-  const digits = String(rawPhone).replace(/\D/g, "");
-  if (!digits) return "";
-
-  // Bù số 0 nếu DB lưu thiếu (ví dụ lưu kiểu số làm mất số 0 đầu)
-  if (digits.length === 9) {
-    return `0${digits}`;
-  }
-
-  return digits;
-}
-
-function normalizeSearchText(value) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-
-  return String(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
+window.openEditModal = openEditModal;
+window.openEditModalById = openEditModalById;
+window.handleDeleteCustomer = deleteCustomer;
