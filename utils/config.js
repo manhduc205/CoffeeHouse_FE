@@ -1,2 +1,2 @@
-export const BASE_URL = 'https://api.lechicongdev.online';
+export const BASE_URL = 'http://api.lechicongdev.online';
 
